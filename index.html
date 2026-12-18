@@ -641,7 +641,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.0.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.1.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -684,7 +684,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.0.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.1.0</p>
   </div>
 </div>
 
@@ -759,7 +759,8 @@ function terrainHeight(x,z){
 function waterLevelAt(x,z){
   if(isLake(x,z,1)) return -.72;
   if(isRiver(x,z,1.5)) return -.78+Math.sin(z*.08)*.05;
-  return null;
+  const pondLevel=globalThis.craterPondLevel?.(x,z);
+  return Number.isFinite(pondLevel)?pondLevel:null;
 }
 function groundHeightAt(x,z){
   let h=terrainHeight(x,z);
@@ -785,7 +786,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.0.0';
+const ARCANUM_VERSION='2.1.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -2804,7 +2805,7 @@ function updatePlayerVertical(dt){
       if(player.jumpBuffer>0) updatePlayerVertical(0);
     }
   }
-  const inWater=(isRiver(pos.x,pos.z,-.5)||isLake(pos.x,pos.z,-1))&&
+  const inWater=(isRiver(pos.x,pos.z,-.5)||isLake(pos.x,pos.z,-1)||globalThis.craterPondLevel?.(pos.x,pos.z)!=null)&&
     pos.y<waterLevelAt(pos.x,pos.z)+.55;
   if(inWater&&!player.wasInWater&&player.grounded)
     splashWater(pos.clone().setY(pos.y+.35),.85,'shock');
@@ -4324,7 +4325,7 @@ function updateEnemies(dt,t){
     e.slowT=Math.max(0,(e.slowT||0)-dt);
     e.stagger=Math.max(0,(e.stagger||0)-dt*18);
     const ai=ENEMY_AI[e.kind];
-    let speed=e.speed*(e.slowT>0?.42:1)*(e.extSlowFactor??1)*(e.kind==='golem'&&e.bossPhase===3?1.32:1);
+    let speed=e.speed*(e.slowT>0?.42:1)*(e.extSlowFactor??1)*(e.inPond?.68:1)*(e.kind==='golem'&&e.bossPhase===3?1.32:1);
     if(e.boundT>0){ e.boundT-=dt; speed=0; }
     e.moving=false;
     e.stateT-=dt;
@@ -5157,7 +5158,7 @@ const kingdomWorld={
   applyCrack(pos,radius,power=1,depth=.32){
     this.eachCell(pos,radius,(i,fall)=>{
       this.crack[i]=clamp(this.crack[i]+220*power*fall,0,255);
-      this.heightOffset[i]=clamp(this.heightOffset[i]-depth*fall*fall,-.85,.45);
+      this.heightOffset[i]=clamp(this.heightOffset[i]-depth*fall*fall,-1.22,.45);
       this.debrisHeight[i]=clamp(this.debrisHeight[i]+depth*.45*Math.max(0,fall-.45),0,.7);
       this.active.add(i);
     });
@@ -5199,9 +5200,10 @@ const kingdomWorld={
       if(vertical>radius+9) continue;
       checked++;
       const fall=clamp(1-flatDist/reach,.06,1);
-      const brittle=part.brittle>0?1.55:1;
+      const brittle=(part.brittle>0?1.55:1)*(type==='soul'&&part.hp<part.maxHp*.65?1.28:1);
       const materialFactor=(factors[part.material]||.8)*brittle*wetBonus;
       part.hp-=power*fall*175*materialFactor;
+      if(typeof brokenPartDamaged==='function') brokenPartDamaged(part,type,power,fall);
       if(type==='fire'&&part.material==='wood') part.burning=Math.max(part.burning||0,3+power*2);
       if(type==='frost'){ part.frozen=3.5; part.brittle=4.5; }
       if(type==='lightning'&&part.material==='wood') part.burning=Math.max(part.burning||0,2.2);
@@ -5334,6 +5336,12 @@ const groundGrid=kingdomWorld;
 function loosenPart(part,delay=0){
   if(part.state==='loose'||part.state==='falling'||part.state==='rubble'||part.retired) return;
   part.state=delay>0?'loose':'falling'; part.delay=delay;
+  if(typeof brokenPartLoosened==='function') brokenPartLoosened(part);
+  if(/wall|tower|house|keep|gate|bridge|guild/.test(part.role)){
+    part.dependents.forEach(dep=>{
+      if(dep.state==='intact'||dep.state==='cracked') dep.supportStress=(dep.supportStress||0)+1;
+    });
+  }
   part.vel.set(rand(-.7,.7),rand(.2,1.1),rand(-.7,.7));
   part.spin.set(rand(-1.4,1.4),rand(-1,1),rand(-1.4,1.4));
   part.instanceDirty=true;
@@ -5350,6 +5358,14 @@ function updateBuildingParts(dt){
     }
     part.frozen=Math.max(0,(part.frozen||0)-dt);
     part.brittle=Math.max(0,(part.brittle||0)-dt);
+    if((part.state==='cracked')&&part.tilt>0){
+      part.obj.rotation.z=part.homeRot.z+part.tilt*Math.sin(performance.now()*.0016+part.id);
+      part.obj.rotation.x=part.homeRot.x+part.tilt*.45;
+      part.instanceDirty=true;
+    }
+    if(part.burning>0&&Math.random()<dt*1.8&&typeof spawnMaterialShards==='function')
+      spawnMaterialShards(part.worldPos,part.material==='wood'?'wood':'tile',2,2.6,
+        {life:9,upMin:.4,upMax:2,color:0x2c1c18,scale:.75});
   }
   for(const part of [...supportQueue]){
     if(budget--<=0) break;
@@ -5391,7 +5407,8 @@ function resetBuildingParts(){
   buildingParts.forEach(part=>{
     if(part.retired||part.state==='gone') return;
     part.state='intact'; part.hp=part.maxHp; part.delay=0;
-    part.burning=0; part.frozen=0; part.brittle=0;
+    part.burning=0; part.frozen=0; part.brittle=0; part.tilt=0; part.supportStress=0;
+    if(typeof hidePartCracks==='function') hidePartCracks(part);
     part.obj.position.copy(part.homePos); part.obj.rotation.copy(part.homeRot);
     if(part.homeScale) part.obj.scale.copy(part.homeScale);
     part.obj.visible=true; part.vel.set(0,0,0); part.spin.set(0,0,0);
@@ -5402,12 +5419,16 @@ function resetBuildingParts(){
   syncCastleInstanceParts();
 }
 function repairKingdom(fraction=.3){
+  if(typeof drainCraterPonds==='function') drainCraterPonds(fraction);
   let repaired=0;
   buildingParts.forEach(part=>{
     if(part.retired||part.state==='gone'||part.state==='rubble') return;
     if(part.hp<part.maxHp){
       part.hp=Math.min(part.maxHp,part.hp+part.maxHp*fraction);
-      if(part.state==='cracked'&&part.hp>part.maxHp*.55) part.state='intact';
+      if(part.state==='cracked'&&part.hp>part.maxHp*.55){
+        part.state='intact'; part.tilt=0;
+        if(typeof hidePartCracks==='function') hidePartCracks(part);
+      }
       part.burning=0; repaired++;
     }
   });
@@ -5710,6 +5731,793 @@ function updateAftermath(dt){
   debrisPool.update(dt);
 }
 
+
+/* Broken world layer: groundwater crater ponds, persistent crack networks,
+   lifted earth slabs, material shards, and readable structural damage.
+   Everything is pooled. No new point lights are created here. */
+const brokenDummy=new THREE.Object3D();
+const brokenColor=new THREE.Color();
+function makeShardPool(geometry,material,cap){
+  const mesh=new THREE.InstancedMesh(geometry,material,cap);
+  mesh.castShadow=true; mesh.receiveShadow=true; mesh.frustumCulled=false; mesh.visible=false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const items=[];
+  for(let i=0;i<cap;i++){
+    items.push({pos:new THREE.Vector3(0,-8,0),rot:new THREE.Euler(),
+      vel:new THREE.Vector3(),spin:new THREE.Vector3(),scale:1,t:0,life:0,
+      active:false,sleeping:false});
+    brokenDummy.position.set(0,-8,0); brokenDummy.rotation.set(0,0,0);
+    brokenDummy.scale.setScalar(.0001); brokenDummy.updateMatrix();
+    mesh.setMatrixAt(i,brokenDummy.matrix);
+    mesh.setColorAt(i,brokenColor.set(0xffffff));
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  scene.add(mesh);
+  return {mesh,items,cap,cursor:0};
+}
+const shardPools={
+  wood:makeShardPool(new THREE.BoxGeometry(.95,.11,.24),
+    mat(0xffffff,{roughness:.92}),224),
+  stone:makeShardPool(new THREE.DodecahedronGeometry(.3,0),
+    mat(0xffffff,{roughness:.96}),224),
+  tile:makeShardPool(new THREE.BoxGeometry(.58,.07,.44),
+    mat(0xffffff,{roughness:.88}),160),
+  metal:makeShardPool(new THREE.BoxGeometry(.72,.055,.13),
+    mat(0xffffff,{roughness:.38,metalness:.72}),128),
+  crystal:makeShardPool(new THREE.OctahedronGeometry(.3,0),
+    new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.12,metalness:.05,
+      transparent:true,opacity:.9,emissive:0x224455,emissiveIntensity:.7,
+      clearcoat:.8,flatShading:true}),128),
+  ice:makeShardPool(new THREE.OctahedronGeometry(.32,0),
+    new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.18,metalness:.02,
+      transparent:true,opacity:.86,emissive:0x18384a,emissiveIntensity:.45,
+      clearcoat:.7,flatShading:true}),128),
+  cloth:makeShardPool(new THREE.BoxGeometry(.62,.035,.48),
+    mat(0xffffff,{roughness:.98,side:THREE.DoubleSide}),96),
+  leaf:makeShardPool(new THREE.BoxGeometry(.42,.025,.3),
+    mat(0xffffff,{roughness:.95,side:THREE.DoubleSide}),160),
+  earth:makeShardPool(new THREE.DodecahedronGeometry(.4,0),
+    mat(0xffffff,{roughness:1}),192),
+  wheel:makeShardPool(new THREE.TorusGeometry(.44,.075,7,16),
+    mat(0xffffff,{roughness:.9}),32),
+};
+const shardPalettes={
+  wood:[0x8a5a34,0x6e4528,0xa87648,0x4e3421],
+  stone:[0x8d86b5,0x6d6694,0xa49bc2,0x554e78],
+  tile:[0x9a4a3a,0x7c3a34,0xb06048,0x5f4a72],
+  metal:[0xb8c2d4,0x7d8798,0xd8b46a,0x4a5264],
+  crystal:[0x7ae7ff,0xff7ad9,0xb45cff,0xffd76a],
+  ice:[0xbfeaff,0x8fd4ff,0xe6f7ff,0x6fb8e8],
+  cloth:[0x7a2e4d,0x274e7d,0x5b2ea6,0x8a4a24],
+  leaf:[0x37955a,0x57a83e,0x2e7d46,0x8a6a2e],
+  earth:[0x5e4630,0x77563a,0x3f3128,0x8a6a48],
+  wheel:[0x8a5a34,0x6e4528,0xa87648],
+};
+function spawnMaterialShards(pos,material='stone',n=12,speed=6,opts={}){
+  const pool=shardPools[material]||shardPools.stone;
+  const palette=shardPalettes[material]||shardPalettes.stone;
+  n=Math.min(pool.cap,fx.countFor(n));
+  const floorY=groundHeightAt(pos.x,pos.z);
+  for(let made=0;made<n;made++){
+    const i=pool.cursor; pool.cursor=(pool.cursor+1)%pool.cap;
+    const item=pool.items[i];
+    const a=rand(0,Math.PI*2), r=rand(.2,1)*speed;
+    item.pos.set(pos.x+rand(-.5,.5),Math.max(pos.y,floorY)+rand(.15,.95),
+      pos.z+rand(-.5,.5));
+    item.vel.set(Math.cos(a)*r,rand(opts.upMin??2.4,opts.upMax??6.8),Math.sin(a)*r);
+    item.rot.set(rand(0,3),rand(0,3),rand(0,3));
+    item.spin.set(rand(-8,8),rand(-8,8),rand(-8,8));
+    item.scale=(opts.scale||1)*rand(.55,1.55);
+    item.t=0; item.life=(opts.life||15)*rand(.7,1.2);
+    item.active=true; item.sleeping=false;
+    pool.mesh.setColorAt(i,brokenColor.set(opts.color||palette[made%palette.length]));
+  }
+  pool.mesh.visible=true;
+  pool.mesh.instanceMatrix.needsUpdate=true;
+  if(pool.mesh.instanceColor) pool.mesh.instanceColor.needsUpdate=true;
+  return n;
+}
+function writeShard(pool,i){
+  const item=pool.items[i];
+  brokenDummy.position.copy(item.pos);
+  brokenDummy.rotation.copy(item.rot);
+  const fade=item.life-item.t<2?clamp((item.life-item.t)/2,0,1):1;
+  brokenDummy.scale.setScalar(item.active?Math.max(.0001,item.scale*fade):.0001);
+  brokenDummy.updateMatrix();
+  pool.mesh.setMatrixAt(i,brokenDummy.matrix);
+}
+function updateShardPools(dt){
+  for(const pool of Object.values(shardPools)){
+    let changed=false;
+    for(let i=0;i<pool.items.length;i++){
+      const item=pool.items[i];
+      if(!item.active) continue;
+      changed=true; item.t+=dt;
+      if(item.t>=item.life){ item.active=false; item.pos.y=-8; writeShard(pool,i); continue; }
+      if(!item.sleeping){
+        const floorY=groundHeightAt(item.pos.x,item.pos.z)+.16*item.scale;
+        item.vel.y-=15*dt;
+        item.pos.addScaledVector(item.vel,dt);
+        item.rot.x+=item.spin.x*dt; item.rot.y+=item.spin.y*dt; item.rot.z+=item.spin.z*dt;
+        if(item.pos.y<floorY){
+          item.pos.y=floorY;
+          if(Math.abs(item.vel.y)>1.1&&Math.random()<.35)
+            fx.motes(item.pos,0x9a8a78,1,.7,.8,.3,.45);
+          item.vel.y*=-.22; item.vel.x*=.55; item.vel.z*=.55;
+          item.spin.multiplyScalar(.4);
+          if(item.vel.lengthSq()<.12){ item.vel.set(0,0,0); item.spin.set(0,0,0); item.sleeping=true; }
+        }
+      }
+      writeShard(pool,i);
+    }
+    if(changed) pool.mesh.instanceMatrix.needsUpdate=true;
+    pool.mesh.visible=pool.items.some(item=>item.active);
+  }
+}
+const crackPool=makeShardPool(new THREE.BoxGeometry(1,.05,.1),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92}),640);
+crackPool.mesh.castShadow=false; crackPool.mesh.receiveShadow=false;
+const crackColors={meteor:0xff7a2a,fire:0xff8a3c,earth:0x241a20,lightning:0xbdf3ff,
+  frost:0xd8f4ff,root:0x57a83e,soul:0xb45cff,wind:0x9fd8c8,shock:0x33283e,cut:0x2c2438};
+function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
+  const branches=Math.round(clamp(6+radius*.65,7,13));
+  const color=crackColors[element]||crackColors.earth;
+  let made=0;
+  for(let b=0;b<branches;b++){
+    let angle=b/branches*Math.PI*2+rand(-.22,.22);
+    let x=pos.x,z=pos.z;
+    const segments=3+Math.floor(rand(0,3));
+    for(let s=0;s<segments;s++){
+      const len=radius/segments*rand(.75,1.25);
+      const nx=x+Math.cos(angle)*len, nz=z+Math.sin(angle)*len;
+      const i=crackPool.cursor; crackPool.cursor=(crackPool.cursor+1)%crackPool.cap;
+      const item=crackPool.items[i];
+      item.pos.set((x+nx)/2,groundHeightAt((x+nx)/2,(z+nz)/2)+.075,(z+nz)/2);
+      item.rot.set(0,-angle,0);
+      item.scale=len;
+      item.width=(element==='meteor'?.16:.1)*(1-s/segments*.55)*clamp(power,.6,1.8);
+      item.t=0; item.life=element==='meteor'?34:26;
+      item.active=true; item.sleeping=true;
+      crackPool.mesh.setColorAt(i,brokenColor.set(s===0&&element==='meteor'?0xffd76a:color));
+      brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
+      brokenDummy.scale.set(item.scale,1,item.width/.1); brokenDummy.updateMatrix();
+      crackPool.mesh.setMatrixAt(i,brokenDummy.matrix);
+      made++;
+      x=nx; z=nz; angle+=rand(-.42,.42);
+      if(s===1&&Math.random()<.55){
+        const branchAngle=angle+rand(.7,1.25)*(Math.random()<.5?-1:1);
+        const bx=x+Math.cos(branchAngle)*len*.8, bz=z+Math.sin(branchAngle)*len*.8;
+        const j=crackPool.cursor; crackPool.cursor=(crackPool.cursor+1)%crackPool.cap;
+        const branch=crackPool.items[j];
+        branch.pos.set((x+bx)/2,groundHeightAt((x+bx)/2,(z+bz)/2)+.07,(z+bz)/2);
+        branch.rot.set(0,-branchAngle,0); branch.scale=len*.8; branch.width=.07;
+        branch.t=0; branch.life=24; branch.active=true; branch.sleeping=true;
+        crackPool.mesh.setColorAt(j,brokenColor.set(color));
+        brokenDummy.position.copy(branch.pos); brokenDummy.rotation.copy(branch.rot);
+        brokenDummy.scale.set(branch.scale,1,.7); brokenDummy.updateMatrix();
+        crackPool.mesh.setMatrixAt(j,brokenDummy.matrix);
+        made++;
+      }
+    }
+  }
+  crackPool.mesh.visible=true;
+  crackPool.mesh.instanceMatrix.needsUpdate=true;
+  if(crackPool.mesh.instanceColor) crackPool.mesh.instanceColor.needsUpdate=true;
+  return made;
+}
+function updateCrackPool(dt){
+  let changed=false;
+  for(let i=0;i<crackPool.items.length;i++){
+    const item=crackPool.items[i];
+    if(!item.active) continue;
+    item.t+=dt;
+    if(item.t>=item.life){ item.active=false; item.pos.y=-8; changed=true; }
+    else if(item.life-item.t<4) changed=true;
+    if(changed||item.life-item.t<4){
+      const fade=clamp((item.life-item.t)/4,0,1);
+      brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
+      brokenDummy.scale.set(item.active?item.scale:.0001,1,
+        item.active?Math.max(.0001,(item.width||.1)/.1*fade):.0001);
+      brokenDummy.updateMatrix(); crackPool.mesh.setMatrixAt(i,brokenDummy.matrix);
+    }
+  }
+  if(changed) crackPool.mesh.instanceMatrix.needsUpdate=true;
+  crackPool.mesh.visible=crackPool.items.some(item=>item.active);
+}
+const slabPool=makeShardPool(new THREE.BoxGeometry(1.45,.3,1.05),
+  mat(0xffffff,{roughness:1}),96);
+function spawnEarthSlabs(pos,n=8,radius=5,power=1){
+  n=Math.min(slabPool.cap,fx.countFor(n));
+  for(let made=0;made<n;made++){
+    const i=slabPool.cursor; slabPool.cursor=(slabPool.cursor+1)%slabPool.cap;
+    const item=slabPool.items[i];
+    const a=rand(0,Math.PI*2), d=rand(.25,1)*radius;
+    item.pos.set(pos.x+Math.cos(a)*d,groundHeightAt(pos.x,pos.z)+rand(.2,.8),
+      pos.z+Math.sin(a)*d);
+    item.vel.set(Math.cos(a)*rand(.6,2.4)*power,rand(2.8,6.2)*power,Math.sin(a)*rand(.6,2.4)*power);
+    item.rot.set(rand(-.8,.8),rand(0,3),rand(-.8,.8));
+    item.spin.set(rand(-3.4,3.4),rand(-2,2),rand(-3.4,3.4));
+    item.scale=rand(.7,1.7)*clamp(power,.7,1.5);
+    item.t=0; item.life=22; item.active=true; item.sleeping=false;
+    slabPool.mesh.setColorAt(i,brokenColor.set(shardPalettes.earth[made%4]));
+  }
+  slabPool.mesh.visible=true;
+  slabPool.mesh.instanceMatrix.needsUpdate=true;
+  if(slabPool.mesh.instanceColor) slabPool.mesh.instanceColor.needsUpdate=true;
+}
+function updateSlabPool(dt){
+  let changed=false;
+  for(let i=0;i<slabPool.items.length;i++){
+    const item=slabPool.items[i];
+    if(!item.active) continue;
+    changed=true; item.t+=dt;
+    if(item.t>=item.life){ item.active=false; item.pos.y=-8; writeShard(slabPool,i); continue; }
+    if(!item.sleeping){
+      const floorY=groundHeightAt(item.pos.x,item.pos.z)+.18*item.scale;
+      item.vel.y-=14*dt;
+      item.pos.addScaledVector(item.vel,dt);
+      item.rot.x+=item.spin.x*dt; item.rot.y+=item.spin.y*dt; item.rot.z+=item.spin.z*dt;
+      if(item.pos.y<floorY){
+        item.pos.y=floorY;
+        item.vel.y*=-.16; item.vel.x*=.5; item.vel.z*=.5; item.spin.multiplyScalar(.35);
+        fx.smoke(item.pos,2,.8,1.2,.7,1,0x6b5a4a);
+        if(item.vel.lengthSq()<.18){
+          item.vel.set(0,0,0); item.spin.set(0,0,0); item.sleeping=true;
+          item.rot.x=clamp(item.rot.x,-.42,.42); item.rot.z=clamp(item.rot.z,-.42,.42);
+        }
+      }
+    }
+    writeShard(slabPool,i);
+  }
+  if(changed) slabPool.mesh.instanceMatrix.needsUpdate=true;
+  slabPool.mesh.visible=slabPool.items.some(item=>item.active);
+}
+
+/* Structural crack decals. A small pooled set of branching dark and glowing
+   strips follows damaged parts and faces the camera, so damage reads before
+   the part falls without repainting shared castle materials. */
+const partCrackPool=[];
+for(let i=0;i<42;i++){
+  const group=new THREE.Group();
+  const material=new THREE.MeshBasicMaterial({color:0x1c1424,transparent:true,
+    opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  for(let s=0;s<7;s++){
+    const seg=new THREE.Mesh(new THREE.BoxGeometry(1,.055,.035),material);
+    const a=s/7*Math.PI*2+rand(-.3,.3), len=rand(.45,1.05);
+    seg.position.set(Math.cos(a)*len*.32,Math.sin(a)*len*.32,0);
+    seg.rotation.z=a; seg.scale.x=len; seg.renderOrder=7;
+    group.add(seg);
+    if(s%2===0){
+      const branch=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.03),material);
+      branch.position.set(Math.cos(a)*len*.62,Math.sin(a)*len*.62,0);
+      branch.rotation.z=a+rand(.6,1.1); branch.renderOrder=7;
+      group.add(branch);
+    }
+  }
+  group.visible=false; scene.add(group);
+  partCrackPool.push({obj:group,material,part:null,element:'shock'});
+}
+function showPartCracks(part,element='shock'){
+  if(!part||part.retired||part.state==='rubble'||part.state==='gone') return;
+  let item=partCrackPool.find(entry=>entry.part===part);
+  if(!item) item=partCrackPool.find(entry=>!entry.part)||partCrackPool[0];
+  item.part=part; item.element=element;
+  const colors={fire:0xff7a2a,meteor:0xff8a3c,frost:0xbfeaff,lightning:0xbdf3ff,
+    soul:0xb45cff,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,shock:0x241a30};
+  item.material.color.set(colors[element]||colors.shock);
+  item.obj.visible=true;
+}
+function hidePartCracks(part){
+  partCrackPool.forEach(item=>{
+    if(item.part===part){ item.part=null; item.obj.visible=false; item.material.opacity=0; }
+  });
+}
+function updatePartCracks(dt,t){
+  for(const item of partCrackPool){
+    const part=item.part;
+    if(!part) continue;
+    if(part.retired||part.state==='rubble'||part.state==='gone'||part.hp>part.maxHp*.72){
+      hidePartCracks(part); continue;
+    }
+    const ratio=clamp(part.hp/part.maxHp,0,1);
+    const scale=clamp((part.boundsRadius||3)*(.55+(1-ratio)*.75),1.1,6.5);
+    item.obj.position.copy(part.worldPos);
+    item.obj.position.y+=Math.sin(t*2.2+part.id)*.015;
+    item.obj.lookAt(camera.position.x,item.obj.position.y,camera.position.z);
+    item.obj.scale.setScalar(scale);
+    item.material.opacity=clamp((.78-ratio)*1.25,.12,.9);
+    if(part.hp<part.maxHp*.34&&Math.random()<dt*2.4){
+      fx.smoke(part.worldPos,1,.45,1.1,.65,1.2,0x6b6288);
+      if(Math.random()<.45) spawnMaterialShards(part.worldPos,part.material||'stone',2,2.4,
+        {upMin:.2,upMax:1.4,life:9,scale:.65});
+    }
+    if(part.role==='fountain rim'&&part.state==='cracked'&&Math.random()<dt*7){
+      const spray=part.worldPos.clone(); spray.y=groundHeightAt(spray.x,spray.z)+.8;
+      fx.motes(spray,0x9fd8ff,3,2.4,3.4,.34,.65);
+      kingdomWorld.applyWet(spray,4.5,.16);
+    }
+    if(part.role==='lantern'&&part.state==='cracked'&&Math.random()<dt*4)
+      fx.sparks(part.worldPos,0xffc46a,4,3.2,2.6,.28,.45);
+  }
+}
+function brokenPartDamaged(part,element,power,fall){
+  if(!part||part.retired) return;
+  const ratio=part.hp/part.maxHp;
+  if(ratio<.78) showPartCracks(part,element);
+  if(ratio<.58&&fall>.18){
+    const material=part.role==='crystal'?'crystal':part.material||'stone';
+    spawnMaterialShards(part.worldPos,material,Math.round(3+power*4*fall),3.5+power*2,
+      {life:13,scale:clamp((part.boundsRadius||3)/3.4,.65,1.5)});
+    fx.smoke(part.worldPos,3,1.2,1.8,.8,1.3,0x6b6288);
+  }
+  if(ratio<.36&&part.state==='cracked'){
+    part.tilt=Math.min(.075,(part.tilt||0)+.018*power);
+    if(Math.random()<.4&&typeof sfx!=='undefined'&&sfx.creak) sfx.creak(part.worldPos,power);
+  }
+  if(element==='soul'&&ratio<.7) fx.motes(part.worldPos,0xb45cff,6,2.2,2.4,.36,.7);
+  if(element==='frost'&&ratio<.7) spawnMaterialShards(part.worldPos,'ice',3,2.6,{life:7,scale:.7});
+}
+function brokenPartLoosened(part){
+  if(!part||part.retired) return;
+  hidePartCracks(part);
+  const material=part.role==='crystal'?'crystal':part.material||'stone';
+  const count=clamp(Math.round((part.boundsRadius||3)*2.4),6,26);
+  spawnMaterialShards(part.worldPos,material,count,5.5,
+    {life:18,scale:clamp((part.boundsRadius||3)/3,.7,1.8)});
+  if(/roof|battlement/.test(part.role)) spawnMaterialShards(part.worldPos,'tile',10,5,{life:16});
+  if(/stall canopy/.test(part.role)) spawnMaterialShards(part.worldPos,'cloth',10,4,{life:13});
+  if(/gate|portcullis/.test(part.role)) spawnMaterialShards(part.worldPos,'metal',12,6,{life:15});
+  fx.smoke(part.worldPos,10,2.4,2.8,1.15,1.8,0x6b6288);
+  if(typeof sfx!=='undefined'){
+    if(part.role==='crystal'&&sfx.crystalShatter) sfx.crystalShatter(part.worldPos);
+    else if(sfx.breakMaterial) sfx.breakMaterial(material,part.worldPos,1);
+    if(sfx.collapseRumble) sfx.collapseRumble(part.worldPos,clamp((part.boundsRadius||3)/5,.5,1.5));
+  }
+}
+
+/* Groundwater crater ponds. */
+const craterSites=[];
+const craterPonds=[];
+let terrainBaseY=null, overlayBaseY=null;
+function aquiferScore(x,z,charge=1,repeat=0){
+  const terrain=terrainBaseHeight(x,z);
+  const low=clamp((1.25-terrain)/2.7,0,1);
+  const riverDist=riverDistance(x,z);
+  const lakeDist=Math.max(0,Math.hypot((x-74)/15,(z-50)/10)-1)*13;
+  const waterDist=Math.min(riverDist,lakeDist);
+  const waterProximity=Math.exp(-waterDist/17);
+  const zone=zoneAt(x,z);
+  const zoneBonus=zone==='river'?.3:zone==='forest'?.17:zone==='meadow'?.08:
+    zone==='north meadow'?.05:zone==='ruins'?.02:-.12;
+  const probe=new THREE.Vector3(x,terrain,z);
+  const wet=kingdomWorld.average(probe,6,'wet')/255;
+  const crack=kingdomWorld.average(probe,5,'crack')/255;
+  const score=clamp(low*.34+waterProximity*.34+wet*.16+zoneBonus+crack*.06,0,1);
+  const threshold=.46-charge*.15-repeat*.075;
+  return {score,threshold,low,waterProximity,waterDist,zone,wet,crack,terrain,
+    breaks:score>=threshold&&(charge>.38||repeat>=2)};
+}
+function makePondMesh(){
+  const geo=new THREE.CircleGeometry(1,44);
+  geo.rotateX(-Math.PI/2);
+  const pos=geo.getAttribute('position');
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z);
+    if(d>.72){
+      const a=Math.atan2(z,x);
+      const jitter=1+Math.sin(a*5+1.7)*.07+Math.sin(a*9-.6)*.045;
+      pos.setX(i,x*jitter); pos.setZ(i,z*jitter);
+    }
+  }
+  geo.computeVertexNormals();
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{time:{value:0},fill:{value:0},frozen:{value:0},heat:{value:0},
+      clarity:{value:.45},ripple:{value:new THREE.Vector4(0,0,0,0)}},
+    vertexShader:`uniform float time; uniform float fill;
+      varying vec2 vUv; varying vec3 vWorld;
+      void main(){ vUv=uv; vec3 p=position;
+        p.y+=sin(time*2.4+p.x*7.0+p.z*5.0)*.018*fill;
+        vec4 wp=modelMatrix*vec4(p,1.0); vWorld=wp.xyz;
+        gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader:`precision highp float;
+      uniform float time; uniform float fill; uniform float frozen;
+      uniform float heat; uniform float clarity; uniform vec4 ripple;
+      varying vec2 vUv; varying vec3 vWorld;
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      void main(){
+        vec2 q=vUv*2.0-1.0; float r=length(q);
+        float edge=smoothstep(1.0,.82,r);
+        float wave=sin(r*24.0-time*3.2+sin(atan(q.y,q.x)*5.0)*1.3)*.5+.5;
+        float sparkle=smoothstep(.88,.99,sin(vWorld.x*7.0+vWorld.z*5.0+time*2.6));
+        vec3 mud=vec3(.16,.11,.07);
+        vec3 deep=mix(vec3(.05,.20,.28),vec3(.03,.28,.46),clarity);
+        vec3 shallow=mix(vec3(.18,.42,.46),vec3(.16,.62,.78),clarity);
+        vec3 col=mix(deep,shallow,wave*.42+clarity*.18);
+        col+=vec3(.75,.9,1.0)*sparkle*.42;
+        float foam=smoothstep(.78,.97,r)*(.45+.55*sin(time*2.2+atan(q.y,q.x)*9.0));
+        col=mix(col,vec3(.88,.95,1.0),clamp(foam,0.0,1.0)*.5);
+        col=mix(mud,col,edge);
+        float ring=exp(-pow(distance(q,ripple.xy)-ripple.w,2.0)*18.0)*ripple.z;
+        col+=vec3(.8,.94,1.0)*ring;
+        float iceCrack=smoothstep(.76,.96,hash(floor(vWorld.xz*2.4)+floor(vWorld.zx*1.7)));
+        vec3 ice=mix(vec3(.72,.9,1.0),vec3(.35,.62,.82),iceCrack);
+        col=mix(col,ice,frozen*.88);
+        col+=vec3(1.0,.42,.12)*heat*.16*(.6+.4*sin(time*7.0+r*12.0));
+        float alpha=(.18+fill*.72)*smoothstep(1.02,.9,r);
+        if(alpha<.015) discard;
+        gl_FragColor=vec4(col,alpha);
+      }`
+  });
+  const mesh=new THREE.Mesh(geo,material);
+  mesh.rotation.y=rand(0,Math.PI*2);
+  mesh.renderOrder=4; mesh.visible=false; mesh.frustumCulled=false;
+  scene.add(mesh);
+  return mesh;
+}
+for(let i=0;i<12;i++){
+  craterPonds.push({mesh:makePondMesh(),site:null,active:false});
+}
+function deformCraterTerrain(){
+  const terrain=world.userData.terrain;
+  const overlay=kingdomWorld.mesh;
+  if(terrain&&!terrainBaseY){
+    const pos=terrain.geometry.getAttribute('position');
+    terrainBaseY=new Float32Array(pos.count);
+    for(let i=0;i<pos.count;i++) terrainBaseY[i]=pos.getY(i);
+  }
+  if(overlay&&!overlayBaseY){
+    const pos=overlay.geometry.getAttribute('position');
+    overlayBaseY=new Float32Array(pos.count);
+    for(let i=0;i<pos.count;i++) overlayBaseY[i]=pos.getY(i);
+  }
+  const apply=(mesh,base)=>{
+    if(!mesh||!base) return;
+    const pos=mesh.geometry.getAttribute('position');
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i);
+      let y=base[i];
+      for(const site of craterSites){
+        const d=Math.hypot(x-site.x,z-site.z);
+        const reach=site.radius*1.32;
+        if(d<reach){
+          const fall=clamp(1-d/reach,0,1);
+          y-=site.depth*fall*fall;
+          y+=.24*Math.exp(-Math.pow(d-site.radius*1.02,2)/2.4);
+        }
+      }
+      pos.setY(i,y);
+    }
+    pos.needsUpdate=true;
+    mesh.geometry.computeVertexNormals();
+  };
+  apply(terrain,terrainBaseY);
+  apply(overlay,overlayBaseY);
+}
+function registerMeteorCrater(pos,charge=1,radius=10){
+  const existing=craterSites.find(site=>Math.hypot(site.x-pos.x,site.z-pos.z)<Math.max(4,site.radius*.72));
+  const repeat=existing?existing.hits:0;
+  const aquifer=aquiferScore(pos.x,pos.z,charge,repeat);
+  const site=existing||{
+    x:pos.x,z:pos.z,radius:clamp(radius*.48,3.4,6.2),depth:.42,
+    hits:0,fill:0,targetFill:0,flow:0,heat:0,frozen:0,clarity:.38,
+    life:0,age:0,pond:null,baseY:terrainHeight(pos.x,pos.z),seepT:0,bubbleT:0,
+    lastAquifer:aquifer,
+  };
+  if(!existing){
+    if(craterSites.length>=16){
+      const old=craterSites.shift();
+      if(old.pond){ old.pond.active=false; old.pond.site=null; old.pond.mesh.visible=false; }
+    }
+    craterSites.push(site);
+  }
+  site.hits++;
+  site.radius=clamp(Math.max(site.radius,radius*.48)+repeat*.18,3.4,7);
+  site.depth=clamp(.42+charge*.48+repeat*.14,.42,1.18);
+  site.heat=1;
+  site.life=85;
+  site.lastAquifer=aquifer;
+  kingdomWorld.applyCrack(new THREE.Vector3(site.x,site.baseY,site.z),
+    site.radius*1.05,1.05,site.depth*.72);
+  spawnCrackNetwork(new THREE.Vector3(site.x,site.baseY,site.z),
+    site.radius*1.55,'meteor',1+charge*.5);
+  spawnEarthSlabs(new THREE.Vector3(site.x,site.baseY,site.z),
+    Math.round(7+charge*8),site.radius*.95,.85+charge*.55);
+  spawnMaterialShards(new THREE.Vector3(site.x,site.baseY+.4,site.z),'earth',
+    Math.round(18+charge*24),7+charge*5,{life:20,upMin:3,upMax:9.5});
+  deformCraterTerrain();
+  if(aquifer.breaks){
+    const flow=clamp(.38+(aquifer.score-aquifer.threshold)*1.5+charge*.28+repeat*.1,.38,1);
+    site.flow=Math.max(site.flow,flow);
+    site.targetFill=clamp(.42+flow*.55,.42,.97);
+    if(!site.pond){
+      site.pond=craterPonds.find(pond=>!pond.active)||craterPonds[0];
+      if(site.pond.site) site.pond.site.pond=null;
+      site.pond.site=site; site.pond.active=true; site.pond.mesh.visible=true;
+    }
+    const center=new THREE.Vector3(site.x,site.baseY-site.depth+.35,site.z);
+    fx.smoke(center.clone().setY(center.y+1),34,3.4,5.5,1.5,2.4,0xd8ecff);
+    fx.motes(center,0x9fd8ff,42,4.8,7.5,.46,.95);
+    spawnMaterialShards(center,'earth',18,4.6,{life:13,upMin:3,upMax:8,scale:.8});
+    shockwave(center,0x9fd8ff,site.radius*1.7,.8,.14);
+    kingdomWorld.applyWet(center,site.radius*1.55,1.25);
+    if(typeof sfx!=='undefined'){
+      if(sfx.steamHiss) sfx.steamHiss(center,1.2);
+      if(sfx.seep) sfx.seep(center,1);
+    }
+  }
+  return {site,aquifer,wet:!!site.pond&&site.flow>0};
+}
+function pondAt(x,z,pad=0){
+  for(const site of craterSites){
+    if(site.fill>.04&&Math.hypot(x-site.x,z-site.z)<site.radius*(.45+site.fill*.55)+pad)
+      return site;
+  }
+  return null;
+}
+function pondLevel(site){
+  return site.baseY-site.depth+.2+site.fill*.46;
+}
+globalThis.craterPondLevel=(x,z)=>{
+  const site=pondAt(x,z,0);
+  return site?pondLevel(site):null;
+};
+function pondImpact(pos,radius=8,power=1,element='shock'){
+  const site=craterSites.find(item=>item.fill>.03&&
+    Math.hypot(pos.x-item.x,pos.z-item.z)<radius+item.radius);
+  if(!site) return false;
+  const now=performance.now();
+  if(element!=='meteor'&&site.lastPondImpact&&now-site.lastPondImpact<280&&site.lastPondElement===element)
+    return true;
+  site.lastPondImpact=now; site.lastPondElement=element;
+  const center=new THREE.Vector3(site.x,pondLevel(site)+.12,site.z);
+  site.pond?.mesh.material.uniforms.ripple.value.set(
+    clamp((pos.x-site.x)/site.radius,-.8,.8),
+    clamp((pos.z-site.z)/site.radius,-.8,.8),clamp(power,.4,1.4),0);
+  if(element==='fire'||element==='meteor'){
+    site.fill=Math.max(0,site.fill-.16*power);
+    site.targetFill=Math.max(.12,site.targetFill-.1*power);
+    site.heat=1; site.frozen=0; site.clarity=Math.max(.08,site.clarity-.18);
+    fx.smoke(center.clone().setY(center.y+.8),Math.round(26+power*22),3.6,6,1.55,2.5,0xd8ecff);
+    fx.motes(center,0xbfeaff,34,4.6,7,.44,.9);
+    spawnMaterialShards(center,'earth',12,4.2,{life:11,upMin:2.5,upMax:7,scale:.75});
+    kingdomWorld.applyWet(center,site.radius*1.4,.9);
+    if(typeof sfx!=='undefined'&&sfx.steamHiss) sfx.steamHiss(center,power);
+  }else if(element==='lightning'){
+    fx.sparks(center,0x9be9ff,42,7.5,6,.38,.8);
+    for(let i=0;i<7;i++){
+      const a=i/7*Math.PI*2;
+      spawnLightning(center.clone(),
+        center.clone().add(new THREE.Vector3(Math.cos(a)*(site.radius+3.5),.18,
+          Math.sin(a)*(site.radius+3.5))),0xbdf3ff,.36,.34,2);
+    }
+    enemies.forEach(e=>{
+      if(e.state!=='dead'&&Math.hypot(e.obj.position.x-site.x,e.obj.position.z-site.z)<site.radius+4.2)
+        damageEnemy(e,34*power,true,'lightning');
+    });
+    if(site.frozen>.35){ site.frozen=Math.max(0,site.frozen-.55);
+      spawnMaterialShards(center,'ice',18,5,{life:9}); }
+  }else if(element==='frost'){
+    site.frozen=1; site.heat=0;
+    spawnCrackNetwork(center,site.radius*1.15,'frost',power);
+    spawnMaterialShards(center,'ice',14,3.8,{life:9,scale:.8});
+    kingdomWorld.applyFrost(center,site.radius*1.15,1.2);
+    if(typeof sfx!=='undefined'&&sfx.iceCrack) sfx.iceCrack(center,power);
+  }else if(element==='root'){
+    site.clarity=clamp(site.clarity+.34,0,1);
+    site.targetFill=clamp(site.targetFill+.08,0,.98);
+    spawnCrackNetwork(center,site.radius*1.35,'root',power);
+    kingdomWorld.applyGrowth(center,site.radius*1.65,1.05);
+    kingdomWorld.applyWet(center,site.radius*1.8,.8);
+    fx.motes(center.clone().setY(center.y+.5),0x7ac74f,28,3.4,3.8,.42,1);
+  }else if(element==='wind'){
+    fx.motes(center,0xbfeaff,36,6,6.5,.4,.8);
+    spawnMaterialShards(center,'leaf',12,5.5,{life:8,upMin:2,upMax:6,scale:.8});
+    site.clarity=clamp(site.clarity-.05,0,1);
+  }else if(element==='earth'){
+    site.clarity=Math.max(.05,site.clarity-.28);
+    spawnEarthSlabs(center,7,site.radius*.8,power);
+    spawnMaterialShards(center,'earth',16,5,{life:13});
+    fx.smoke(center,14,2.6,3.4,1.1,1.6,0x6b5a4a);
+  }else{
+    fx.motes(center.clone().setY(center.y+.35),element==='soul'?0xb45cff:0x9fd8ff,
+      30,3.8,5.5,.42,.9);
+    shockwave(center,element==='soul'?0xb45cff:0x9fd8ff,site.radius*1.65,.72,.13);
+  }
+  return true;
+}
+const brokenImpactThrottle=new Map();
+function brokenImpact(pos,radius=8,power=1,element='shock'){
+  const groundPos=new THREE.Vector3(pos.x,groundHeightAt(pos.x,pos.z),pos.z);
+  const throttleKey=element+':'+Math.round(pos.x/4)+':'+Math.round(pos.z/4);
+  const now=performance.now();
+  const heavy=element==='meteor'||element==='earth';
+  if(!heavy&&now-(brokenImpactThrottle.get(throttleKey)||0)<420)
+    return pondImpact(pos,radius,power,element);
+  brokenImpactThrottle.set(throttleKey,now);
+  if(brokenImpactThrottle.size>160) brokenImpactThrottle.clear();
+  if(['meteor','earth','lightning','root','frost','soul'].includes(element))
+    spawnCrackNetwork(groundPos,clamp(radius*.72,3.5,10),element,power);
+  else if(element==='fire'&&power>.8)
+    spawnCrackNetwork(groundPos,clamp(radius*.45,2.5,6),'fire',power*.75);
+  if(element==='earth'||element==='meteor')
+    spawnEarthSlabs(groundPos,Math.round(5+power*6),clamp(radius*.55,3,7),power);
+  if(['earth','meteor','shock'].includes(element)){
+    spawnMaterialShards(groundPos,'earth',Math.round(8+power*10),5+power*3,{life:16});
+    fx.smoke(groundPos.clone().setY(groundPos.y+.55),Math.round(7+power*7),
+      2.8,2.6,1.05,1.7,0x6b5a4a);
+  }
+  if(element==='root'){
+    spawnEarthSlabs(groundPos,5,clamp(radius*.5,2.5,5.5),.72);
+    spawnMaterialShards(groundPos,'earth',10,3.8,{life:14,upMin:1.5,upMax:4.5});
+  }
+  if(element==='frost')
+    spawnMaterialShards(groundPos,'ice',Math.round(6+power*7),4.2,{life:8,scale:.8});
+  if(element==='soul')
+    fx.motes(groundPos.clone().setY(groundPos.y+.45),0xb45cff,18,3.2,3.6,.4,.85);
+  return pondImpact(pos,radius,power,element);
+}
+function updateCraterPonds(dt,t){
+  for(let index=craterSites.length-1;index>=0;index--){
+    const site=craterSites[index];
+    site.age+=dt; site.life-=dt;
+    site.heat=Math.max(0,site.heat-dt*.16);
+    site.frozen=Math.max(0,site.frozen-dt*.035);
+    if(site.flow>0){
+      site.flow=Math.max(0,site.flow-dt/42);
+      const target=site.targetFill*(site.flow>.03?1:.55);
+      if(site.fill<target) site.fill=Math.min(target,site.fill+dt*(.055+site.flow*.1));
+      else site.fill=Math.max(target,site.fill-dt*.006);
+    }else{
+      site.fill=Math.max(0,site.fill-dt*.008);
+    }
+    if(site.life<18) site.fill=Math.max(0,site.fill-dt*.025);
+    if(site.pond){
+      const pond=site.pond;
+      pond.mesh.visible=site.fill>.015||site.flow>.02;
+      const scale=site.radius*(.34+site.fill*.68);
+      pond.mesh.scale.set(scale,1,scale*.92);
+      pond.mesh.position.set(site.x,pondLevel(site),site.z);
+      const uniforms=pond.mesh.material.uniforms;
+      uniforms.time.value=t;
+      uniforms.fill.value=site.fill;
+      uniforms.frozen.value=site.frozen;
+      uniforms.heat.value=site.heat;
+      uniforms.clarity.value=site.clarity;
+      const ripple=uniforms.ripple.value;
+      if(ripple.z>0){ ripple.w+=dt*1.9; ripple.z=Math.max(0,ripple.z-dt*.75); }
+      if(site.flow>.04&&site.fill<site.targetFill){
+        site.seepT-=dt; site.bubbleT-=dt;
+        const center=new THREE.Vector3(site.x,pondLevel(site)+.18,site.z);
+        if(site.bubbleT<=0){
+          site.bubbleT=rand(.12,.34);
+          fx.motes(center.clone().add(new THREE.Vector3(rand(-1.4,1.4),0,rand(-1.4,1.4))),
+            0xbfeaff,2,1.1,1.8,.3,.65);
+          if(site.heat>.28) fx.smoke(center.clone().setY(center.y+.55),2,1.1,2.2,.85,1.5,0xd8ecff);
+        }
+        if(site.seepT<=0){
+          site.seepT=2.4;
+          kingdomWorld.applyWet(center,site.radius*1.55,.42);
+          if(center.distanceTo(player.obj.position)<34&&typeof sfx!=='undefined'&&sfx.seep)
+            sfx.seep(center,.55);
+        }
+      }
+    }
+    if(site.life<=0&&site.fill<=.015){
+      if(site.pond){ site.pond.active=false; site.pond.site=null; site.pond.mesh.visible=false; }
+      craterSites.splice(index,1);
+      deformCraterTerrain();
+    }
+  }
+  const playerSite=pondAt(player.obj.position.x,player.obj.position.z,.2);
+  player.inPond=!!playerSite&&player.grounded;
+  if(playerSite&&player.vel.lengthSq()>4&&Math.random()<dt*7){
+    const p=player.obj.position.clone(); p.y=pondLevel(playerSite)+.12;
+    fx.motes(p,0x9fd8ff,3,1.8,2.4,.32,.55);
+    playerSite.pond?.mesh.material.uniforms.ripple.value.set(
+      clamp((p.x-playerSite.x)/playerSite.radius,-.8,.8),
+      clamp((p.z-playerSite.z)/playerSite.radius,-.8,.8),.55,0);
+  }
+  enemies.forEach(e=>{
+    if(e.state==='dead'||e.kind==='bat') return;
+    const site=pondAt(e.obj.position.x,e.obj.position.z,.1);
+    e.inPond=!!site;
+    if(site&&e.moving&&Math.random()<dt*2.6){
+      const p=e.obj.position.clone(); p.y=pondLevel(site)+.1;
+      fx.motes(p,0x9fd8ff,2,1.5,2,.3,.5);
+    }
+  });
+}
+function drainCraterPonds(fraction=.35){
+  craterSites.forEach(site=>{
+    site.fill*=1-fraction;
+    site.targetFill*=1-fraction*.65;
+    site.flow*=1-fraction;
+    site.life=Math.max(8,site.life*(1-fraction*.5));
+  });
+}
+function clearBrokenWorld(){
+  craterSites.forEach(site=>{
+    if(site.pond){ site.pond.active=false; site.pond.site=null; site.pond.mesh.visible=false; }
+  });
+  craterSites.length=0;
+  deformCraterTerrain();
+  for(const pool of [...Object.values(shardPools),crackPool,slabPool]){
+    pool.items.forEach((item,i)=>{ item.active=false; item.pos.y=-8; writeShard(pool,i); });
+    pool.mesh.visible=false;
+    pool.mesh.instanceMatrix.needsUpdate=true;
+  }
+  partCrackPool.forEach(item=>{ item.part=null; item.obj.visible=false; item.material.opacity=0; });
+  buildingParts.forEach(part=>{ part.tilt=0; });
+  reactiveProps.forEach(prop=>{ prop.breakFxDone=false; prop.split=false; });
+  trees.forEach(tree=>{ tree.split=false; tree.snapped=false; tree.branchT=0; });
+}
+function brokenWorldReport(){
+  const countPool=pool=>pool.items.filter(item=>item.active).length;
+  return {
+    craterSites:craterSites.length,
+    ponds:craterSites.filter(site=>site.fill>.04).length,
+    pondFill:craterSites.map(site=>Number(site.fill.toFixed(3))),
+    shards:Object.fromEntries(Object.entries(shardPools).map(([name,pool])=>[name,countPool(pool)])),
+    crackSegments:countPool(crackPool),
+    earthSlabs:countPool(slabPool),
+    partCracks:partCrackPool.filter(item=>item.part).length,
+    drawCalls:Object.keys(shardPools).length+2+craterPonds.filter(pond=>pond.active).length+
+      partCrackPool.filter(item=>item.part).length,
+  };
+}
+function updateBrokenWorld(dt,t){
+  updateShardPools(dt);
+  updateCrackPool(dt);
+  updateSlabPool(dt);
+  updatePartCracks(dt,t);
+  updateCraterPonds(dt,t);
+  reactiveProps.forEach(prop=>{
+    if(prop.broken&&!prop.breakFxDone){
+      prop.breakFxDone=true;
+      const pos=prop.obj.position.clone(); pos.y+=.7;
+      if(prop.kind==='crate') spawnMaterialShards(pos,'wood',22,5.5,{life:17,scale:1.15});
+      else if(prop.kind==='barrel'){
+        spawnMaterialShards(pos,'wood',20,5.2,{life:16});
+        fx.motes(pos,0x9fd8ff,24,3.8,4.8,.4,.8);
+        kingdomWorld.applyWet(pos,4.2,1.05);
+        splashWater(pos,.9,'shock');
+      }else if(prop.kind==='cart'){
+        spawnMaterialShards(pos,'wood',24,6,{life:18,scale:1.2});
+        spawnMaterialShards(pos,'wheel',2,4.8,{life:20,scale:1});
+        spawnMaterialShards(pos,'leaf',14,4.6,{life:10});
+      }else if(prop.kind==='stall'){
+        spawnMaterialShards(pos,'wood',26,6.2,{life:18,scale:1.2});
+        spawnMaterialShards(pos.clone().setY(pos.y+1.4),'cloth',18,4.8,{life:15,scale:1.25});
+      }
+      if(typeof sfx!=='undefined'&&sfx.breakMaterial) sfx.breakMaterial('wood',pos,1);
+    }
+  });
+  trees.forEach(tree=>{
+    const pos=new THREE.Vector3(tree.x,(tree.baseY||0)+2.6*tree.s,tree.z);
+    if(tree.burning>0&&Math.random()<dt*4.5){
+      fx.motes(pos.clone().add(new THREE.Vector3(rand(-1.2,1.2),rand(.6,2),rand(-1.2,1.2))),
+        0xff8a3c,2,1.6,1.4,.34,.9);
+      if(Math.random()<.3) spawnMaterialShards(pos,'leaf',2,2.4,
+        {life:7,upMin:.2,upMax:1.6,color:0x2c1c18,scale:.8});
+    }
+    if(tree.frost>.55&&tree.shake>.3&&Math.random()<dt*2.2){
+      spawnMaterialShards(pos,'ice',4,3,{life:8,scale:.8});
+      spawnMaterialShards(pos,'wood',3,2.6,{life:11,scale:.85});
+      if(typeof sfx!=='undefined'&&sfx.iceCrack) sfx.iceCrack(pos,.65);
+    }
+    if(tree.fallen&&!tree.snapped){
+      tree.snapped=true;
+      spawnMaterialShards(pos,'wood',22,6,{life:19,scale:1.25});
+      spawnMaterialShards(pos.clone().setY(pos.y+1.8),'leaf',26,5.4,{life:11,scale:1.05});
+      fx.smoke(pos,12,2.6,2.8,1.1,1.8,0x4a5a48);
+      if(typeof sfx!=='undefined'&&sfx.treeSnap) sfx.treeSnap(pos);
+    }
+  });
+}
+
+
 /* Kingdom reaction: banners, torches, stalls, crates, barrels, and grass
    all answer a blast instead of standing still through it. */
 const grassWave={center:new THREE.Vector3(),t:9,radius:8,strength:0};
@@ -5746,6 +6554,7 @@ function splashWater(pos,power=1,element='shock'){
   return true;
 }
 function freezeWater(pos,radius=4){
+  if(typeof pondImpact==='function') pondImpact(pos,radius,1,'frost');
   kingdomWorld.applyFrost(pos,radius,1.25);
   const level=waterLevelAt(pos.x,pos.z);
   if(level===null) return false;
@@ -5772,6 +6581,7 @@ function impactWorld(pos,radius=8,power=1,element='shock'){
   const groundPos=pos.clone();
   groundPos.y=groundHeightAt(pos.x,pos.z);
   blastReaction(pos,radius,power,element);
+  if(typeof brokenImpact==='function') brokenImpact(pos,radius,power,element);
   if(element==='fire'||element==='meteor'){
     if(!splashWater(pos,power,element)) kingdomWorld.applyHeat(groundPos,radius*.72,power,element);
     else kingdomWorld.applyHeat(groundPos,radius*.38,power*.35,element);
@@ -5810,6 +6620,25 @@ function blastReaction(center,radius=9,power=1,element='shock'){
       if(element==='fire'||element==='meteor'||element==='lightning')
         tree.warm+=power*fall*1.8;
       if(element==='frost') tree.frost=clamp(tree.frost+power*fall*.7,0,1);
+      if(fall>.22&&typeof spawnMaterialShards==='function'){
+        const treePos=new THREE.Vector3(tree.x,(tree.baseY||0)+2.8*tree.s,tree.z);
+        if(element==='lightning'){
+          tree.split=true; tree.leanDir=center.x<tree.x?1:-1;
+          spawnMaterialShards(treePos,'wood',18,6.4,{life:17,scale:1.2});
+          spawnMaterialShards(treePos.clone().setY(treePos.y+1.7),'leaf',24,6,{life:10});
+          if(typeof sfx!=='undefined'&&sfx.treeSnap) sfx.treeSnap(treePos);
+        }else if(element==='frost'&&tree.frost>.45){
+          spawnMaterialShards(treePos,'ice',10,4.4,{life:9});
+          spawnMaterialShards(treePos,'wood',8,4,{life:13});
+        }else if(element==='root'){
+          spawnEarthSlabs(new THREE.Vector3(tree.x,tree.baseY||0,tree.z),4,3,.8);
+          spawnMaterialShards(treePos,'leaf',12,4.4,{life:9});
+        }else if(element==='wind'){
+          spawnMaterialShards(treePos,'leaf',16,6.4,{life:9,upMin:2,upMax:6});
+        }else if(element==='fire'||element==='meteor'){
+          spawnMaterialShards(treePos,'leaf',12,5.2,{life:9,color:0x3a2418});
+        }
+      }
     }
   });
   banners.forEach(b=>{
@@ -5849,6 +6678,9 @@ function blastReaction(center,radius=9,power=1,element='shock'){
     prop.vel.addScaledVector(away,power*fall*rand(3.2,6.2));
     prop.vel.y+=power*fall*rand(2.2,4.6);
     prop.spin.set(rand(-5,5),rand(-5,5),rand(-5,5)).multiplyScalar(power*fall);
+    if(fall>.3&&typeof spawnMaterialShards==='function')
+      spawnMaterialShards(prop.obj.position.clone().setY(prop.obj.position.y+.7),'wood',
+        Math.round(3+power*4),4.4,{life:12,scale:.85});
     if(prop.hp<=0){
       prop.broken=true;
       if(prop.collider) prop.collider.enabled=false;
@@ -6601,6 +7433,76 @@ const sfx = {
     this.noise({dur:.42,vol:.22,f0:2400,f1:260,kind:'pink',bus:'impact',pos,reverb:.34,echo:.12});
     for(let i=0;i<4;i++)
       this.noise({dur:.09,vol:.08,f0:rand(1200,3200),f1:500,delay:.05+i*.07,bus:'impact',pos,reverb:.25});
+  },
+  breakMaterial(material='stone',pos=null,power=1){
+    if(!this.allow('break-'+material,110)) return;
+    const vol=clamp(.16*power,.08,.34);
+    if(material==='wood'){
+      this.noise({dur:.34,vol,f0:2600,f1:320,kind:'pink',bus:'impact',pos,reverb:.34,echo:.1});
+      for(let i=0;i<5;i++) this.noise({dur:.07,vol:vol*.55,f0:rand(1400,3600),f1:620,
+        delay:.04+i*.055,type:'bandpass',bus:'impact',pos,reverb:.24});
+      this.tone({type:'triangle',f0:190,f1:74,dur:.32,vol:vol*.7,bus:'impact',pos,reverb:.3});
+    }else if(material==='tile'){
+      this.noise({dur:.3,vol,f0:5200,f1:900,type:'highpass',bus:'impact',pos,reverb:.36});
+      for(let i=0;i<6;i++) this.tone({type:'triangle',f0:rand(1500,3100),f1:rand(700,1200),
+        dur:.12,vol:vol*.34,delay:i*.045,bus:'impact',pos,reverb:.34});
+    }else if(material==='metal'){
+      this.noise({dur:.28,vol:vol*.8,f0:6800,f1:1800,type:'highpass',bus:'impact',pos,reverb:.42});
+      [1244,1866,2489].forEach((f,i)=>this.tone({type:'triangle',f0:f,f1:f*.72,dur:.55,
+        vol:vol*.32,delay:i*.035,bus:'impact',pos,reverb:.5,echo:.14}));
+    }else if(material==='crystal'||material==='ice'){
+      this.noise({dur:.24,vol:vol*.75,f0:9000,f1:2600,type:'highpass',bus:'impact',pos,reverb:.48});
+      for(let i=0;i<7;i++) this.tone({type:'sine',f0:rand(2600,6200),f1:rand(1400,2800),
+        dur:.28,vol:vol*.3,delay:i*.035,bus:'impact',pos,reverb:.55,echo:.16});
+    }else{
+      this.noise({dur:.58,vol:vol*1.25,f0:1800,f1:90,kind:'brown',bus:'impact',pos,reverb:.5,echo:.14});
+      this.tone({type:'sine',f0:96,f1:38,dur:.62,vol:vol*1.1,bus:'impact',pos,reverb:.46});
+      for(let i=0;i<5;i++) this.noise({dur:.1,vol:vol*.5,f0:rand(900,2400),f1:320,
+        delay:.08+i*.09,bus:'world',pos,reverb:.4});
+    }
+  },
+  creak(pos=null,power=1){
+    if(!this.allow('creak',420)) return;
+    this.tone({type:'sawtooth',f0:rand(82,128),f1:rand(58,92),dur:.62,vol:.045*power,
+      bus:'world',pos,reverb:.42,attack:.08});
+    this.noise({dur:.5,vol:.035*power,f0:620,f1:240,type:'bandpass',kind:'pink',
+      bus:'world',pos,reverb:.38,attack:.06});
+  },
+  collapseRumble(pos=null,power=1){
+    if(!this.allow('collapse',260)) return;
+    this.noise({dur:1.15,vol:.24*power,f0:760,f1:42,kind:'brown',bus:'impact',pos,
+      reverb:.62,echo:.18,attack:.03});
+    this.tone({type:'sine',f0:72,f1:30,dur:1.05,vol:.2*power,bus:'impact',pos,reverb:.55});
+    for(let i=0;i<6;i++) this.noise({dur:.14,vol:.07*power,f0:rand(700,1900),f1:180,
+      delay:.12+i*.13,bus:'world',pos,reverb:.48});
+  },
+  treeSnap(pos=null){
+    if(!this.allow('tree-snap',180)) return;
+    this.noise({dur:.42,vol:.3,f0:3200,f1:240,kind:'pink',bus:'impact',pos,reverb:.42,echo:.12});
+    this.tone({type:'triangle',f0:220,f1:62,dur:.72,vol:.18,bus:'impact',pos,reverb:.45});
+    this.noise({dur:1.0,vol:.14,f0:1800,f1:300,type:'bandpass',kind:'pink',delay:.16,
+      bus:'world',pos,reverb:.5});
+  },
+  iceCrack(pos=null,power=1){
+    if(!this.allow('ice-crack',160)) return;
+    this.noise({dur:.3,vol:.18*power,f0:9200,f1:2400,type:'highpass',bus:'impact',pos,reverb:.5});
+    for(let i=0;i<5;i++) this.tone({type:'sine',f0:rand(2800,5600),f1:rand(1600,3000),
+      dur:.22,vol:.045*power,delay:i*.045,bus:'impact',pos,reverb:.55,echo:.14});
+  },
+  crystalShatter(pos=null){ this.breakMaterial('crystal',pos,1.25); },
+  steamHiss(pos=null,power=1){
+    if(!this.allow('steam',220)) return;
+    this.noise({dur:1.15,vol:.17*power,f0:7600,f1:2600,type:'highpass',kind:'pink',
+      bus:'world',pos,reverb:.42,attack:.04});
+    this.noise({dur:.8,vol:.09*power,f0:2400,f1:900,type:'bandpass',kind:'pink',
+      delay:.08,bus:'world',pos,reverb:.36});
+  },
+  seep(pos=null,power=1){
+    if(!this.allow('seep',650)) return;
+    this.noise({dur:1.25,vol:.055*power,f0:1500,f1:620,type:'bandpass',kind:'pink',
+      bus:'ambience',pos,reverb:.34,attack:.18});
+    for(let i=0;i<4;i++) this.tone({type:'sine',f0:rand(420,780),f1:rand(180,320),
+      dur:.16,vol:.028*power,delay:.12+i*.22,bus:'ambience',pos,reverb:.3});
   },
   fireball(charge=0,pos=null){
     if(this.playSample('fireball_cast',{vol:.78+charge*.22,bus:'spell',pos,rate:.96-charge*.08,reverb:.34,echo:.08})) return;
@@ -8001,6 +8903,7 @@ function explodeMeteor(m){
   kingdomWorld.addChannel(m.target,mr*.9,'scorch',205);
   impactWorld(pos,mr+4.5,1.15+mc*1.05,'meteor');
   kingdomWorld.applyCrack(m.target,mr*.52,1.1,.42+mc*.34);
+  if(typeof registerMeteorCrater==='function') registerMeteorCrater(m.target,mc,mr);
   director.impact({hitStop:.11,slow:.32,slowScale:.32,fov:5.2,shake:1.75,
     dir:m.target.clone().sub(player.obj.position),flash:.9,duck:.72,ear:.78});
   director.releaseSky();
@@ -8363,7 +9266,7 @@ function reset(){
   soulMotes.forEach(mote=>scene.remove(mote.obj)); soulMotes.length=0;
   lightningFx.forEach(f=>{f.active=false;f.obj.visible=false;}); lightningFx.length=0;
   shockwaves.forEach(f=>{f.active=false;f.obj.visible=false;}); shockwaves.length=0;
-  fx.clear(); kingdomWorld.clear(); debrisPool.clear(); resetBuildingParts();
+  fx.clear(); kingdomWorld.clear(); debrisPool.clear(); resetBuildingParts(); if(typeof clearBrokenWorld==='function') clearBrokenWorld();
   crustPool.forEach(item=>item.obj.visible=false);
   trees.forEach(tree=>{ tree.hp=tree.maxHp||180; tree.burnt=0; tree.frost=0; tree.burning=0; tree.warm=0;
     tree.shake=0; tree.lean=0; tree.fallen=false;
@@ -8612,7 +9515,7 @@ function renderCodex(){
     <div><h4>CONTROLS</h4><p>Keyboard and mouse: WASD, mouse aim, click or E basic spell, Space jump, 1 to 5 loadout, Shift dash, F ward, Escape cancel.</p>
     <p>Touch: left joystick, drag right side to look, hold skill icons. Draw spells use the same held finger.</p>
     <p>Controller: left stick move, right stick look, LB and RB select, RT cast selected, LT ward, A basic spell, X dash, Y jump, B cancel, Start settings.</p>
-    <h4>GROUND COMBOS</h4><p>Fire plus wind spreads flame. Frost on burning ground makes steam. Roots restore scorched earth. Cyclones take the element below. Cracked ground empowers pillars and lightning.</p>
+    <h4>GROUND COMBOS</h4><p>Fire plus wind spreads flame. Frost on burning ground makes steam. Roots restore scorched earth. Cyclones take the element below. Cracked ground empowers pillars and lightning. A full charge meteor in low wet ground can break the aquifer and fill its crater with groundwater. Lightning spreads through crater ponds, frost seals them, and fire boils them down.</p>
     <h4>MONSTERS</h4>${monsters}</div>`;
 }
 function openPanel(id){
@@ -9607,6 +10510,10 @@ function updateSpellEntities(dt){
             const away=prop.obj.position.clone().sub(entity.pos).setY(0);
             if(away.lengthSq()>.01) prop.vel.addScaledVector(away.normalize(),2.8);
             prop.vel.y+=3.2; prop.spin.set(rand(-5,5),rand(-5,5),rand(-5,5));
+            if(typeof spawnMaterialShards==='function'){
+              spawnMaterialShards(prop.obj.position,'leaf',5,4.8,{life:8,upMin:3,upMax:7});
+              spawnMaterialShards(prop.obj.position,'earth',3,3.8,{life:10,upMin:2.5,upMax:6,scale:.7});
+            }
           }
         });
         if(entity.element==='soul') player.mana=clamp(player.mana+2,0,player.maxMana);
@@ -9794,7 +10701,7 @@ function startDuel(difficulty='normal'){
 }
 function resetDuelRound(){
   $id('overlay').classList.add('hidden');
-  clearCombatEntities(); kingdomWorld.clear(); resetBuildingParts(); fx.clear();
+  clearCombatEntities(); kingdomWorld.clear(); resetBuildingParts(); fx.clear(); if(typeof clearBrokenWorld==='function') clearBrokenWorld();
   const rival=buildRival();
   Object.assign(player,{hp:150,mana:90,alive:true,castCd:0,hurtCd:0,dashCharges:3,dashT:0,ward:false});
   player.obj.visible=true; player.obj.position.set(0,0,16); player.obj.rotation.set(0,Math.PI,0);
@@ -10588,7 +11495,9 @@ function augmentLab(){
         debrisActive:debrisPool.items.filter(item=>item.active).length,
         debrisSleeping:debrisPool.items.filter(item=>item.active&&item.sleeping).length,
         buildingStates:buildingParts.reduce((out,part)=>{out[part.state]=(out[part.state]||0)+1;return out;},{}),
-        supportQueue:supportQueue.length,physicsShare:ext.physics.share,animation:lab.animationMetrics?.()};
+        supportQueue:supportQueue.length,physicsShare:ext.physics.share,
+        broken:typeof brokenWorldReport==='function'?brokenWorldReport():null,
+        animation:lab.animationMetrics?.()};
     },
     worldInfo(){
       return {bounds:[WORLD.halfW*2,WORLD.halfD*2],core:[CORE.halfW*2,CORE.halfD*2],
@@ -10651,13 +11560,49 @@ function augmentLab(){
         collidersEnabled:colliders.filter(c=>c.enabled).length,
         rubble:buildingParts.filter(part=>!part.retired&&part.state==='rubble').length};
     },
+    craterTest(){
+      const dry=aquiferScore(0,18,0,0);
+      const wet=aquiferScore(52,12,1,0);
+      const dryTap=aquiferScore(52,12,0,0);
+      const before=brokenWorldReport();
+      const result=registerMeteorCrater(new THREE.Vector3(52,groundHeightAt(52,12),12),1,10.5);
+      for(let i=0;i<360;i++) updateCraterPonds(1/60,i/60);
+      const filled=result.site.fill;
+      const interactions={};
+      interactions.lightning=pondImpact(new THREE.Vector3(52,pondLevel(result.site),12),6,1,'lightning');
+      interactions.frost=pondImpact(new THREE.Vector3(52,pondLevel(result.site),12),6,1,'frost');
+      const frozen=result.site.frozen;
+      interactions.fire=pondImpact(new THREE.Vector3(52,pondLevel(result.site),12),6,1,'fire');
+      interactions.root=pondImpact(new THREE.Vector3(52,pondLevel(result.site),12),6,1,'root');
+      const report=brokenWorldReport();
+      const repeat=registerMeteorCrater(new THREE.Vector3(52,groundHeightAt(52,12),12),1,10.5);
+      const repeatDepth=repeat.site.depth;
+      clearBrokenWorld(); kingdomWorld.clear(); deformCraterTerrain();
+      const afterReset=brokenWorldReport();
+      return {ok:!dry.breaks&&wet.breaks&&!dryTap.breaks&&filled>.45&&frozen>.9&&
+        Object.values(interactions).every(Boolean)&&afterReset.craterSites===0,
+        dry,wet,dryTap,before,filled,frozen,interactions,report,repeatDepth,afterReset};
+    },
+    brokenTest(){
+      const wall=buildingParts.find(part=>!part.retired&&part.role==='wall segment'&&part.collider);
+      const before=brokenWorldReport();
+      impactWorld(new THREE.Vector3(-62,groundHeightAt(-62,-18),-18),9,1.6,'earth');
+      if(wall) impactWorld(wall.worldPos.clone(),7,1.15,'meteor');
+      for(let i=0;i<120;i++){ updateBrokenWorld(1/60,i/60); updateBuildingParts(1/60); }
+      const during=brokenWorldReport();
+      const ok=during.crackSegments>before.crackSegments&&during.earthSlabs>0&&
+        Object.values(during.shards).reduce((a,b)=>a+b,0)>0;
+      resetBuildingParts(); clearBrokenWorld(); kingdomWorld.clear();
+      return {ok,before,during,afterReset:brokenWorldReport(),
+        wallState:wall?.state,wallCollider:wall?.collider?.enabled};
+    },
     benchmark(scenario='core',frames=90){
       const savedPos=player.obj.position.clone();
       const savedYaw=cam.yaw,savedPitch=cam.pitch;
       const spots={
         core:[0,18,0,.34],forest:[-68,-18,Math.PI/2,.3],
         river:[48,0,-Math.PI/2,.3],ruins:[38,42,-.7,.32],
-        wave:[0,18,0,.34],meteor:[0,18,0,.34],destruction:[24,-18,.6,.34]
+        wave:[0,18,0,.34],meteor:[0,18,0,.34],destruction:[24,-18,.6,.34],pond:[42,12,-Math.PI/2,.3]
       };
       const spot=spots[scenario]||spots.core;
       lab.placePlayer(spot[0],spot[1],spot[2],spot[3]);
@@ -10667,11 +11612,13 @@ function augmentLab(){
       }
       if(scenario==='meteor') ultimate(new THREE.Vector3(0,0,-25),1);
       if(scenario==='destruction') impactWorld(new THREE.Vector3(24,7,-36),10,2.2,'meteor');
+      if(scenario==='pond') registerMeteorCrater(new THREE.Vector3(52,groundHeightAt(52,12),12),1,10.5);
       const times=[]; let calls=0,triangles=0;
       for(let i=0;i<frames;i++){
         const started=performance.now();
         updateKingdomReaction(1/60,clock.elapsedTime+i/60,true);
         updateLivingWorld(1/60,clock.elapsedTime+i/60);
+        if(typeof updateBrokenWorld==='function') updateBrokenWorld(1/60,clock.elapsedTime+i/60);
         kingdomWorld.update(1/60);
         updateBuildingParts(1/60); syncCastleInstanceParts();
         grassShader.update(1/60,clock.elapsedTime+i/60);
@@ -11055,7 +12002,7 @@ function animate(){
       desiredVelocity.copy(player.dashDir).multiplyScalar(player.speed*2.55*dashCurve);
       if(Math.random()<.75) fx.motes(player.obj.position.clone().setY(.9),0x7ae7ff,2,1.4,1.6,.42,.5);
     }else if(tmp.lengthSq()>0.001){
-      desiredVelocity.copy(tmp).normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1));
+      desiredVelocity.copy(tmp).normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1)*(player.inPond?.72:1));
     }
     const velocityDelta=desiredVelocity.sub(player.vel);
     const reversing=player.vel.lengthSq()>1&&velocityDelta.dot(player.vel)<0;
@@ -11259,6 +12206,7 @@ function animate(){
     updateMeteor(dt,t);
     kingdomWorld.update(dt);
     updateAftermath(dt);
+    if(typeof updateBrokenWorld==='function') updateBrokenWorld(dt,t);
     updateBuildingParts(dt); syncCastleInstanceParts();
   }
   grassShader.update(dt,t);
