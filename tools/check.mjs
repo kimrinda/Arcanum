@@ -26,7 +26,7 @@ else{const c=spawnSync(process.execPath,['--check','--input-type=module'],{input
 const sw=await readFile(path.join(root,'sw.js'),'utf8');
 const swc=spawnSync(process.execPath,['--check',path.join(root,'sw.js')],{encoding:'utf8'});
 if(swc.status!==0)failures.push('sw.js syntax failed\n'+swc.stderr);
-const required=['CAST_GRAMMAR','ENEMY_AI','kingdomWorld','grassShader','debrisPool','ArcanumLab','gradePass','WorldUniforms','flameCards','billows','spawnSigil','spawnRibbon','scheduleCollapsePlan','replayParityTest','gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still','grimoire-panel','codex-panel','startDuel','pollGamepad','tutorial-hint','playtestReport','manifest.webmanifest','serviceWorker','ArcanumReady','audioProbeOffline'];
+const required=['CAST_GRAMMAR','ENEMY_AI','kingdomWorld','grassShader','debrisPool','ArcanumLab','gradePass','WorldUniforms','flameCards','billows','spawnSigil','spawnRibbon','scheduleCollapsePlan','replayParityTest','gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still','grimoire-panel','codex-panel','startDuel','pollGamepad','tutorial-hint','playtestReport','manifest.webmanifest','serviceWorker','ArcanumReady','audioProbeOffline','enemyAimPoint','sweptEnemyHit','selectAimEnemy','aimTest','locomotionPose','grimoireInfo','audioInfo','paintedTexture','playSample'];
 for(const token of required)if(!html.includes(token))failures.push(`index.html missing ${token}`);
 if(!html.includes('flex-wrap:nowrap'))failures.push('skill bar nowrap missing');
 if(!html.includes('three@0.160.0'))failures.push('Three.js not pinned');
@@ -47,8 +47,8 @@ for(const item of ['index.html','.nojekyll','manifest.webmanifest','sw.js','CRED
  if(info.isDirectory())for(const f of await walk(full)){const s=(await stat(f)).size;stagedBytes+=s;staged.push([rel(f),s]);}
  else{stagedBytes+=info.size;staged.push([item,info.size]);}}
 const indexBytes=(await stat(path.join(root,'index.html'))).size;
-if(indexBytes>700000)failures.push(`index budget exceeded ${indexBytes}`);
-if(stagedBytes>1800000)failures.push(`staged budget exceeded ${stagedBytes}`);
+if(indexBytes>760000)failures.push(`index budget exceeded ${indexBytes}`);
+if(stagedBytes>5600000)failures.push(`staged budget exceeded ${stagedBytes}`);
 for(const [name] of staged)if(/cover|reference|__pycache__|\.(fbx|blend|pyc)$/i.test(name))failures.push('staged forbidden '+name);
 const manifest=JSON.parse(await readFile(path.join(root,'assets/manifest.json'),'utf8'));
 if(manifest.gameVersion!==version)failures.push('asset manifest version mismatch');
@@ -85,6 +85,26 @@ if(audioBytes>manifest.audio.maxTotalBytes)failures.push('audio total budget exc
 const pwa=JSON.parse(await readFile(path.join(root,'manifest.webmanifest'),'utf8'));
 if(pwa.orientation!=='landscape')failures.push('PWA orientation must be landscape');
 for(const icon of pwa.icons||[])if(!await stat(path.join(root,icon.src)).catch(()=>null))failures.push('PWA icon missing '+icon.src);
+
+function analyzeWav(name,data){
+ const channels=data.readUInt16LE(22),sampleRate=data.readUInt32LE(24),bits=data.readUInt16LE(34);
+ let offset=12,dataOffset=-1,dataLength=0;
+ while(offset+8<=data.length){const id=data.subarray(offset,offset+4).toString(),size=data.readUInt32LE(offset+4);
+  if(id==='data'){dataOffset=offset+8;dataLength=Math.min(size,data.length-dataOffset);break;}
+  offset+=8+size+(size%2);}
+ if(dataOffset<0||bits!==16){failures.push('invalid WAV data '+name);return null;}
+ let peak=0,sum=0,clipped=0,n=0;
+ for(let i=dataOffset;i+1<dataOffset+dataLength;i+=2){const v=data.readInt16LE(i)/32768;
+  peak=Math.max(peak,Math.abs(v));sum+=v*v;n++;if(Math.abs(v)>.98)clipped++;}
+ const rms=Math.sqrt(sum/Math.max(1,n));
+ return {name,channels,sampleRate,duration:n/Math.max(1,channels*sampleRate),peak,rms,
+  loudnessDb:20*Math.log10(Math.max(rms,.000001)),clipped};
+}
+const wavReports=[];
+for(const file of files){const name=rel(file);if(name.endsWith('.wav')){
+ const report=analyzeWav(name,await readFile(file));if(report){wavReports.push(report);
+  if(report.peak>.98||report.clipped)failures.push('WAV clipping '+name);
+  if(report.rms<.008)failures.push('WAV too quiet '+name);}}}
 function analyzeSynth(){const sr=48000;let peak=0,sum=0,clipped=0;
  for(let i=0;i<sr*2;i++){const t=i/sr,impact=Math.exp(-t*7.5),tail=Math.exp(-t*1.8);
   const s=(Math.sin(2*Math.PI*54*t)*.42*impact+Math.sin(2*Math.PI*112*t)*.22*impact+Math.sin(2*Math.PI*880*t)*.07*tail+Math.sin(2*Math.PI*1320*t)*.035*tail)*.62*.8;
@@ -97,5 +117,6 @@ console.log(`Checked ${textFiles.length} text files.`);
 console.log(`Staged site: ${staged.length} files, ${stagedBytes} bytes.`);
 staged.forEach(([name,size])=>console.log(`  ${name} ${size}`));
 console.log(`Offline audio peak ${audio.peak.toFixed(3)}, RMS ${audio.rms.toFixed(4)}, loudness ${audio.loudnessDb.toFixed(1)} dBFS, clipped ${audio.clipped}.`);
+for(const report of wavReports)console.log(`  ${report.name} ${report.duration.toFixed(2)}s peak ${report.peak.toFixed(3)} RMS ${report.rms.toFixed(4)} loudness ${report.loudnessDb.toFixed(1)} dBFS clipped ${report.clipped}`);
 if(failures.length){console.error(failures.join('\n'));process.exit(1);}
 console.log('Arcanum checks passed.');

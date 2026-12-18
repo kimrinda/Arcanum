@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "gameVersion": "1.1.0",
+  "version": 2,
+  "gameVersion": "1.2.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -33,6 +33,292 @@
       "sha256": "49512c6e368bae97255ab0379637943661eac2892ad917a3eb908706d4e62769"
     },
     {
+      "path": "assets/textures/bone.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 33979,
+      "sha256": "8f0680fddca0d41bbd032825b414dac9f4fe2ebe16b2e7778836b5aa02b1a59c"
+    },
+    {
+      "path": "assets/textures/cloth_dark.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 23333,
+      "sha256": "5fdce647b11ad27585a46d96fb8928a91a413a1b80a66acf35d14322e8a5f9a1"
+    },
+    {
+      "path": "assets/textures/dark_robe.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 26494,
+      "sha256": "c220d92ca6e81a61751fd26c7581a942642789a8b27538dd8a56ccf7169baa00"
+    },
+    {
+      "path": "assets/textures/goblin_skin.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 33504,
+      "sha256": "65c1d1a215837b3965d5cc3c53bd1139ae8b7bea7c479572ec4e14748d17fed5"
+    },
+    {
+      "path": "assets/textures/leather.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 35718,
+      "sha256": "330c3f1347dda5742bb2aacf64e2504566943942f85e9d658ced1aa6c7e2e011"
+    },
+    {
+      "path": "assets/textures/plaster.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 77231,
+      "sha256": "a1ace17b24634d842caae7d758ad1b852b74b683c272f7842829fcb7004cd19e"
+    },
+    {
+      "path": "assets/textures/roof_tile.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 61085,
+      "sha256": "1fec257e612df9badda052160090f5e47938de5504d8bd0d59f95b709e8fc81f"
+    },
+    {
+      "path": "assets/textures/slime_skin.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 36391,
+      "sha256": "3aaa216b748c6b4f42c967f83b1f115f854a9e64d04936f78c74cbf4f9955c5d"
+    },
+    {
+      "path": "assets/textures/spider_chitin.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 25264,
+      "sha256": "7a7c9dd3ba2da9454d1091de76779d269f50e04523d339c67c8b8d822792f95b"
+    },
+    {
+      "path": "assets/textures/stone_castle.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 65076,
+      "sha256": "f7cbc157c5c1853d107b7aa52256800c6494e1cbdbce18e28a6a4c60bc4c4b30"
+    },
+    {
+      "path": "assets/textures/wolf_fur.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 49792,
+      "sha256": "338e8eaefe2a0fbd57804243c52750b2ee1b82bfa0d676c0e8df6a2b0d6c281a"
+    },
+    {
+      "path": "assets/textures/wood_staff.png",
+      "kind": "texture",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_textures.py",
+      "fallback": "Canvas painted fallback texture",
+      "maxBytes": 262144,
+      "bytes": 143885,
+      "sha256": "212cc7f22c3130fdfb9053bc3f83d7d600bb0f06c426610b0a36807b541f917d"
+    },
+    {
+      "path": "assets/audio/bolt_cast.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 35244,
+      "sha256": "d4a0c79d4ff75873310e6ccef303086b65e747a0c711ac490b305a28a38dd336"
+    },
+    {
+      "path": "assets/audio/circle_cast.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 88856,
+      "sha256": "ec870fafa28cd87dadb06856c65e2afe9c554e933702c2d5f8818e35a34c2a85"
+    },
+    {
+      "path": "assets/audio/fireball_cast.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 54444,
+      "sha256": "ee21e8a6bb5809fd5643617f57f92395efb699ce9c48eebf614a237c599a5426"
+    },
+    {
+      "path": "assets/audio/fireball_impact.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 57644,
+      "sha256": "9d7e8e180b1799a8d97dd2483100488c0efbb9a35c3feb683da2a0a649d8cb3e"
+    },
+    {
+      "path": "assets/audio/footstep_bone.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 17846,
+      "sha256": "06d50519323e1d6fbda392f014d04c4c5c2c9e1676367fe95b5c8ee1c0915466"
+    },
+    {
+      "path": "assets/audio/goblin_death.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 57644,
+      "sha256": "befe950f435c85c05b40f264e5e4e4847e482c29aeb4caf430fc04ac5d338f66"
+    },
+    {
+      "path": "assets/audio/goblin_hit.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 22444,
+      "sha256": "7626d5f20cc697aff6d33c164db96eec0660db2394700b17f1a9a4c1ace1b8d7"
+    },
+    {
+      "path": "assets/audio/meteor_fall.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 76844,
+      "sha256": "52bd4dc19eb95c5ebbcbe7d8bf2cbe83179e8bf6f1566cd8551ce63254314dc7"
+    },
+    {
+      "path": "assets/audio/meteor_impact.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 115244,
+      "sha256": "ba59b1b47f70bb3bab343328f346163f4d8d0dbdd7bf2c9d459e04691a56deab"
+    },
+    {
+      "path": "assets/audio/soul_nova.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 101270,
+      "sha256": "e5f6bfee3ae0599a14c818a84fbb5bd7280e91360c00ebf591d938adcd98509a"
+    },
+    {
+      "path": "assets/audio/spear_cast.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 44844,
+      "sha256": "cefcf8046379e85106a8296fb8c02ee07a20418470c45ef610de9951eb6fe718"
+    },
+    {
+      "path": "assets/audio/spear_thunder.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 102444,
+      "sha256": "160707c4f268f9ac097f021c8182712c50764a3a9dd5ea4deb80ca7d915a9b98"
+    },
+    {
+      "path": "assets/audio/ui_page.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 28844,
+      "sha256": "496495a142eb06204e4b970407674b3c181fd7ebe7ed14240d7a215d82479e36"
+    },
+    {
+      "path": "assets/audio/ui_select.wav",
+      "kind": "audio",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by tools/generate_audio.py",
+      "fallback": "Synthesized WebAudio fallback",
+      "maxBytes": 262144,
+      "bytes": 24174,
+      "sha256": "4ea1ee208a39a7da11003366f9841dd9caf3ca5789f51119db6da934e0a68ae6"
+    },
+    {
       "path": "assets/models/skeleton.glb",
       "kind": "optional-model",
       "required": false,
@@ -43,9 +329,9 @@
     }
   ],
   "audio": {
-    "policy": "Synthesized in browser. No recording files ship by default.",
-    "maxFileBytes": 2097152,
-    "maxTotalBytes": 8388608
+    "policy": "Original physical synthesis WAV files generated in this repository, with synthesized WebAudio fallback.",
+    "maxFileBytes": 262144,
+    "maxTotalBytes": 2097152
   },
   "forbidden": [
     "raw Mixamo files",

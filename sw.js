@@ -1,4 +1,4 @@
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = `arcanum-${VERSION}`;
 const APP_SHELL = [
   './',
@@ -6,6 +6,32 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/textures/bone.png',
+  './assets/textures/cloth_dark.png',
+  './assets/textures/dark_robe.png',
+  './assets/textures/goblin_skin.png',
+  './assets/textures/leather.png',
+  './assets/textures/plaster.png',
+  './assets/textures/roof_tile.png',
+  './assets/textures/slime_skin.png',
+  './assets/textures/spider_chitin.png',
+  './assets/textures/stone_castle.png',
+  './assets/textures/wolf_fur.png',
+  './assets/textures/wood_staff.png',
+  './assets/audio/bolt_cast.wav',
+  './assets/audio/circle_cast.wav',
+  './assets/audio/fireball_cast.wav',
+  './assets/audio/fireball_impact.wav',
+  './assets/audio/footstep_bone.wav',
+  './assets/audio/goblin_death.wav',
+  './assets/audio/goblin_hit.wav',
+  './assets/audio/meteor_fall.wav',
+  './assets/audio/meteor_impact.wav',
+  './assets/audio/soul_nova.wav',
+  './assets/audio/spear_cast.wav',
+  './assets/audio/spear_thunder.wav',
+  './assets/audio/ui_page.wav',
+  './assets/audio/ui_select.wav',
   './assets/manifest.json',
   './CREDITS.md'
 ];
