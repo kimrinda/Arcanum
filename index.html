@@ -526,7 +526,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.2.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.3.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -569,7 +569,7 @@
     </div>
     <button id="start">ENTER THE KINGDOM</button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.2.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.3.0</p>
   </div>
 </div>
 
@@ -612,7 +612,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.2.0';
+const ARCANUM_VERSION='1.3.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -620,10 +620,10 @@ const qualityTweaks=(()=>{ const out={}; (urlParams.get('qv')||'').split(',').fo
 const quality = {level: qualityOverride??savedAutoGrade??(IS_TOUCH ? 2 : 0), autoLevel: qualityOverride??savedAutoGrade??(IS_TOUCH ? 2 : 0), fpsTime:0, fpsFrames:0, probeFrames:0, probeTime:0, probed:false, shadowTick:0, goodWindows:0, shadowDirty:true, dynamicScale:1, frameTimes:[], medianMs:16.7, p95Ms:16.7, probeShares:{}};
 const QUALITY_STEPS = [
   {name:'high', pixelRatio:1.5, renderScale:1, samples:4, bloom:true, bloomStrength:.52, shadow:2048, shadowEvery:1, particles:2300, grass:1, grassBlades:40000, flowers:3000, fireCap:500, debris:768, details:true, flameCards:360, billows:48, leafDabs:2600},
-  {name:'medium', pixelRatio:1.25, renderScale:.92, samples:2, bloom:true, bloomStrength:.4, shadow:1536, shadowEvery:2, particles:1650, grass:.78, grassBlades:24000, flowers:1500, fireCap:384, debris:576, details:true, flameCards:240, billows:32, leafDabs:1700},
-  {name:'low', pixelRatio:1.1, renderScale:.82, samples:0, bloom:true, bloomStrength:.28, shadow:1024, shadowEvery:2, particles:1050, grass:.55, grassBlades:14000, flowers:600, fireCap:300, debris:384, details:true, flameCards:140, billows:20, leafDabs:1000},
-  {name:'lowest', pixelRatio:1, renderScale:.72, samples:0, bloom:false, bloomStrength:0, shadow:768, shadowEvery:3, particles:650, grass:.36, grassBlades:10000, flowers:450, fireCap:220, debris:256, details:false, flameCards:80, billows:12, leafDabs:650},
-  {name:'lowest-small', pixelRatio:1, renderScale:.58, samples:0, bloom:false, bloomStrength:0, shadow:512, shadowEvery:4, particles:420, grass:.22, grassBlades:8000, flowers:300, fireCap:180, debris:192, details:false, flameCards:48, billows:8, leafDabs:420},
+  {name:'medium', pixelRatio:1.25, renderScale:.92, samples:2, bloom:true, bloomStrength:.4, shadow:1536, shadowEvery:1, particles:1650, grass:.78, grassBlades:24000, flowers:1500, fireCap:384, debris:576, details:true, flameCards:240, billows:32, leafDabs:1700},
+  {name:'low', pixelRatio:1.1, renderScale:.82, samples:0, bloom:true, bloomStrength:.28, shadow:1024, shadowEvery:1, particles:1050, grass:.55, grassBlades:14000, flowers:600, fireCap:300, debris:384, details:true, flameCards:140, billows:20, leafDabs:1000},
+  {name:'lowest', pixelRatio:1, renderScale:.72, samples:0, bloom:false, bloomStrength:0, shadow:768, shadowEvery:1, particles:650, grass:.36, grassBlades:10000, flowers:450, fireCap:220, debris:256, details:false, flameCards:80, billows:12, leafDabs:650},
+  {name:'lowest-small', pixelRatio:1, renderScale:.58, samples:0, bloom:false, bloomStrength:0, shadow:512, shadowEvery:2, particles:420, grass:.22, grassBlades:8000, flowers:300, fireCap:180, debris:192, details:false, flameCards:48, billows:8, leafDabs:420},
 ];
 const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,QUALITY_STEPS[quality.level].pixelRatio)*QUALITY_STEPS[quality.level].renderScale);
@@ -890,8 +890,13 @@ function taperedBetween(parent,a,b,r1,r2,material,seg=10,knobs=false){
   return m;
 }
 function curvedTube(parent,points,radius,material,seg=28,radial=9){
-  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
-  const geo=new THREE.TubeGeometry(curve,seg,radius,radial,false);
+  const key='tube|'+JSON.stringify(points)+'|'+radius+'|'+seg+'|'+radial;
+  let geo=geometryCache.get(key);
+  if(!geo){
+    const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+    geo=new THREE.TubeGeometry(curve,seg,radius,radial,false);
+    geometryCache.set(key,geo);
+  }
   const m=new THREE.Mesh(geo,material);
   m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
 }
@@ -906,8 +911,13 @@ function roundedSlab(parent,w,h,d,material,x=0,y=0,z=0){
   shape.lineTo(w/2,h/2-r); shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
   shape.lineTo(-w/2+r,h/2); shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
   shape.lineTo(-w/2,-h/2+r); shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
-  const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,curveSegments:6});
-  geo.translate(0,0,-d/2);
+  const key='slab|'+w+'|'+h+'|'+d;
+  let geo=geometryCache.get(key);
+  if(!geo){
+    geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,curveSegments:6});
+    geo.translate(0,0,-d/2);
+    geometryCache.set(key,geo);
+  }
   const m=new THREE.Mesh(geo,material); m.position.set(x,y,z);
   m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
 }
@@ -1400,15 +1410,20 @@ for(let i=0;i<9;i++){
 /* ---------- Player: plain skeleton mage with cropped pants ---------- */
 function limb(parent,x,y,z,length,radius,material,endMaterial=null,endScale=1){
   const pivot=new THREE.Group(); pivot.position.set(x,y,z);
-  const segment=mesh(new THREE.CylinderGeometry(radius*.82,radius,length,10),material,0,-length/2,0);
-  pivot.add(segment);
-  const joint=mesh(new THREE.SphereGeometry(radius*1.18,12,10),material,0,-length,0);
-  pivot.add(joint);
+  const upperLength=length*.54, lowerLength=length*.46;
+  const upper=mesh(new THREE.CylinderGeometry(radius*.82,radius*1.04,upperLength,10),material,0,-upperLength/2,0);
+  pivot.add(upper);
+  const lower=new THREE.Group(); lower.position.set(0,-upperLength,0); pivot.add(lower);
+  const lowerSegment=mesh(new THREE.CylinderGeometry(radius*.72,radius*.88,lowerLength,10),material,0,-lowerLength/2,0);
+  lower.add(lowerSegment);
   if(endMaterial){
     const end=mesh(new THREE.BoxGeometry(.24*endScale,.11*endScale,.46*endScale),
-      endMaterial,0,-length-.04,.1*endScale);
-    pivot.add(end);
+      endMaterial,0,-lowerLength-.04,.1*endScale);
+    lower.add(end);
   }
+  pivot.userData.lower=lower;
+  pivot.userData.length=length;
+  pivot.userData.lowerLength=lowerLength;
   parent.add(pivot);
   return pivot;
 }
@@ -1423,7 +1438,7 @@ function buildSkeletonMage(){
   const wood=mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.72,roughness:.94,flatShading:false});
   const eyeGlow=glow(0x79e7ff,3.1);
 
-  const hips=new THREE.Group(); hips.position.set(0,1.57,0); g.add(hips);
+  const hips=new THREE.Group(); hips.position.set(0,1.43,0); g.add(hips);
   // Pelvis with iliac wings, sacrum, and a real open center.
   [-1,1].forEach(side=>{
     const ilium=ellipsoid(hips,.3,.34,.13,bone,side*.28,.1,-.02,18);
@@ -1439,9 +1454,10 @@ function buildSkeletonMage(){
   belt.rotation.x=Math.PI/2; belt.scale.y=.78; hips.add(belt);
   const buckle=roundedSlab(hips,.24,.18,.06,glow(0xe8c476,1.15),0,.19,.39);
   buckle.castShadow=false;
-  const pouch=roundedSlab(hips,.34,.42,.18,leather,-.48,-.12,.18);
+  const pouchPivot=new THREE.Group(); pouchPivot.position.set(-.48,.1,.18); hips.add(pouchPivot);
+  const pouch=roundedSlab(pouchPivot,.34,.42,.18,leather,0,-.22,0);
   pouch.rotation.z=.12;
-  ellipsoid(hips,.13,.08,.08,leather,-.48,.12,.28,12);
+  ellipsoid(pouchPivot,.13,.08,.08,leather,0,.02,.1,12);
 
   const torso=new THREE.Group(); torso.position.set(0,.18,0); hips.add(torso);
   // Vertebrae stack instead of a plain pole.
@@ -1473,7 +1489,7 @@ function buildSkeletonMage(){
     ellipsoid(torso,.15,.16,.15,bone,side*.63,.91,0,16);
   });
 
-  const legs={};
+  const legs={}; const cuffs={}; const toes={};
   [-1,1].forEach(side=>{
     const hip=new THREE.Group(); hip.position.set(side*.28,-.08,0); hips.add(hip);
     // Cropped trousers as a tapered cloth volume with folds and seams.
@@ -1485,12 +1501,13 @@ function buildSkeletonMage(){
     }
     taperedBetween(hip,[side*.24,-.05,.02],[side*.2,-.72,.02],.018,.015,leather,7);
     const knee=new THREE.Group(); knee.position.set(0,-.76,0); hip.add(knee);
-    const cuff=lathe(knee,[[.19,-.13],[.23,-.04],[.21,.08],[.18,.14]],pantsDark,0,0,0,18);
+    const cuffPivot=new THREE.Group(); knee.add(cuffPivot);
+    const cuff=lathe(cuffPivot,[[.19,-.13],[.23,-.04],[.21,.08],[.18,.14]],pantsDark,0,0,0,18);
     cuff.scale.z=.86;
     for(let i=0;i<7;i++){
       const a=i/7*Math.PI*2;
       const tear=mesh(new THREE.ConeGeometry(.045,.18,5),pantsDark,Math.sin(a)*.19,-.17,Math.cos(a)*.16);
-      tear.rotation.x=Math.PI; knee.add(tear);
+      tear.rotation.x=Math.PI; cuffPivot.add(tear);
     }
     ellipsoid(knee,.12,.13,.1,bone,0,-.05,.11,14);
     // Tibia and fibula stay separate below the cropped cuff.
@@ -1501,13 +1518,14 @@ function buildSkeletonMage(){
     // Foot bones and phalanges, not a shoe box.
     taperedBetween(ankle,[-.06,-.05,-.08],[-.07,-.07,.2],.04,.03,bone,8);
     taperedBetween(ankle,[.05,-.05,-.08],[.06,-.07,.2],.04,.03,bone,8);
+    const toePivot=new THREE.Group(); toePivot.position.set(0,-.07,.2); ankle.add(toePivot);
     [-.1,-.035,.035,.1].forEach((x,i)=>{
       const len=.2-Math.abs(i-1.5)*.025;
-      taperedBetween(ankle,[x,-.07,.2],[x*1.12,-.08,.2+len*.55],.026,.021,boneDark,7);
-      taperedBetween(ankle,[x*1.12,-.08,.2+len*.55],[x*1.18,-.085,.2+len],.02,.014,bone,7);
+      taperedBetween(toePivot,[x,0,0],[x*1.12,-.01,len*.55],.026,.021,boneDark,7);
+      taperedBetween(toePivot,[x*1.12,-.01,len*.55],[x*1.18,-.015,len],.02,.014,bone,7);
     });
     const key=side<0?'left':'right';
-    legs[key]=hip; legs[key+'Knee']=knee; legs[key+'Ankle']=ankle;
+    legs[key]=hip; legs[key+'Knee']=knee; legs[key+'Ankle']=ankle; cuffs[key]=cuffPivot; toes[key]=toePivot;
   });
 
   const arms={};
@@ -1539,7 +1557,7 @@ function buildSkeletonMage(){
     taperedBetween(thumb,[side*-.08,-.16,.08],[side*-.05,-.3,.15],.019,.013,bone,7);
     thumb.rotation.z=side*.35; wrist.add(thumb);
     const key=side<0?'left':'right';
-    arms[key]=shoulder; arms[key+'Elbow']=elbow; arms[key+'Wrist']=wrist; arms[key+'Fingers']=fingers;
+    arms[key]=shoulder; arms[key+'Elbow']=elbow; arms[key+'Wrist']=wrist; arms[key+'Fingers']=fingers; arms[key+'Thumb']=thumb;
   });
 
   const head=new THREE.Group(); head.position.set(0,1.03,0); torso.add(head);
@@ -1617,12 +1635,20 @@ function buildSkeletonMage(){
 
   const light=new THREE.PointLight(0x79e7ff,7,9);
   light.position.set(.8,3.35,.35); g.add(light);
-  const rig={root:g,hips,torso,head,jaw:jawGroup,legs,arms,staff,staffTip,orb:crystalCore,light,runeBands,
+  const makeFoot=side=>({side,planted:new THREE.Vector3(),from:new THREE.Vector3(),to:new THREE.Vector3(),
+    target:new THREE.Vector3(),lastTarget:new THREE.Vector3(),phase:side<0?0:.5,stance:true,initialized:false,
+    lift:0,contactAge:0,skate:0,reachClamp:0,stepped:false});
+  const rig={root:g,hips,torso,head,jaw:jawGroup,legs,arms,cuffs,toes,pouchPivot,staff,staffTip,orb:crystalCore,light,runeBands,
     layers:{locomotion:0,upperCast:0,hurt:0,death:0,dash:0,block:0},
     walkPhase:0,stridePhase:0,castAnim:0,pose:{name:'idle',t:0,dur:0,charge:0},
     velocity:new THREE.Vector3(),localVelocity:new THREE.Vector2(),hurtT:0,dashLean:0,
-    staffPos:staff.position.clone(),staffRot:new THREE.Euler(.06,0,-.1),stepSide:0,
-    locomotion:{forward:0,strafe:0,phase:0,leftLift:0,rightLift:0,lowerYaw:0}};
+    staffPos:staff.position.clone(),staffVel:new THREE.Vector3(),staffRot:new THREE.Euler(.06,0,-.1),
+    staffRotVel:new THREE.Vector3(),stepSide:0,
+    locomotion:{forward:0,strafe:0,phase:0,leftLift:0,rightLift:0,lowerYaw:0,speed:0,cadence:0,stanceSkate:0},
+    motion:{phase:0,cycle:.72,weight:0,speed:0,localVel:new THREE.Vector2(),localAccel:new THREE.Vector2(),
+      rootPrev:new THREE.Vector3(0,0,15),rootVel:new THREE.Vector3(),yawPrev:Math.PI,yawVel:0,
+      lowerYaw:0,lowerYawVel:0,dashT:0,dashRecovery:0,hurtImpulse:0,hurtSide:0,deathVel:0,
+      feet:{left:makeFoot(-1),right:makeFoot(1)},springs:{},secondary:{},metrics:{stanceSkate:0,maxJointSpeed:0,rootAccel:0,reachClamp:0}}};
   g.userData={legs,arms,staff,orb:crystalCore,walkPhase:0,castAnim:0,rig};
   g.traverse(node=>{
     if(node.isMesh){
@@ -1649,6 +1675,10 @@ function tryDash(){
   if(player.dashDir.lengthSq()<.01) player.dashDir.copy(camForward);
   player.dashDir.normalize();
   player.dashCharges--; player.dashT=.24;
+  const dashRig=player.obj.userData.rig;
+  if(dashRig){ dashRig.motion.dashT=0; dashRig.motion.dashRecovery=0;
+    if(dashRig.motion.springs.pouchX) dashRig.motion.springs.pouchX.v-=3.2;
+    if(dashRig.motion.springs.staffX) dashRig.motion.springs.staffX.v+=2.4; }
   sfx.init(); sfx.dash();
   fx.streak(player.obj.position.clone().setY(1.2),player.dashDir.clone().multiplyScalar(-8),0x7ae7ff,.9,.42);
   fx.motes(player.obj.position.clone().setY(.8),0x7ae7ff,18,3.8,3,.46,.72);
@@ -1691,166 +1721,413 @@ function smoothAngle(a,b,k){
   if(d<-Math.PI)d+=Math.PI*2;
   return a+d*k;
 }
-function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false){
-  const rig=player.obj.userData.rig;
-  if(!rig||player.obj!==rig.root){
-    const ud=player.obj.userData;
+function animSmoothstep(a,b,x){
+  const k=clamp((x-a)/(b-a),0,1);
+  return k*k*(3-2*k);
+}
+function animSmootherstep(x){
+  const k=clamp(x,0,1);
+  return k*k*k*(k*(k*6-15)+10);
+}
+function animPulse(k){
+  const x=clamp(k,0,1);
+  return Math.sin(x*Math.PI)+Math.sin(x*Math.PI*2)*.16*(1-x);
+}
+function animSpring(rig,name,target,dt,frequency=10,damping=1){
+  const springs=rig.motion.springs;
+  if(!springs[name]) springs[name]={x:target,v:0};
+  const state=springs[name];
+  const steps=Math.max(1,Math.min(8,Math.ceil(dt*frequency*2)));
+  const h=dt/steps, omega=frequency;
+  for(let i=0;i<steps;i++){
+    const accel=omega*omega*(target-state.x)-2*damping*omega*state.v;
+    state.v+=accel*h;
+    state.x+=state.v*h;
+  }
+  return state.x;
+}
+function animAngleSpring(rig,name,target,dt,frequency=9,damping=1){
+  const springs=rig.motion.springs;
+  if(!springs[name]) springs[name]={x:target,v:0};
+  const state=springs[name];
+  let diff=(target-state.x)%(Math.PI*2);
+  if(diff>Math.PI) diff-=Math.PI*2;
+  if(diff<-Math.PI) diff+=Math.PI*2;
+  return animSpring(rig,name,state.x+diff,dt,frequency,damping);
+}
+function animVectorSpring(value,velocity,target,dt,frequency=12,damping=.9){
+  const steps=Math.max(1,Math.min(8,Math.ceil(dt*frequency*2)));
+  const h=dt/steps, omega=frequency;
+  for(let i=0;i<steps;i++){
+    velocity.x+=(omega*omega*(target.x-value.x)-2*damping*omega*velocity.x)*h;
+    velocity.y+=(omega*omega*(target.y-value.y)-2*damping*omega*velocity.y)*h;
+    velocity.z+=(omega*omega*(target.z-value.z)-2*damping*omega*velocity.z)*h;
+    value.addScaledVector(velocity,h);
+  }
+  return value;
+}
+const ANIM_DOWN=new THREE.Vector3(0,-1,0);
+function solveSkeletonLeg(rig,key,targetHips,footYaw,footPitch,footRoll,dt){
+  const hip=rig.legs[key], knee=rig.legs[key+'Knee'], ankle=rig.legs[key+'Ankle'];
+  const upper=.76, lower=.62;
+  const toTarget=targetHips.clone().sub(hip.position);
+  let distance=toTarget.length();
+  const maxDistance=upper+lower-.018, minDistance=.38;
+  const reachClamp=Math.max(0,distance-maxDistance);
+  distance=clamp(distance,minDistance,maxDistance);
+  const dir=toTarget.normalize();
+  const target=hip.position.clone().addScaledVector(dir,distance);
+  const along=(upper*upper-lower*lower+distance*distance)/(2*distance);
+  const height=Math.sqrt(Math.max(0,upper*upper-along*along));
+  const side=key==='left'?-1:1;
+  const pole=new THREE.Vector3(side*.16+rig.motion.localVel.x*.025,0,1).normalize();
+  const perpendicular=pole.addScaledVector(dir,-pole.dot(dir));
+  if(perpendicular.lengthSq()<.0001) perpendicular.set(side,0,.25);
+  perpendicular.normalize();
+  const kneePos=hip.position.clone().addScaledVector(dir,along).addScaledVector(perpendicular,height);
+  const thighDir=kneePos.clone().sub(hip.position).normalize();
+  const shinDir=target.clone().sub(kneePos).normalize();
+  const qHip=new THREE.Quaternion().setFromUnitVectors(ANIM_DOWN,thighDir);
+  const qShin=new THREE.Quaternion().setFromUnitVectors(ANIM_DOWN,shinDir);
+  const qKnee=qHip.clone().invert().multiply(qShin);
+  const qFoot=new THREE.Quaternion().setFromEuler(new THREE.Euler(footPitch,footYaw,footRoll,'YXZ'));
+  const qAnkle=qShin.clone().invert().multiply(qFoot);
+  const blend=dt>0?1-Math.exp(-dt*34):1;
+  const beforeHip=hip.quaternion.clone(), beforeKnee=knee.quaternion.clone();
+  hip.quaternion.slerp(qHip,blend);
+  knee.quaternion.slerp(qKnee,blend);
+  ankle.quaternion.slerp(qAnkle,blend);
+  if(dt>0){
+    const jointSpeed=Math.max(beforeHip.angleTo(hip.quaternion),beforeKnee.angleTo(knee.quaternion))/dt;
+    rig.motion.metrics.maxJointSpeed=Math.max(rig.motion.metrics.maxJointSpeed*.92,jointSpeed);
+  }
+  rig.motion.metrics.reachClamp=Math.max(rig.motion.metrics.reachClamp*.9,reachClamp);
+  return {target,reachClamp,kneeBend:Math.acos(clamp(thighDir.dot(shinDir),-1,1))};
+}
+function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=player){
+  const rig=actor.obj.userData.rig;
+  if(!rig||actor.obj!==rig.root){
+    const ud=actor.obj.userData;
     if(ud.mixer){
       const speed=Math.hypot(inputForward,inputStrafe);
-      const wanted=(player.obj.userData.castAnim||0)>.72&&ud.actions.cast?'cast':speed>.18&&ud.actions.walk?'walk':'idle';
+      const wanted=(actor.obj.userData.castAnim||0)>.72&&ud.actions.cast?'cast':speed>.18&&ud.actions.walk?'walk':'idle';
       if(wanted!==ud.currentAction&&ud.actions[wanted]){
         const next=ud.actions[wanted];
         const prev=ud.actions[ud.currentAction];
-        next.reset().fadeIn(.16).play();
-        if(prev&&prev!==next) prev.fadeOut(.16);
+        next.reset().setEffectiveWeight(1).fadeIn(.22).play();
+        if(prev&&prev!==next) prev.fadeOut(.22);
         ud.currentAction=wanted;
       }
+      if(ud.actions.walk) ud.actions.walk.timeScale=clamp(.65+speed*.75,.65,1.7);
       ud.mixer.update(dt);
-      player.obj.userData.castAnim=Math.max(0,(player.obj.userData.castAnim||0)-dt*2.6);
+      actor.obj.userData.castAnim=Math.max(0,(actor.obj.userData.castAnim||0)-dt*2.6);
     }
     return false;
   }
+  dt=clamp(dt,0,.05);
+  const motion=rig.motion;
   const pose=rig.pose;
   pose.t+=dt;
   if(pose.dur>0&&pose.t>pose.dur&&!pose.name.startsWith('charge')){
     rig.pose={name:'idle',t:0,dur:0,charge:0};
   }
   const activePose=rig.pose;
-  const speed=Math.hypot(inputForward,inputStrafe)*player.speed*(dashing?2.35:1);
-  const moving=speed>.25;
-  rig.localVelocity.x+=(inputStrafe-rig.localVelocity.x)*Math.min(1,dt*9);
-  rig.localVelocity.y+=(inputForward-rig.localVelocity.y)*Math.min(1,dt*9);
-  const moveMag=clamp(Math.hypot(rig.localVelocity.x,rig.localVelocity.y),0,1.25);
-  const moveWeight=moving?clamp(moveMag,0,1):0;
-  const dirX=moveMag>.04?rig.localVelocity.x/moveMag:0;
-  const dirY=moveMag>.04?rig.localVelocity.y/moveMag:1;
-  const strideRate=moving?clamp(speed/1.35,3,9):1.15;
-  const prevStep=Math.sin(rig.stridePhase);
-  rig.stridePhase+=dt*strideRate;
-  const stepNow=Math.sin(rig.stridePhase);
-  const stepped=moving&&prevStep<.92&&stepNow>=.92;
-  const phase=rig.stridePhase;
-  const legPose=(offset,side)=>{
-    const cycle=Math.cos(phase+offset);
-    const lift=moving?Math.max(0,Math.sin(phase+offset)):0;
-    const forwardSwing=cycle*.62*dirY*moveWeight;
-    const strafeSwing=cycle*.42*dirX*moveWeight;
-    const backpedal=dirY<-.15?Math.abs(dirY):0;
-    return {
-      x:forwardSwing+(moving?0:Math.sin(t*2.05+offset)*.03),
-      z:side*.045+strafeSwing+dirX*.08*moveWeight,
-      knee:lift*(.5+Math.abs(dirY)*.34+Math.abs(dirX)*.08)+backpedal*.14+(dashing?.3:0),
-      kneeZ:lift*dirX*.28*moveWeight,
-      ankleX:-forwardSwing*.46-lift*.38+backpedal*.16,
-      ankleZ:-strafeSwing*.52,
-      yaw:dirX*.34*moveWeight+cycle*dirX*.08*moveWeight,
-      lift
-    };
+  const rootPos=actor.obj.position;
+  const yaw=actor.obj.rotation.y;
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const rootDelta=rootPos.clone().sub(motion.rootPrev);
+  const teleported=rootDelta.length()>2.4;
+  if(dt>0&&!teleported){
+    const measured=rootDelta.multiplyScalar(1/dt);
+    motion.rootVel.lerp(measured,1-Math.exp(-dt*20));
+  }else if(teleported){
+    motion.rootVel.set(0,0,0);
+    Object.values(motion.feet).forEach(foot=>foot.initialized=false);
+  }
+  motion.rootPrev.copy(rootPos);
+  let yawDiff=(yaw-motion.yawPrev)%(Math.PI*2);
+  if(yawDiff>Math.PI)yawDiff-=Math.PI*2;
+  if(yawDiff<-Math.PI)yawDiff+=Math.PI*2;
+  motion.yawVel=dt>0?motion.yawVel+(yawDiff/dt-motion.yawVel)*(1-Math.exp(-dt*14)):0;
+  motion.yawPrev=yaw;
+
+  const desiredLocal=new THREE.Vector2(inputStrafe,inputForward);
+  const desiredMag=desiredLocal.length();
+  if(desiredMag>1.25) desiredLocal.multiplyScalar(1.25/desiredMag);
+  const actualLocal=new THREE.Vector2(motion.rootVel.dot(right),motion.rootVel.dot(forward));
+  const useActual=actor===player?state.playing||actualLocal.length()>.08:true;
+  const rawLocal=useActual?actualLocal:desiredLocal.clone().multiplyScalar((actor.speed||10.6));
+  const prevLocal=motion.localVel.clone();
+  motion.localVel.lerp(rawLocal,1-Math.exp(-dt*(useActual?18:10)));
+  if(dt>0){
+    const accel=motion.localVel.clone().sub(prevLocal).multiplyScalar(1/dt);
+    motion.localAccel.lerp(accel,1-Math.exp(-dt*8));
+    motion.metrics.rootAccel=motion.localAccel.length();
+  }
+  rig.localVelocity.copy(motion.localVel).divideScalar((actor.speed||10.6));
+  const speed=motion.localVel.length();
+  motion.speed=speed;
+  const moveWeight=animSpring(rig,'moveWeight',clamp(speed/2.4,0,1),dt,7.5,1);
+  motion.weight=moveWeight;
+  const moving=speed>.28;
+  const dirX=speed>.05?motion.localVel.x/speed:0;
+  const dirY=speed>.05?motion.localVel.y/speed:1;
+  const stepLength=clamp(.72+speed*.155,.72,2.35);
+  const cycleTarget=speed>.2?clamp(2*stepLength/speed,.42,.95):.9;
+  motion.cycle=animSpring(rig,'gaitCycle',cycleTarget,dt,5.5,1);
+  const previousPhase=motion.phase;
+  if(moving&&actor.alive!==false) motion.phase=(motion.phase+dt/motion.cycle)%1;
+  const phase=motion.phase;
+  const stanceFraction=dashing?.15:clamp(.39-speed*.019,.19,.39);
+  const stanceDuration=motion.cycle*stanceFraction;
+  const swingDuration=Math.max(.08,motion.cycle*(1-stanceFraction));
+  let stepped=false;
+  let stanceSkate=0;
+
+  const groundAt=(x,z)=>typeof kingdomWorld!=='undefined'?kingdomWorld.heightAt(x,z):rootPos.y;
+  const neutralFoot=side=>rootPos.clone().addScaledVector(right,side*.3)
+    .addScaledVector(forward,side>0?.035:-.035).setY(groundAt(rootPos.x,rootPos.z)+.105);
+  const landingFoot=(side,remaining)=>{
+    const predicted=rootPos.clone().addScaledVector(motion.rootVel,remaining);
+    const lead=clamp(speed*stanceDuration*.44,0,.62);
+    const velocityDir=speed>.05?motion.rootVel.clone().setY(0).normalize():forward;
+    predicted.addScaledVector(right,side*(.3+Math.min(.08,speed*.006)));
+    predicted.addScaledVector(velocityDir,lead);
+    predicted.y=groundAt(predicted.x,predicted.z)+.105;
+    return predicted;
   };
-  const leftPose=legPose(0,-1), rightPose=legPose(Math.PI,1);
-  rig.legs.left.rotation.set(leftPose.x,leftPose.yaw,leftPose.z);
-  rig.legs.right.rotation.set(rightPose.x,rightPose.yaw,rightPose.z);
-  rig.legs.leftKnee.rotation.set(leftPose.knee,0,leftPose.kneeZ);
-  rig.legs.rightKnee.rotation.set(rightPose.knee,0,rightPose.kneeZ);
-  rig.legs.leftAnkle.rotation.set(leftPose.ankleX,-leftPose.yaw*.55,leftPose.ankleZ);
-  rig.legs.rightAnkle.rotation.set(rightPose.ankleX,-rightPose.yaw*.55,rightPose.ankleZ);
-  const swing=Math.cos(phase)*.72*dirY*moveWeight;
+
+  if(dashing) motion.dashT+=dt; else motion.dashRecovery=Math.max(0,motion.dashRecovery-dt*2.6);
+  if(!dashing&&motion.dashT>0){ motion.dashRecovery=1; motion.dashT=0; }
+  const dashWeight=animSpring(rig,'dashWeight',dashing?1:0,dt,13,.9);
+  rig.dashLean=dashWeight;
+
+  for(const key of ['left','right']){
+    const foot=motion.feet[key], side=foot.side;
+    if(!foot.initialized){
+      foot.planted.copy(neutralFoot(side));
+      foot.from.copy(foot.planted); foot.to.copy(foot.planted); foot.target.copy(foot.planted);
+      foot.lastTarget.copy(foot.planted); foot.initialized=true; foot.stance=true;
+    }
+    const footPhase=(phase+(side<0?0:.5))%1;
+    const prevFootPhase=(previousPhase+(side<0?0:.5))%1;
+    foot.phase=footPhase;
+    foot.stepped=false;
+    if(!actor.alive!==false){
+      const spread=rootPos.clone().addScaledVector(right,side*.48).addScaledVector(forward,side<0?.28:-.34);
+      spread.y=groundAt(spread.x,spread.z)+.12;
+      foot.target.lerp(spread,1-Math.exp(-dt*3.2));
+      foot.stance=true; foot.lift=0;
+    }else if(dashing){
+      const dashDir=actor.dashDir.lengthSq()>.01?actor.dashDir:forward;
+      const trail=rootPos.clone().addScaledVector(dashDir,side<0?-.72:-1.02)
+        .addScaledVector(right,side*.34);
+      trail.y=groundAt(trail.x,trail.z)+.34+(side>0?.14:0);
+      foot.target.lerp(trail,1-Math.exp(-dt*16));
+      foot.stance=false; foot.lift=.32;
+      foot.from.copy(foot.target); foot.to.copy(foot.target);
+    }else if(moving){
+      const crossedContact=prevFootPhase>footPhase;
+      const crossedToeOff=prevFootPhase<stanceFraction&&footPhase>=stanceFraction;
+      if(crossedContact){
+        foot.planted.copy(landingFoot(side,0));
+        foot.target.copy(foot.planted);
+        foot.stance=true; foot.stepped=true; stepped=true; foot.contactAge=0;
+      }
+      if(crossedToeOff){
+        foot.from.copy(foot.planted);
+        foot.to.copy(landingFoot(side,swingDuration));
+        foot.stance=false;
+      }
+      if(footPhase<stanceFraction){
+        foot.stance=true;
+        foot.contactAge+=dt;
+        const q=footPhase/stanceFraction;
+        foot.target.copy(foot.planted);
+        foot.target.y+=animSmoothstep(.68,1,q)*.17;
+        foot.lift=0;
+        foot.pitch=-.3*(1-animSmoothstep(0,.24,q))+.42*animSmoothstep(.62,1,q);
+        foot.toePitch=-.18*animSmoothstep(.55,1,q);
+      }else{
+        foot.stance=false;
+        const q=(footPhase-stanceFraction)/(1-stanceFraction);
+        const desired=landingFoot(side,(1-footPhase)*motion.cycle);
+        foot.to.lerp(desired,1-Math.exp(-dt*(5+q*18)));
+        const horizontal=animSmootherstep(q);
+        foot.target.lerpVectors(foot.from,foot.to,horizontal);
+        const distance=foot.from.distanceTo(foot.to);
+        foot.lift=Math.sin(q*Math.PI)*clamp(.17+speed*.018+distance*.055,.17,.48);
+        foot.target.y+=foot.lift;
+        foot.pitch=.34*(1-animSmoothstep(0,.28,q))-.34*animSmoothstep(.62,.92,q)+.08*animSmoothstep(.92,1,q);
+        foot.toePitch=.28*Math.sin(q*Math.PI);
+      }
+    }else{
+      const neutral=neutralFoot(side);
+      if(!foot.manual&&foot.target.distanceTo(neutral)>.17&&motion.feet[key==='left'?'right':'left'].stance){
+        foot.manual={t:0,dur:.3,from:foot.target.clone(),to:neutral};
+        foot.stance=false;
+      }
+      if(foot.manual){
+        foot.manual.t+=dt;
+        const q=clamp(foot.manual.t/foot.manual.dur,0,1);
+        foot.manual.to.lerp(neutral,1-Math.exp(-dt*10));
+        foot.target.lerpVectors(foot.manual.from,foot.manual.to,animSmootherstep(q));
+        foot.lift=Math.sin(q*Math.PI)*.16;
+        foot.target.y+=foot.lift;
+        foot.pitch=-.22*Math.sin(q*Math.PI);
+        foot.toePitch=.16*Math.sin(q*Math.PI);
+        if(q>=1){ foot.planted.copy(foot.target); foot.manual=null; foot.stance=true; foot.stepped=true; stepped=true; }
+      }else{
+        foot.planted.lerp(neutral,1-Math.exp(-dt*2.2));
+        foot.target.copy(foot.planted);
+        foot.stance=true; foot.lift=0; foot.pitch=0; foot.toePitch=0;
+      }
+    }
+    if(dt>0){
+      foot.skate=foot.stance?foot.target.distanceTo(foot.lastTarget)/dt:0;
+      if(foot.stance) stanceSkate=Math.max(stanceSkate,foot.skate);
+    }
+    foot.lastTarget.copy(foot.target);
+  }
+  motion.metrics.stanceSkate=stanceSkate;
+
+  const gaitAngle=phase*Math.PI*2;
+  const bounceAmp=(.028+Math.min(.055,speed*.0055))*moveWeight;
+  const bounce=(-Math.cos(gaitAngle*2)*.5+.5)*bounceAmp-bounceAmp*.42;
+  const breathing=Math.sin(t*1.55)*.016*(1-moveWeight*.55);
+  const runCrouch=clamp((speed-4.5)/7,0,1)*.09;
+  const dashCrouch=dashWeight*(motion.dashT<.09?.14:-.05)+motion.dashRecovery*.07;
+  const deathTarget=actor.alive!==false?0:1;
+  const deathWeight=animSpring(rig,'deathWeight',deathTarget,dt,3.4,1);
+  rig.layers.death=deathWeight;
+  const hipsY=1.43+bounce+breathing-runCrouch-dashCrouch-deathWeight*.92;
+  const weightShiftX=Math.sin(gaitAngle)*.075*moveWeight+Math.sin(t*.62)*.025*(1-moveWeight);
+  const weightShiftZ=clamp(motion.localAccel.y*.006,-.07,.07)+dirY*.035*moveWeight;
+  rig.hips.position.x=animSpring(rig,'hipsX',weightShiftX,dt,9,1);
+  rig.hips.position.y=animSpring(rig,'hipsY',hipsY,dt,10,.96);
+  rig.hips.position.z=animSpring(rig,'hipsZ',weightShiftZ,dt,9,1);
+
+  const movementAngle=speed>.05?Math.atan2(dirX,dirY):0;
+  const lowerYawTarget=clamp(movementAngle,-1.28,1.28)*.62*moveWeight;
+  motion.lowerYaw=animAngleSpring(rig,'lowerYaw',lowerYawTarget,dt,7.5,1);
+  const hipsYaw=motion.lowerYaw+Math.sin(gaitAngle)*.085*moveWeight+motion.yawVel*.025;
+  const hipsRoll=Math.cos(gaitAngle)*.075*moveWeight-dirX*.11*moveWeight+clamp(motion.localAccel.x*.006,-.08,.08);
+  const hipsPitch=dirY*(.035+clamp(speed/10,0,1)*.075)*moveWeight+dashWeight*.28+deathWeight*.72;
+  rig.hips.rotation.y=animAngleSpring(rig,'hipsYaw',hipsYaw,dt,10,1);
+  rig.hips.rotation.z=animSpring(rig,'hipsRoll',hipsRoll,dt,10,1);
+  rig.hips.rotation.x=animSpring(rig,'hipsPitch',hipsPitch,dt,10,1);
+
+  // Convert planted world feet into hips space, then solve both legs with IK.
+  actor.obj.updateMatrixWorld(true);
+  rig.hips.updateMatrixWorld(true);
+  const footYawBase=clamp(movementAngle,-1.1,1.1)*.42*moveWeight;
+  for(const key of ['left','right']){
+    const foot=motion.feet[key];
+    const localRoot=actor.obj.worldToLocal(foot.target.clone());
+    const hipsInverse=rig.hips.quaternion.clone().invert();
+    const targetHips=localRoot.sub(rig.hips.position).applyQuaternion(hipsInverse);
+    const solved=solveSkeletonLeg(rig,key,targetHips,footYawBase-motion.lowerYaw,foot.pitch||0,
+      -hipsRoll*.55+(key==='left'?-.025:.025),dt);
+    foot.kneeBend=solved.kneeBend;
+    const toeTarget=(foot.toePitch||0)+Math.sin(gaitAngle+(key==='left'?0:Math.PI))*.035*moveWeight;
+    rig.toes[key].rotation.x=animSpring(rig,'toe-'+key,toeTarget,dt,16,.82);
+    const cuffTarget=clamp(-motion.localAccel.y*.012,-.16,.16)+Math.sin(gaitAngle*2+(key==='left'?0:Math.PI))*.07*moveWeight;
+    rig.cuffs[key].rotation.x=animSpring(rig,'cuffX-'+key,cuffTarget,dt,8,.72);
+    rig.cuffs[key].rotation.z=animSpring(rig,'cuffZ-'+key,clamp(motion.localAccel.x*.01,-.14,.14),dt,8,.72);
+  }
   rig.locomotion={forward:dirY*moveWeight,strafe:dirX*moveWeight,phase,
-    leftLift:leftPose.lift,rightLift:rightPose.lift,
-    lowerYaw:Math.atan2(dirX,Math.max(.2,dirY))*.38*moveWeight};
+    leftLift:motion.feet.left.lift,rightLift:motion.feet.right.lift,
+    lowerYaw:motion.lowerYaw,speed,cadence:moving?1/motion.cycle:0,stanceSkate,
+    leftStance:motion.feet.left.stance,rightStance:motion.feet.right.stance,
+    leftFoot:motion.feet.left.target.toArray(),rightFoot:motion.feet.right.target.toArray()};
 
-  rig.hurtT=Math.max(0,rig.hurtT-dt*3.4);
-  rig.dashLean+=((dashing?1:0)-rig.dashLean)*Math.min(1,dt*8);
-  const bob=moving?Math.abs(Math.sin(rig.stridePhase))*.075:Math.sin(t*2.05)*.025;
-  const crouch=rig.dashLean*.16+(activePose.name==='meteorCast'?Math.sin(clamp(activePose.t/activePose.dur,0,1)*Math.PI)*.12:0);
-  rig.hips.position.y=1.57+bob-crouch;
-  rig.hips.position.x=moving?Math.sin(phase)*.035+dirX*.05*moveWeight:0;
-  rig.hips.position.z=moving?Math.cos(phase*2)*.025+dirY*.035*moveWeight:0;
-  rig.hips.rotation.y=rig.locomotion.lowerYaw+(moving?Math.sin(phase)*.07:Math.sin(t*1.4)*.018);
-  rig.hips.rotation.x=moving?dirY*.055*moveWeight:0;
-  rig.hips.rotation.z=moving?Math.cos(phase)*.045-dirX*.1*moveWeight:0;
-
-  let torsoX=.06+dirY*.13*moveWeight+rig.dashLean*.34+rig.hurtT*.38;
-  let torsoY=-rig.locomotion.lowerYaw*.62+(moving?Math.sin(phase)*-.07:0);
-  let torsoZ=-dirX*.12*moveWeight;
-  let leftShoulderX=moving?-swing*.58:Math.sin(t*2.05)*.05;
-  let leftShoulderZ=.14+dirX*.24*moveWeight;
-  let leftElbowX=-.34-(moving?Math.max(0,-swing)*.28:0);
-  let rightShoulderX=moving?swing*.42:Math.sin(t*2.05+1)*.04;
-  let rightShoulderZ=-.14+dirX*.24*moveWeight;
-  let rightElbowX=-.38;
-  let staffRot={x:.06,y:0,z:-.1};
-  let jawOpen=.04+Math.max(0,Math.sin(t*7))*.025;
+  rig.hurtT=Math.max(0,rig.hurtT-dt*2.7);
+  const hurtWeight=animSpring(rig,'hurtWeight',rig.hurtT,dt,12,.72);
+  const swing=Math.sin(gaitAngle)*moveWeight;
+  const swingLag=Math.sin(gaitAngle-.55)*moveWeight;
+  let torsoX=.055+dirY*(.07+clamp(speed/10,0,1)*.1)*moveWeight+dashWeight*.3+hurtWeight*.34-deathWeight*.95;
+  let torsoY=-motion.lowerYaw*.74-Math.sin(gaitAngle)*.095*moveWeight;
+  let torsoZ=-hipsRoll*.72-dirX*.08*moveWeight+hurtWeight*motion.hurtSide*.18+deathWeight*.28;
+  let leftShoulderX=swing*.58+Math.sin(t*1.55)*.035;
+  let leftShoulderZ=.15+dirX*.18*moveWeight+breathing*1.4;
+  let leftElbowX=-.36-Math.max(0,swingLag)*.34-Math.abs(motion.localAccel.y)*.008;
+  let rightShoulderX=-swing*.34+Math.sin(t*1.55+1)*.03;
+  let rightShoulderZ=-.15+dirX*.18*moveWeight-breathing;
+  let rightElbowX=-.42-Math.max(0,-swingLag)*.2;
+  let staffRot={x:.06+swingLag*.05,y:0,z:-.1-dirX*.08*moveWeight};
+  let jawOpen=.035+Math.max(0,Math.sin(t*1.55))*.018;
   let crystalBoost=0;
   const k=activePose.dur?clamp(activePose.t/activePose.dur,0,1):0;
   const charge=activePose.charge||0;
+  const pulse=animPulse(k);
+  const releaseCurve=animSmootherstep(clamp((k-.24)/.42,0,1));
   if(activePose.name==='cast'){
-    const thrust=Math.sin(k*Math.PI);
-    rightShoulderX=-.25-thrust*1.25;
-    rightElbowX=-.55+thrust*.42;
-    torsoY=-.24*thrust; torsoX+=.12*thrust;
-    staffRot={x:-1.18*thrust,y:0,z:-.08};
-    jawOpen=.22*thrust; crystalBoost=thrust;
+    rightShoulderX=-.22-pulse*1.28;
+    rightElbowX=-.58+pulse*.46;
+    torsoY=-.26*pulse; torsoX+=.13*pulse;
+    staffRot={x:-1.22*pulse,y:.04*pulse,z:-.08};
+    jawOpen=.24*pulse; crystalBoost=pulse;
   }else if(activePose.name==='chargeFire'){
-    rightShoulderX=-2.18-charge*.38;
+    const gather=animSmootherstep(clamp(k*2.2,0,1));
+    rightShoulderX=rightShoulderX*(1-gather)+(-2.18-charge*.38)*gather;
     rightElbowX=-.62-charge*.28;
     leftShoulderX=-.72-charge*.35; leftShoulderZ=.48; leftElbowX=-.95;
     torsoY=-.3-charge*.18; torsoX-=.08;
     staffRot={x:-.28-charge*.22,y:.08,z:-.34-charge*.18};
     jawOpen=.12+charge*.18; crystalBoost=.55+charge;
   }else if(activePose.name==='throwFire'){
-    const wind=k<.28?k/.28:0;
-    const release=k<.28?0:clamp((k-.28)/.34,0,1);
-    rightShoulderX=-2.45+wind*.18+release*1.35;
-    rightElbowX=-.85+release*.72;
-    leftShoulderX=-.8+release*.55; leftShoulderZ=.42;
-    torsoY=-.42+release*.62; torsoX+=release*.2;
-    staffRot={x:-.42-release*.92,y:0,z:-.28+release*.16};
-    jawOpen=.3*Math.sin(k*Math.PI); crystalBoost=1-k*.5;
+    const wind=animSmootherstep(clamp(k/.28,0,1));
+    rightShoulderX=-2.45+wind*.18+releaseCurve*1.42;
+    rightElbowX=-.85+releaseCurve*.78;
+    leftShoulderX=-.8+releaseCurve*.58; leftShoulderZ=.42;
+    torsoY=-.42+releaseCurve*.68; torsoX+=releaseCurve*.22;
+    staffRot={x:-.42-releaseCurve*1.0,y:0,z:-.28+releaseCurve*.18};
+    jawOpen=.32*pulse; crystalBoost=1-k*.5;
   }else if(activePose.name==='chargeSpear'){
-    rightShoulderX=-2.62-charge*.3;
+    const gather=animSmootherstep(clamp(k*2.2,0,1));
+    rightShoulderX=rightShoulderX*(1-gather)+(-2.62-charge*.3)*gather;
     rightElbowX=-1.18-charge*.25;
     leftShoulderX=-1.05-charge*.25; leftShoulderZ=.58; leftElbowX=-.72;
     torsoY=-.46-charge*.2; torsoX-=.12;
     staffRot={x:-.12-charge*.18,y:-.08,z:-.52-charge*.2};
     jawOpen=.14+charge*.2; crystalBoost=.6+charge;
   }else if(activePose.name==='throwSpear'){
-    const release=k<.3?0:clamp((k-.3)/.32,0,1);
-    rightShoulderX=-2.82+release*1.72;
-    rightElbowX=-1.32+release*1.08;
-    leftShoulderX=-1.18+release*.82; leftShoulderZ=.52-release*.2;
-    torsoY=-.58+release*.86; torsoX+=release*.28;
-    staffRot={x:-.22-release*1.28,y:0,z:-.58+release*.42};
-    jawOpen=.34*Math.sin(k*Math.PI); crystalBoost=1.1-k*.55;
+    rightShoulderX=-2.82+releaseCurve*1.82;
+    rightElbowX=-1.32+releaseCurve*1.16;
+    leftShoulderX=-1.18+releaseCurve*.88; leftShoulderZ=.52-releaseCurve*.2;
+    torsoY=-.58+releaseCurve*.94; torsoX+=releaseCurve*.3;
+    staffRot={x:-.22-releaseCurve*1.38,y:0,z:-.58+releaseCurve*.46};
+    jawOpen=.36*pulse; crystalBoost=1.1-k*.55;
   }else if(activePose.name==='circleCast'){
-    const rise=Math.sin(k*Math.PI);
+    const rise=pulse;
     rightShoulderX=-2.25*rise; rightShoulderZ=-.72*rise; rightElbowX=-.35;
     leftShoulderX=-2.05*rise; leftShoulderZ=.78*rise; leftElbowX=-.42;
-    torsoX-=.16*rise; torsoY=Math.sin(k*Math.PI*2)*.12;
+    torsoX-=.16*rise; torsoY=Math.sin(k*Math.PI*2)*.13;
     staffRot={x:-.55*rise,y:.18,z:-.42*rise};
-    jawOpen=.28*rise; crystalBoost=rise;
+    jawOpen=.3*rise; crystalBoost=rise;
   }else if(activePose.name==='meteorCast'){
-    const rise=Math.sin(clamp(k*1.15,0,1)*Math.PI*.5);
-    rightShoulderX=-2.78*rise; rightShoulderZ=-.38*rise; rightElbowX=-.28;
-    leftShoulderX=-2.58*rise; leftShoulderZ=.46*rise; leftElbowX=-.34;
-    torsoX-=.22*rise; torsoY=Math.sin(k*9)*.045;
+    const rise=animSmootherstep(clamp(k*1.25,0,1));
+    const settle=Math.sin(k*Math.PI)*.08;
+    rightShoulderX=-2.78*rise+settle; rightShoulderZ=-.38*rise; rightElbowX=-.28;
+    leftShoulderX=-2.58*rise-settle; leftShoulderZ=.46*rise; leftElbowX=-.34;
+    torsoX-=.22*rise; torsoY=Math.sin(k*7)*.04*rise;
     staffRot={x:-.18*rise,y:0,z:-.3*rise};
-    jawOpen=.38*rise; crystalBoost=1.25*rise;
+    jawOpen=.4*rise; crystalBoost=1.25*rise;
   }else if(activePose.name==='novaCast'){
-    const open=Math.sin(clamp(k*1.25,0,1)*Math.PI);
+    const open=pulse;
     rightShoulderX=-1.15*open; rightShoulderZ=-1.05*open; rightElbowX=-.22;
     leftShoulderX=-1.05*open; leftShoulderZ=1.12*open; leftElbowX=-.28;
-    torsoX-=.18*open; torsoY=Math.sin(k*Math.PI*2)*.16;
+    torsoX-=.18*open; torsoY=Math.sin(k*Math.PI*2)*.17;
     staffRot={x:-.72*open,y:.25,z:-.68*open};
-    jawOpen=.34*open; crystalBoost=1.15*open;
+    jawOpen=.36*open; crystalBoost=1.15*open;
   }
-  const wardWeight=player.ward&&player.alive?1:0;
-  rig.layers.locomotion=moving?clamp(speed/player.speed,0,1):0;
-  rig.layers.upperCast=activePose.name==='idle'?0:1;
-  rig.layers.hurt=rig.hurtT;
-  rig.layers.dash=rig.dashLean;
-  rig.layers.block+= (wardWeight-rig.layers.block)*Math.min(1,dt*10);
-  rig.layers.death+= ((!player.alive?1:0)-rig.layers.death)*Math.min(1,dt*2.2);
+  const wardTarget=actor.ward&&actor.alive!==false?1:0;
+  rig.layers.block=animSpring(rig,'blockWeight',wardTarget,dt,11,.92);
+  rig.layers.locomotion=moveWeight;
+  rig.layers.upperCast=animSpring(rig,'castWeight',activePose.name==='idle'?0:1,dt,12,.95);
+  rig.layers.hurt=hurtWeight;
+  rig.layers.dash=dashWeight;
   if(rig.layers.block>.02){
     const w=rig.layers.block;
     leftShoulderX=leftShoulderX*(1-w)+(-1.45)*w;
@@ -1861,76 +2138,95 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false){
     staffRot={x:staffRot.x*(1-w)+(-.92)*w,y:staffRot.y,z:staffRot.z*(1-w)+(-.18)*w};
     crystalBoost=Math.max(crystalBoost,w*.75);
   }
-  if(rig.layers.death>.01){
-    const d=rig.layers.death;
-    rig.hips.position.y=1.55*(1-d)+.42*d;
-    torsoX=torsoX*(1-d)+(-1.18)*d;
-    leftShoulderX=leftShoulderX*(1-d)+(-2.5)*d;
-    rightShoulderX=rightShoulderX*(1-d)+(-.25)*d;
+  if(deathWeight>.01){
+    const d=deathWeight;
+    leftShoulderX=leftShoulderX*(1-d)+(-2.45)*d;
+    rightShoulderX=rightShoulderX*(1-d)+(-.2)*d;
     leftShoulderZ=.14+d*1.05; rightShoulderZ=-.14-d*.9;
     jawOpen=.45*d;
     crystalBoost*=1-d;
   }
-  if(rig.hurtT>0){
-    torsoX+=rig.hurtT*.22;
-    rightShoulderX+=rig.hurtT*.55;
-    leftShoulderX+=rig.hurtT*.42;
-    jawOpen+=rig.hurtT*.3;
+  if(hurtWeight>0){
+    torsoX+=hurtWeight*.2;
+    rightShoulderX+=hurtWeight*.48;
+    leftShoulderX+=hurtWeight*.38;
+    jawOpen+=hurtWeight*.28;
   }
-  const blend=Math.min(1,dt*13);
-  rig.torso.rotation.x+=(torsoX-rig.torso.rotation.x)*blend;
-  rig.torso.rotation.y+=(torsoY-rig.torso.rotation.y)*blend;
-  rig.torso.rotation.z+=(torsoZ-rig.torso.rotation.z)*blend;
-  rig.arms.left.rotation.x+=(leftShoulderX-rig.arms.left.rotation.x)*blend;
-  rig.arms.left.rotation.z+=(leftShoulderZ-rig.arms.left.rotation.z)*blend;
-  rig.arms.leftElbow.rotation.x+=(leftElbowX-rig.arms.leftElbow.rotation.x)*blend;
-  rig.arms.right.rotation.x+=(rightShoulderX-rig.arms.right.rotation.x)*blend;
-  rig.arms.right.rotation.z+=(rightShoulderZ-rig.arms.right.rotation.z)*blend;
-  rig.arms.rightElbow.rotation.x+=(rightElbowX-rig.arms.rightElbow.rotation.x)*blend;
-  rig.arms.rightWrist.rotation.x=Math.sin(t*3.1)*.06-crystalBoost*.18;
-  rig.arms.leftWrist.rotation.x=Math.sin(t*2.7+1)*.05;
-  const grip=.72+crystalBoost*.45;
-  rig.arms.rightFingers.forEach((finger,i)=>{ finger.rotation.x=grip+Math.sin(t*5+i)*.045; });
 
-  const toAim=aimPoint.clone().sub(player.obj.position);
-  let headDiff=Math.atan2(toAim.x,toAim.z)-player.obj.rotation.y;
+  rig.torso.rotation.x=animSpring(rig,'torsoX',torsoX,dt,8.5,.96);
+  rig.torso.rotation.y=animAngleSpring(rig,'torsoY',torsoY,dt,8.5,.96);
+  rig.torso.rotation.z=animSpring(rig,'torsoZ',torsoZ,dt,8.5,.96);
+  const breathScale=1+Math.sin(t*1.55)*.018*(1-moveWeight*.45);
+  rig.torso.scale.set(breathScale,1,1+(breathScale-1)*.7);
+  rig.arms.left.rotation.x=animSpring(rig,'leftShoulderX',leftShoulderX,dt,10,.9);
+  rig.arms.left.rotation.z=animSpring(rig,'leftShoulderZ',leftShoulderZ,dt,10,.92);
+  rig.arms.leftElbow.rotation.x=animSpring(rig,'leftElbowX',leftElbowX,dt,12,.82);
+  rig.arms.right.rotation.x=animSpring(rig,'rightShoulderX',rightShoulderX,dt,11,.9);
+  rig.arms.right.rotation.z=animSpring(rig,'rightShoulderZ',rightShoulderZ,dt,10,.92);
+  rig.arms.rightElbow.rotation.x=animSpring(rig,'rightElbowX',rightElbowX,dt,13,.82);
+  const wristLag=Math.sin(gaitAngle-1.05)*.14*moveWeight;
+  rig.arms.rightWrist.rotation.x=animSpring(rig,'rightWristX',wristLag-crystalBoost*.22,dt,15,.78);
+  rig.arms.leftWrist.rotation.x=animSpring(rig,'leftWristX',-wristLag+Math.sin(t*1.7)*.035,dt,15,.78);
+  rig.arms.rightWrist.rotation.z=animSpring(rig,'rightWristZ',clamp(motion.localAccel.x*.008,-.12,.12),dt,13,.8);
+  rig.arms.leftWrist.rotation.z=animSpring(rig,'leftWristZ',clamp(-motion.localAccel.x*.008,-.12,.12),dt,13,.8);
+  const grip=.68+crystalBoost*.48+dashWeight*.12;
+  rig.arms.rightFingers.forEach((finger,i)=>{
+    finger.rotation.x=animSpring(rig,'rightFinger'+i,grip+Math.sin(t*3.2+i*1.3)*.035,dt,17,.76);
+  });
+  rig.arms.leftFingers.forEach((finger,i)=>{
+    const curl=.34+Math.max(0,swingLag)*.24+crystalBoost*.18;
+    finger.rotation.x=animSpring(rig,'leftFinger'+i,curl+Math.sin(t*2.8+i)*.03,dt,16,.78);
+  });
+  if(rig.arms.rightThumb) rig.arms.rightThumb.rotation.x=animSpring(rig,'rightThumb',grip*.55,dt,16,.8);
+  if(rig.arms.leftThumb) rig.arms.leftThumb.rotation.x=animSpring(rig,'leftThumb',.28+crystalBoost*.2,dt,16,.8);
+
+  const toAim=(actor===player?aimPoint:player.obj.position).clone().sub(actor.obj.position);
+  let headDiff=Math.atan2(toAim.x,toAim.z)-yaw;
   headDiff=Math.atan2(Math.sin(headDiff),Math.cos(headDiff));
-  const desiredHeadY=clamp(headDiff,-.62,.62);
-  const headY=Number.isFinite(desiredHeadY)?desiredHeadY:0;
-  rig.head.rotation.y+=(headY-rig.head.rotation.y)*Math.min(1,dt*7);
-  rig.head.rotation.x+=((activePose.name.includes('Cast')||activePose.name.startsWith('charge')?-.14:.05)-rig.head.rotation.x)*blend;
-  rig.head.rotation.z=Math.sin(t*1.8)*.025+rig.hurtT*.18;
-  rig.jaw.rotation.x=jawOpen;
+  const idleLook=(Math.sin(t*.43)+Math.sin(t*.17+1.7)*.65)*.16*(1-moveWeight);
+  const desiredHeadY=clamp(headDiff,-.62,.62)+idleLook;
+  rig.head.rotation.y=animAngleSpring(rig,'headY',desiredHeadY,dt,7,.98);
+  const headPitch=(activePose.name.includes('Cast')||activePose.name.startsWith('charge')?-.14:.045)
+    -hipsPitch*.42+Math.sin(t*.9)*.018*(1-moveWeight);
+  rig.head.rotation.x=animSpring(rig,'headX',headPitch,dt,7.5,.98);
+  rig.head.rotation.z=animSpring(rig,'headZ',-hipsRoll*.58+hurtWeight*.16,dt,8,.95);
+  rig.jaw.rotation.x=animSpring(rig,'jaw',jawOpen,dt,14,.82);
 
-  player.obj.updateMatrixWorld(true);
+  // Secondary motion: pouch, staff, crystal, and rune bands lag the body.
+  rig.pouchPivot.rotation.x=animSpring(rig,'pouchX',
+    clamp(-motion.localAccel.y*.018,-.34,.34)+Math.sin(gaitAngle*2-.7)*.1*moveWeight,dt,7,.62);
+  rig.pouchPivot.rotation.z=animSpring(rig,'pouchZ',
+    clamp(motion.localAccel.x*.018,-.34,.34)+Math.cos(gaitAngle-.6)*.12*moveWeight,dt,7,.62);
+  actor.obj.updateMatrixWorld(true);
   const handWorld=new THREE.Vector3();
   rig.arms.rightWrist.getWorldPosition(handWorld);
-  const handLocal=player.obj.worldToLocal(handWorld.clone());
+  const handLocal=actor.obj.worldToLocal(handWorld.clone());
   handLocal.x+=.08; handLocal.z+=.1;
-  const posBlend=1-Math.exp(-dt*17);
-  if(rig.layers.death>.35) handLocal.set(1.25,.18,.55);
-  rig.staffPos.lerp(handLocal,posBlend);
+  if(deathWeight>.35) handLocal.lerp(new THREE.Vector3(1.25,.18,.55),deathWeight);
+  animVectorSpring(rig.staffPos,rig.staffVel,handLocal,dt,13,.84);
   rig.staff.position.copy(rig.staffPos);
-  rig.staff.position.y+=Math.sin(rig.stridePhase*2)*.018+(moving?.012:Math.sin(t*2.2)*.018);
-  const rotBlend=1-Math.exp(-dt*11);
-  rig.staffRot.x=smoothAngle(rig.staffRot.x,staffRot.x,rotBlend);
-  rig.staffRot.y=smoothAngle(rig.staffRot.y,staffRot.y,rotBlend);
-  rig.staffRot.z=smoothAngle(rig.staffRot.z,staffRot.z,rotBlend);
+  rig.staff.position.y+=Math.sin(gaitAngle*2-.8)*.018*moveWeight;
+  rig.staffRot.x=animAngleSpring(rig,'staffX',staffRot.x,dt,11,.8);
+  rig.staffRot.y=animAngleSpring(rig,'staffY',staffRot.y,dt,11,.84);
+  rig.staffRot.z=animAngleSpring(rig,'staffZ',staffRot.z,dt,11,.8);
   rig.staff.rotation.copy(rig.staffRot);
-  const manaK=clamp(player.mana/player.maxMana,0,1);
-  const pulse=(.72+manaK*.38)*(1+Math.sin(t*5.2)*.09+crystalBoost*.55);
+  const manaK=clamp(actor.mana/(actor.maxMana||120),0,1);
+  const crystalPulse=animSpring(rig,'crystalPulse',
+    (.74+manaK*.36)*(1+Math.sin(t*4.6)*.06+crystalBoost*.5),dt,14,.72);
   rig.runeBands?.forEach((band,i)=>{
-    band.rotation.z=t*(1.2+i*.55)*(i%2?-1:1);
-    const bs=1+crystalBoost*.34+Math.sin(t*6+i)*.06;
+    band.rotation.z+=dt*(1.1+i*.5)*(i%2?-1:1)*(1+crystalBoost*.8);
+    const bs=1+crystalBoost*.3+Math.sin(t*5+i)*.045;
     band.scale.set(bs,bs,1);
   });
-  rig.orb.scale.set(.75*pulse,1.35*pulse,.75*pulse);
-  rig.orb.rotation.y+=dt*(1.6+crystalBoost*5);
+  rig.orb.scale.set(.72*crystalPulse,1.45*crystalPulse,.72*crystalPulse);
+  rig.orb.rotation.y+=dt*(1.4+crystalBoost*4.5);
+  rig.orb.position.y=2.34+Math.sin(t*3.1)*.018+crystalBoost*.035;
   rig.light.intensity=3.5+manaK*4.5+crystalBoost*13;
   rig.light.color.set(activePose.name.includes('Fire')||activePose.name==='meteorCast'?0xff8a3c:
     activePose.name==='novaCast'||activePose.name==='circleCast'?0xb45cff:0x79e7ff);
-  player.obj.userData.walkPhase=rig.stridePhase;
-  player.obj.userData.castAnim=Math.max(0,(player.obj.userData.castAnim||0)-dt*2.6);
+  rig.stridePhase=phase*Math.PI*2;
+  actor.obj.userData.walkPhase=rig.stridePhase;
+  actor.obj.userData.castAnim=Math.max(0,(actor.obj.userData.castAnim||0)-dt*2.6);
   return stepped;
 }
 
@@ -1940,10 +2236,6 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false){
 const enemies=[];
 function disposeEnemyObject(obj){
   scene.remove(obj);
-  obj.traverse(node=>{
-    if(node.isMesh&&(node.geometry?.type==='TubeGeometry'||node.geometry?.type==='ExtrudeGeometry'))
-      node.geometry.dispose();
-  });
 }
 function buildEnemy(kind){
   const g=new THREE.Group();
@@ -2021,16 +2313,17 @@ function buildEnemy(kind){
     for(let i=0;i<8;i++) roundedSlab(g,.036,.12,.04,bone,-.16+i*.045,2.15,.43);
     g.userData.armLimbs=[makeArm(-1,-.62,2.04,0,1.02,.082,bone),makeArm(1,.62,2.04,0,1.02,.082,bone)];
     g.userData.walkLimbs=[makeLeg(-1,-.28,1.08,0,1.0,.098,boneDark,bone),makeLeg(1,.28,1.08,0,1.0,.098,boneDark,bone)];
-    const sword=new THREE.Group(); sword.position.set(.76,1.02,.2); sword.rotation.z=-.62; sword.rotation.x=.18;
+    const sword=new THREE.Group(); sword.position.set(0,-.47,.1); sword.rotation.z=2.72; sword.rotation.x=.18;
     const blade=roundedSlab(sword,.13,1.42,.045,steel,0,.72,0);
     const tip=mesh(new THREE.ConeGeometry(.085,.34,4),steel,0,1.58,0); tip.scale.z=.32; sword.add(tip);
     roundedSlab(sword,.46,.09,.12,gold,0,-.02,0);
     cyl(sword,.055,.065,.34,leather,0,-.24,0,10);
     ellipsoid(sword,.09,.09,.09,gold,0,-.46,0,12);
-    g.add(sword);
-    const shield=roundedSlab(g,.62,.86,.09,mat(0x4a3421,{map:leatherTex,bumpMap:leatherTex,bumpScale:.4,roughness:.85}),-.78,1.42,.28);
-    shield.rotation.set(.08,.28,.08);
-    ellipsoid(g,.16,.2,.05,gold,-.78,1.46,.35,14);
+    g.userData.armLimbs[1].userData.lower.add(sword); g.userData.weapon=sword;
+    const shield=new THREE.Group(); shield.position.set(0,-.47,.22); shield.rotation.set(.08,.28,.08);
+    roundedSlab(shield,.62,.86,.09,mat(0x4a3421,{map:leatherTex,bumpMap:leatherTex,bumpScale:.4,roughness:.85}),0,0,0);
+    ellipsoid(shield,.16,.2,.05,gold,0,.04,.07,14);
+    g.userData.armLimbs[0].userData.lower.add(shield); g.userData.offhand=shield;
   }else if(kind==='goblin'){
     const skin=mat(0xffffff,{map:goblinSkinTex,bumpMap:goblinSkinTex,bumpScale:.42,roughness:.68,flatShading:false});
     const skinDark=mat(0x9bc47f,{map:goblinSkinTex,bumpMap:goblinSkinTex,bumpScale:.45,roughness:.74,flatShading:false});
@@ -2041,7 +2334,7 @@ function buildEnemy(kind){
     const belt=mesh(new THREE.TorusGeometry(.44,.06,8,24),leather,0,.66,0);
     belt.rotation.x=Math.PI/2; belt.scale.y=.82; g.add(belt);
     roundedSlab(g,.2,.16,.06,gold,0,.66,.4);
-    const pouch=roundedSlab(g,.3,.36,.16,leather,-.45,.52,.18); pouch.rotation.z=.15;
+    const pouch=roundedSlab(g,.3,.36,.16,leather,-.45,.52,.18); pouch.rotation.z=.15; g.userData.pouch=pouch;
     // Head: narrow skull, heavy brow, long nose, jaw, teeth, and huge ears.
     const skull=ellipsoid(g,.36,.42,.4,skin,0,1.68,-.02,26); skull.rotation.x=.08;
     ellipsoid(g,.31,.3,.26,skin,0,1.58,.2,22);
@@ -2070,11 +2363,11 @@ function buildEnemy(kind){
     }
     g.userData.armLimbs=[makeArm(-1,-.5,1.28,.03,.72,.105,skin,skinDark),makeArm(1,.5,1.28,.03,.72,.105,skin,skinDark)];
     g.userData.walkLimbs=[makeLeg(-1,-.24,.62,0,.58,.13,skin,leather),makeLeg(1,.24,.62,0,.58,.13,skin,leather)];
-    const dagger=new THREE.Group(); dagger.position.set(.72,.62,.34); dagger.rotation.set(1.15,0,-.45);
+    const dagger=new THREE.Group(); dagger.position.set(0,-.34,.12); dagger.rotation.set(1.15,0,-.45);
     const blade=mesh(new THREE.ConeGeometry(.09,.68,6),steel,0,.34,0); blade.scale.z=.32; dagger.add(blade);
     roundedSlab(dagger,.3,.07,.1,gold,0,-.02,0);
     cyl(dagger,.045,.055,.28,leather,0,-.18,0,9);
-    g.add(dagger);
+    g.userData.armLimbs[1].userData.lower.add(dagger); g.userData.weapon=dagger;
     const strap=roundedSlab(g,.16,1.0,.05,leather,0,1.02,.42); strap.rotation.z=.62;
   }else if(kind==='wolf'){
     const fur=mat(0xffffff,{map:wolfFurTex,bumpMap:wolfFurTex,bumpScale:.55,roughness:.96,flatShading:false});
@@ -2137,13 +2430,13 @@ function buildEnemy(kind){
     });
     g.userData.armLimbs=[makeArm(-1,-1.02,2.02,0,1.32,.25,skin,skin),makeArm(1,1.02,2.02,0,1.32,.25,skin,skin)];
     g.userData.walkLimbs=[makeLeg(-1,-.44,.86,0,.82,.27,skin,leather),makeLeg(1,.44,.86,0,.82,.27,skin,leather)];
-    const club=new THREE.Group(); club.position.set(1.38,.78,.36); club.rotation.z=-.5;
+    const club=new THREE.Group(); club.position.set(0,-.62,.18); club.rotation.z=2.62;
     curvedTube(club,[[0,-.7,0],[.04,0,0],[-.03,.85,0],[.08,1.55,0]],.24,mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.6,roughness:.95}),20,11);
     for(let i=0;i<8;i++){
       const spike=mesh(new THREE.ConeGeometry(.075,.34,6),steel,Math.cos(i*2.2)*.3,.75+(i%4)*.28,Math.sin(i*2.2)*.3);
       spike.rotation.z=Math.cos(i*2.2)*1.2; spike.rotation.x=-Math.sin(i*2.2)*1.2; club.add(spike);
     }
-    g.add(club);
+    g.userData.armLimbs[1].userData.lower.add(club); g.userData.weapon=club;
   }else if(kind==='spider'){
     const shell=mat(0xffffff,{map:spiderChitinTex,bumpMap:spiderChitinTex,bumpScale:.5,roughness:.42,flatShading:false});
     const shellDark=mat(0x8a7ab8,{map:spiderChitinTex,bumpMap:spiderChitinTex,bumpScale:.55,roughness:.48,flatShading:false});
@@ -2191,10 +2484,10 @@ function buildEnemy(kind){
     mask.rotation.x=.08;
     g.userData.armLimbs=[makeArm(-1,-.54,2.08,.05,.95,.14,robeMat,bone),makeArm(1,.54,2.08,.05,.95,.14,robeMat,bone)];
     g.userData.walkLimbs=[makeLeg(-1,-.27,.78,0,.76,.14,cloth,leather),makeLeg(1,.27,.78,0,.76,.14,cloth,leather)];
-    const staff=new THREE.Group(); staff.position.set(.84,1.45,.32); staff.rotation.z=-.18;
+    const staff=new THREE.Group(); staff.position.set(0,-.44,.14); staff.rotation.z=.18;
     curvedTube(staff,[[0,-1.15,0],[.04,-.3,0],[-.03,.65,.02],[.08,1.45,0],[.3,1.82,.02]],.055,mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.6,roughness:.9}),26,9);
     const orb=ellipsoid(staff,.28,.36,.28,glow(0xb45cff,3),.34,1.9,.02,20); orb.castShadow=false;
-    g.add(staff); g.userData.orb=orb;
+    g.userData.armLimbs[1].userData.lower.add(staff); g.userData.weapon=staff; g.userData.orb=orb;
   }else if(kind==='mimic'){
     const wood=mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.55,roughness:.88,flatShading:false});
     const body=roundedSlab(g,1.55,.9,1.08,wood,0,.66,0);
@@ -2379,28 +2672,86 @@ function performEnemyAttack(e){
   fx.sparks(player.obj.position.clone().setY(1.5),0xffd76a,7,4,3.5,.3,.45);
   setEnemyState(e,'recover',ENEMY_AI[e.kind].recover);
 }
+const bossHudEls={root:null,name:null,bar:null,stagger:null,lastName:'',lastBar:-1,lastStagger:-1};
+function bossHud(){
+  if(!bossHudEls.root){
+    bossHudEls.root=$('boss-hud');
+    bossHudEls.name=bossHudEls.root.querySelector('.boss-name');
+    bossHudEls.bar=bossHudEls.root.querySelector('#boss-bar i');
+    bossHudEls.stagger=bossHudEls.root.querySelector('#boss-stagger i');
+  }
+  return bossHudEls;
+}
+function setBossHud(name,bar,stagger){
+  const els=bossHud();
+  els.root.classList.remove('hidden');
+  if(name!==els.lastName){ els.name.textContent=name; els.lastName=name; }
+  const barPct=Math.round(clamp(bar,0,100)*2)/2;
+  const staggerPct=Math.round(clamp(stagger,0,100)*2)/2;
+  if(barPct!==els.lastBar){ els.bar.style.width=barPct+'%'; els.lastBar=barPct; }
+  if(staggerPct!==els.lastStagger){ els.stagger.style.width=staggerPct+'%'; els.lastStagger=staggerPct; }
+}
 function updateBossHud(){
   const boss=enemies.find(e=>e.kind==='golem'&&e.state!=='dead');
-  const hudEl=$('boss-hud');
-  if(!boss){ hudEl.classList.add('hidden'); return; }
-  hudEl.classList.remove('hidden');
-  hudEl.querySelector('.boss-name').textContent='STONE GOLEM  PHASE '+(boss.bossPhase||1);
-  hudEl.querySelector('#boss-bar i').style.width=clamp(boss.hp/boss.maxHp*100,0,100)+'%';
-  hudEl.querySelector('#boss-stagger i').style.width=clamp((boss.stagger||0)/ENEMY_AI.golem.poise*100,0,100)+'%';
+  const els=bossHud();
+  if(!boss){ if(!globalThis.ArcanumExtension?.duel?.active) els.root.classList.add('hidden'); return; }
+  setBossHud('STONE GOLEM  PHASE '+(boss.bossPhase||1),boss.hp/boss.maxHp*100,
+    (boss.stagger||0)/ENEMY_AI.golem.poise*100);
+}
+
+const ENEMY_GAIT={
+  slime:{stride:.72,leg:.24,arm:.34,bob:.025,roll:.09,pitch:.05,turn:5.5,lag:.7},
+  goblin:{stride:1.05,leg:.58,arm:.42,bob:.055,roll:.11,pitch:.16,turn:7,lag:.45},
+  skeleton:{stride:1.35,leg:.5,arm:.34,bob:.035,roll:.045,pitch:.07,turn:3.8,lag:.65},
+  darkmage:{stride:1.15,leg:.16,arm:.3,bob:.09,roll:.035,pitch:.06,turn:4.2,lag:.8},
+  orc:{stride:1.25,leg:.46,arm:.38,bob:.07,roll:.13,pitch:.12,turn:3.2,lag:.75},
+  mimic:{stride:.82,leg:.42,arm:.48,bob:.05,roll:.1,pitch:.04,turn:5,lag:.55},
+  golem:{stride:1.65,leg:.32,arm:.27,bob:.09,roll:.075,pitch:.05,turn:2.2,lag:1.05},
+  wolf:{stride:1.45,leg:.56,arm:0,bob:.065,roll:.045,pitch:.03,turn:5.5,lag:.4},
+  spider:{stride:1.15,leg:.34,arm:0,bob:.025,roll:.025,pitch:.025,turn:4.5,lag:.5},
+  bat:{stride:1,leg:.24,arm:0,bob:.3,roll:.12,pitch:.08,turn:6,lag:.6}
+};
+function enemySpring(e,name,target,dt,frequency=9,damping=.92){
+  if(!e.animSprings) e.animSprings={};
+  if(!e.animSprings[name]) e.animSprings[name]={x:target,v:0};
+  const state=e.animSprings[name];
+  const steps=Math.max(1,Math.min(8,Math.ceil(dt*frequency*2)));
+  const h=dt/steps;
+  for(let i=0;i<steps;i++){
+    state.v+=(frequency*frequency*(target-state.x)-2*damping*frequency*state.v)*h;
+    state.x+=state.v*h;
+  }
+  return state.x;
+}
+function enemyGaitWave(phase){
+  return Math.sin(phase)+Math.sin(phase*2)*.18;
+}
+function enemyLiftWave(phase){
+  return Math.pow(Math.max(0,Math.sin(phase)),1.35);
 }
 function updateEnemies(dt,t){
   for(let i=enemies.length-1;i>=0;i--){
     const e=enemies[i];
     const startPos=e.obj.position.clone();
+    const startYaw=e.obj.rotation.y;
+    e.animTime=(e.animTime||0)+dt;
     e.flash=Math.max(0,e.flash-dt);
     if(e.obj.scale.x!==1||e.flash>0) e.obj.scale.setScalar(1+e.flash*.8);
     if(e.state==='dead'){
       e.deadT-=dt;
-      const k=clamp(1-e.deadT/(e.kind==='golem'?2.2:1.15),0,1);
+      const rawK=clamp(1-e.deadT/(e.kind==='golem'?2.2:1.15),0,1);
+      const k=animSmootherstep(rawK);
       e.obj.rotation.x=-k*(e.kind==='bat'?.4:1.35);
+      e.obj.rotation.z=Math.sin(rawK*Math.PI)*.16*(e.phase>3?1:-1);
       e.obj.position.y=e.baseY*(1-k)+kingdomWorld.heightAt(e.obj.position.x,e.obj.position.z)-Math.max(0,k-.72)*1.8;
-      e.obj.userData.armLimbs?.forEach((arm,j)=>{ arm.rotation.z=(j?-.9:.9)*k; });
-      e.obj.userData.walkLimbs?.forEach((leg,j)=>{ leg.rotation.x=(j?-.55:.55)*k; });
+      e.obj.userData.armLimbs?.forEach((arm,j)=>{
+        arm.rotation.z=(j?-.9:.9)*k;
+        if(arm.userData.lower) arm.userData.lower.rotation.x=-.65*k;
+      });
+      e.obj.userData.walkLimbs?.forEach((leg,j)=>{
+        leg.rotation.x=(j?-.55:.55)*k;
+        if(leg.userData.lower) leg.userData.lower.rotation.x=.8*k;
+      });
       if(e.deadT<=0){ disposeEnemyObject(e.obj); enemies.splice(i,1); }
       continue;
     }
@@ -2433,7 +2784,6 @@ function updateEnemies(dt,t){
         const r=(e.attackKind==='slam'?4.4:e.attackKind==='lunge'?2.2:ai.range);
         e.telegraph.scale.setScalar(r*(.55+k*.45));
       }
-      e.obj.userData.armLimbs?.forEach(arm=>{ arm.rotation.x=-2.15*k; });
       if(e.stateT<=0) performEnemyAttack(e);
     }else if(e.state==='attack'){
       const lungeSpeed=e.kind==='spider'?15:e.kind==='bat'?13:17;
@@ -2453,7 +2803,7 @@ function updateEnemies(dt,t){
         else if(dist>15){ e.obj.position.addScaledVector(dir,speed*dt); e.moving=true; }
         else{
           e.obj.position.addScaledVector(new THREE.Vector3(-dir.z,0,dir.x),
-            Math.sin(t*1.3+e.phase)*speed*.7*dt);
+            Math.sin(e.animTime*1.3+e.phase)*speed*.7*dt);
           e.moving=true;
         }
         e.obj.rotation.y=Math.atan2(dir.x,dir.z);
@@ -2463,8 +2813,9 @@ function updateEnemies(dt,t){
       }else if(dist>e.r+.55){
         const moveDir=dir.clone();
         if(e.kind==='goblin'){
-          moveDir.x+=Math.sin(t*6+e.phase)*.5;
-          moveDir.z+=Math.cos(t*6+e.phase)*.5;
+          const weave=Math.sin(e.walkPhase+e.phase)*.28;
+          moveDir.x+=-dir.z*weave;
+          moveDir.z+=dir.x*weave;
           moveDir.normalize();
         }
         e.obj.position.addScaledVector(moveDir,speed*dt);
@@ -2493,58 +2844,155 @@ function updateEnemies(dt,t){
       const min=(e.r+other.r)*.72, d2=dx*dx+dz*dz;
       if(d2>.0001&&d2<min*min){
         const d=Math.sqrt(d2);
-        e.obj.position.x+=dx/d*(min-d)*.32;
-        e.obj.position.z+=dz/d*(min-d)*.32;
+        e.obj.position.x+=dx/d*(min-d)*.18;
+        e.obj.position.z+=dz/d*(min-d)*.18;
       }
     });
-    if(e.moving) e.walkPhase+=dt*(3.2+speed*1.65);
+    const gait=ENEMY_GAIT[e.kind]||ENEMY_GAIT.goblin;
+    const displacement=e.obj.position.clone().sub(startPos); displacement.y=0;
+    const actualSpeed=dt>0?displacement.length()/dt:0;
+    e.animVel.lerp(dt>0?displacement.clone().multiplyScalar(1/dt):new THREE.Vector3(),1-Math.exp(-dt*10));
+    e.animMove=enemySpring(e,'move',e.moving?clamp(actualSpeed/Math.max(1,e.speed),0,1.25):0,dt,7,1);
+    if(e.moving) e.walkPhase+=displacement.length()/gait.stride*Math.PI*2;
+    const desiredYaw=e.obj.rotation.y;
+    let yawDelta=(desiredYaw-startYaw)%(Math.PI*2);
+    if(yawDelta>Math.PI)yawDelta-=Math.PI*2;
+    if(yawDelta<-Math.PI)yawDelta+=Math.PI*2;
+    const maxTurn=(e.state==='attack'||e.state==='windup'?gait.turn*1.7:gait.turn)*dt;
+    const smoothedYaw=startYaw+clamp(yawDelta,-maxTurn,maxTurn);
+    e.obj.rotation.y=smoothedYaw;
+    e.animYawVel=dt>0?clamp(yawDelta,-maxTurn,maxTurn)/dt:0;
     const groundY=kingdomWorld.heightAt(e.obj.position.x,e.obj.position.z);
-    if(e.kind==='wolf'&&e.obj.userData.legs){
-      e.obj.userData.legs.forEach((leg,j)=>
-        leg.rotation.x=Math.sin(e.walkPhase+(j%2?Math.PI:0)+(j>1?Math.PI:0))*.72);
-      e.obj.position.y=e.baseY+groundY+Math.abs(Math.sin(e.walkPhase))*.07;
-      if(e.obj.userData.tail) e.obj.userData.tail.rotation.y=Math.sin(t*7+e.phase)*.3;
-    }else if(e.kind==='spider'&&e.obj.userData.legs){
-      e.obj.userData.legs.forEach(leg=>{
-        leg.rotation.y=Math.sin(e.walkPhase+leg.userData.i*1.7)*.24*leg.userData.side;
-        leg.rotation.x=Math.cos(e.walkPhase+leg.userData.i*1.7)*.08;
-      });
-      e.obj.position.y=e.baseY+groundY+Math.abs(Math.sin(e.walkPhase))*.035+
-        (e.state==='attack'?Math.sin(clamp(1-e.stateT/e.stateDur,0,1)*Math.PI)*1.1:0);
-    }else if(e.kind!=='bat'){
+    const stateProgress=e.stateDur?clamp(1-e.stateT/e.stateDur,0,1):0;
+    const windup=e.state==='windup'?animSmootherstep(stateProgress):0;
+    const attack=e.state==='attack'?animPulse(stateProgress):0;
+    const recover=e.state==='recover'?Math.sin(stateProgress*Math.PI):0;
+    const hurt=e.state==='hurt'||e.state==='stagger'?Math.sin(stateProgress*Math.PI):0;
+    const move=e.animMove;
+    const phase=e.walkPhase;
+    const bobWave=(-Math.cos(phase*2)*.5+.5)*gait.bob*move-gait.bob*.35*move;
+    const idleBreath=Math.sin(e.animTime*1.8+e.phase)*.018*(1-move);
+    let rootY=e.baseY+groundY+bobWave+idleBreath-windup*.08+hurt*.04;
+    let rootPitch=gait.pitch*move-windup*.22+attack*.34-recover*.08-hurt*.18;
+    let rootRoll=Math.cos(phase)*gait.roll*move+clamp(e.animYawVel*.035,-.14,.14)+hurt*.12;
+    let rootYawCounter=Math.sin(phase)*.055*move;
+
+    const animateBiped=(legAmp,armAmp)=>{
       e.obj.userData.walkLimbs?.forEach((leg,j)=>{
         const offset=(j%2?Math.PI:0)+(j>1?Math.PI:0);
-        leg.rotation.x=e.moving?Math.sin(e.walkPhase+offset)*.68:0;
+        const swing=enemyGaitWave(phase+offset)*legAmp*move;
+        const lift=enemyLiftWave(phase+offset+Math.PI*.55)*move;
+        leg.rotation.x=enemySpring(e,'legX'+j,swing+windup*(j?.18:-.24)+attack*(j?-.35:.42),dt,13,.9);
+        leg.rotation.z=enemySpring(e,'legZ'+j,(j%2?-.035:.035)+Math.cos(phase+offset)*.035*move,dt,11,.92);
+        if(leg.userData.lower){
+          leg.userData.lower.rotation.x=enemySpring(e,'knee'+j,
+            lift*(.55+legAmp*.45)+windup*.28+hurt*.22,dt,14,.84);
+        }
       });
-      if(e.state!=='windup') e.obj.userData.armLimbs?.forEach((arm,j)=>{
-        const base=j===0?.18:-.18;
-        arm.rotation.x=e.state==='recover'?Math.sin(clamp(1-e.stateT/e.stateDur,0,1)*Math.PI)*.95:
-          e.state==='stagger'?Math.sin(t*9+j)*.45:
-          e.moving?Math.sin(e.walkPhase+(j?0:Math.PI))*.52:0;
-        arm.rotation.z=base+(e.kind==='orc'?(j?-.14:.14):0);
+      e.obj.userData.armLimbs?.forEach((arm,j)=>{
+        const weaponArm=j===1;
+        const swing=enemyGaitWave(phase-gait.lag+(j?Math.PI:0))*armAmp*move;
+        let targetX=swing+Math.sin(e.animTime*1.7+e.phase+j*Math.PI)*.035*(1-move);
+        if(weaponArm&&['skeleton','goblin','orc','darkmage'].includes(e.kind)) targetX*=.38;
+        targetX+=windup*(weaponArm?-2.25:-1.35)+attack*(weaponArm?1.25:.55)-recover*.35+hurt*(j?.55:-.42);
+        arm.rotation.x=enemySpring(e,'armX'+j,targetX,dt,weaponArm?12:10,.86);
+        const baseZ=j===0?.24:-.24;
+        arm.rotation.z=enemySpring(e,'armZ'+j,baseZ+Math.cos(phase-gait.lag+(j?Math.PI:0))*.06*move+
+          windup*(j?-.28:.28)+hurt*(j?-.3:.3),dt,10,.9);
+        if(arm.userData.lower){
+          const elbow=-.28-Math.max(0,enemyGaitWave(phase-gait.lag*1.5+(j?Math.PI:0)))*.38*move
+            -windup*(weaponArm?.72:.42)+attack*(weaponArm?.85:.3)-hurt*.25;
+          arm.userData.lower.rotation.x=enemySpring(e,'elbow'+j,elbow,dt,14,.8);
+        }
       });
-      e.obj.position.y=e.baseY+groundY+(e.moving?Math.abs(Math.sin(e.walkPhase))*.045:Math.sin(t*2+e.phase)*.018);
-    }
-    if(e.kind==='mimic'&&e.obj.userData.lid)
-      e.obj.userData.lid.rotation.x=e.state==='windup'?-1.25:-.72+Math.sin(t*7+e.phase)*.24;
-    if(e.kind==='orc') e.obj.rotation.z=e.moving?Math.sin(e.walkPhase)*.035:0;
-    if(e.kind==='slime'&&e.obj.userData.body){
-      const s=1+Math.sin(e.walkPhase*2)*.045+(e.state==='windup'?.12:0);
-      e.obj.userData.body.scale.set(1.04-s*.04,s,(1.04-s*.04)*.92);
-    }
-    if(e.kind==='bat'){
-      e.obj.position.y=e.baseY+groundY+Math.sin(t*5+e.phase)*.32-
-        (e.state==='attack'?Math.sin(clamp(1-e.stateT/e.stateDur,0,1)*Math.PI)*1.4:0);
-      e.obj.userData.wings?.forEach((w,j)=>{
-        w.rotation.x=Math.sin(t*15+e.phase)*(j?-1:1)*.62;
-        w.rotation.z=Math.sin(t*15+e.phase)*(j?-1:1)*.12;
+    };
+
+    if(e.kind==='wolf'&&e.obj.userData.legs){
+      e.obj.userData.legs.forEach((leg,j)=>{
+        const offset=(j===0||j===3)?0:Math.PI;
+        const bound=clamp((actualSpeed-4.6)/3,0,1);
+        const boundOffset=j<2?0:Math.PI*.72*bound;
+        leg.rotation.x=enemySpring(e,'wolfLeg'+j,
+          enemyGaitWave(phase+offset+boundOffset)*gait.leg*move+windup*(j<2?.28:-.2)+attack*(j<2?-.55:.35),dt,14,.88);
+        leg.rotation.z=enemySpring(e,'wolfLegZ'+j,Math.cos(phase+offset)*.035*move,dt,11,.92);
+      });
+      rootPitch+=Math.sin(phase*2)*.035*move-windup*.12;
+      if(e.obj.userData.tail){
+        e.obj.userData.tail.position.x=Math.sin(e.animTime*5.2+e.phase)*.045;
+        e.obj.userData.tail.rotation.z=Math.sin(e.animTime*5.2+e.phase-.6)*.045;
+      }
+    }else if(e.kind==='spider'&&e.obj.userData.legs){
+      e.obj.userData.legs.forEach((leg,j)=>{
+        const side=leg.userData.side, i=leg.userData.i;
+        const offset=((i+(side>0?1:0))%2)*Math.PI;
+        const lift=enemyLiftWave(phase+offset)*move;
+        leg.rotation.y=enemySpring(e,'spiderYaw'+j,enemyGaitWave(phase+offset)*.3*move,dt,13,.9);
+        leg.rotation.z=enemySpring(e,'spiderLift'+j,side*lift*.2,dt,14,.86);
+        leg.rotation.x=enemySpring(e,'spiderPitch'+j,Math.cos(phase+offset)*.045*move-windup*.08,dt,11,.92);
+      });
+      rootY+=attack*1.05;
+      rootPitch+=Math.sin(phase-.7)*.025*move;
+    }else if(e.kind==='bat'){
+      const flapPhase=e.animTime*12.5+e.phase;
+      const flap=Math.sin(flapPhase)+Math.sin(flapPhase*2)*.34;
+      const flapLag=Math.sin(flapPhase-.72)+Math.sin((flapPhase-.72)*2)*.3;
+      rootY=e.baseY+groundY+flapLag*.24-attack*1.35+windup*.22;
+      rootPitch=.08+flap*.07+attack*.48-windup*.18;
+      rootRoll=clamp(e.animYawVel*.08,-.38,.38)+Math.sin(flapPhase-.4)*.035;
+      e.obj.userData.wings?.forEach((wing,j)=>{
+        const side=j===0?-1:1;
+        wing.rotation.z=enemySpring(e,'wingZ'+j,side*(.18+flap*.58),dt,18,.82);
+        wing.rotation.x=enemySpring(e,'wingX'+j,flapLag*.2+attack*.32,dt,16,.84);
+        wing.rotation.y=enemySpring(e,'wingY'+j,side*flapLag*.12,dt,15,.86);
       });
       e.obj.userData.walkLimbs?.forEach((leg,j)=>{
-        leg.rotation.x=Math.sin(t*5+e.phase+j*Math.PI)*.22;
+        leg.rotation.x=enemySpring(e,'batLeg'+j,.28+Math.sin(flapPhase-.9+j*Math.PI)*.2-attack*.35,dt,13,.84);
+        if(leg.userData.lower) leg.userData.lower.rotation.x=enemySpring(e,'batKnee'+j,.42+flapLag*.12,dt,13,.84);
       });
+    }else{
+      animateBiped(gait.leg,gait.arm);
+      if(e.kind==='darkmage'){
+        rootY+=.18+Math.sin(e.animTime*1.65+e.phase)*.11+windup*.16;
+        rootPitch+=clamp(e.animVel.length()*.012,0,.09);
+      }
+      if(e.kind==='golem'){
+        rootY-=Math.pow(Math.max(0,Math.cos(phase)),3)*.07*move;
+        rootRoll*=1.25;
+      }
     }
-    if(e.kind==='darkmage'&&e.obj.userData.orb)
-      e.obj.userData.orb.scale.setScalar(1+Math.sin(t*6+e.phase)*.18+(e.state==='windup'?.55:0));
+
+    if(e.kind==='mimic'&&e.obj.userData.lid){
+      const chomp=Math.pow(Math.max(0,Math.sin(phase+Math.PI*.25)),2)*move;
+      const lidTarget=-.68-chomp*.28-windup*.72+attack*.52+Math.sin(e.animTime*2.2+e.phase)*.035*(1-move);
+      e.obj.userData.lid.rotation.x=enemySpring(e,'lid',lidTarget,dt,13,.72);
+    }
+    if(e.kind==='slime'&&e.obj.userData.body){
+      const contact=Math.pow(Math.max(0,Math.cos(phase)),2)*move;
+      const stretch=Math.pow(Math.max(0,Math.sin(phase)),2)*move;
+      const idle=Math.sin(e.animTime*2.1+e.phase)*.025*(1-move);
+      const sy=1-contact*.13+stretch*.1+idle+windup*.14-attack*.08;
+      const sx=1+contact*.1-stretch*.055-idle*.6;
+      e.obj.userData.body.scale.set(sx,sy,sx*.92);
+      e.obj.userData.body.position.y=Math.sin(phase*2-.6)*.035*move;
+      rootY+=stretch*.08;
+    }
+    if(e.kind==='goblin'&&e.obj.userData.pouch){
+      e.obj.userData.pouch.rotation.x=enemySpring(e,'pouchX',Math.sin(phase*2-.8)*.16*move,dt,8,.62);
+      e.obj.userData.pouch.rotation.z=.15+enemySpring(e,'pouchZ',Math.cos(phase-.7)*.14*move,dt,8,.62);
+    }
+    if(e.kind==='darkmage'&&e.obj.userData.orb){
+      const pulse=1+Math.sin(e.animTime*4.4+e.phase)*.1+windup*.5+attack*.18;
+      e.obj.userData.orb.scale.setScalar(pulse);
+    }
+    if(e.kind==='golem'&&e.obj.userData.core){
+      const footfall=Math.pow(Math.max(0,Math.cos(phase)),4)*move;
+      e.obj.userData.core.rotation.y+=dt*(e.state==='stagger'?5:1.8);
+      e.obj.userData.core.scale.setScalar((e.state==='stagger'?1.65:1)*(1+footfall*.16+windup*.22));
+    }
+    e.obj.position.y=rootY;
+    e.obj.rotation.x=enemySpring(e,'rootPitch',rootPitch,dt,e.kind==='golem'?6:9,.92);
+    e.obj.rotation.z=enemySpring(e,'rootRoll',rootRoll,dt,e.kind==='golem'?6:9,.92);
+    e.obj.rotation.y=smoothedYaw+rootYawCounter;
     if(dt>0&&e.vel) e.vel.copy(e.obj.position).sub(startPos).multiplyScalar(1/dt);
   }
   updateBossHud();
@@ -2566,7 +3014,7 @@ function spawnEnemy(kind){
     abilityCd:rand(1,2.4), shootCd:rand(1.2,2.2), walkPhase:rand(0,6), moving:false,slowT:0,domainCd:0,
     state:'spawn',stateT:.55,stateDur:.55,stagger:0,attackDir:new THREE.Vector3(0,0,1),
     attackKind:'melee',attackHit:false,telegraph,deadT:0,fleeCd:rand(2,5),vel:new THREE.Vector3(),prevPos:obj.position.clone(),
-    bossPhase:1,rockCd:3,summonCd:6,bornAt:performance.now()};
+    bossPhase:1,rockCd:3,summonCd:6,bornAt:performance.now(),animTime:rand(0,6),animMove:0,animSprings:{},animVel:new THREE.Vector3(),animYawVel:0};
   enemies.push(enemy);
   if(kind==='golem'&&typeof director!=='undefined'){
     director.anticipate({sky:.7,tint:0x340d12,pullback:2.2,pose:'cast',dur:1.2});
@@ -5875,7 +6323,12 @@ function hurtPlayer(dmg,fromPos=null,bypass=false){
   if(castState.active&&(dmg>=14||castState.charge>.62)) cancelCast('interrupted');
   director.impact({shake:.48,fov:-1.4,flash:.08,
     dir:fromPos?fromPos.clone().sub(player.obj.position):null});
-  const rig=player.obj.userData.rig; if(rig) rig.hurtT=1;
+  const rig=player.obj.userData.rig;
+  if(rig){ rig.hurtT=1; rig.motion.hurtImpulse=1;
+    rig.motion.hurtSide=fromPos?clamp((fromPos.x-player.obj.position.x)*Math.cos(player.obj.rotation.y)-
+      (fromPos.z-player.obj.position.z)*Math.sin(player.obj.rotation.y),-1,1):0;
+    if(rig.motion.springs.torsoX) rig.motion.springs.torsoX.v+=2.8;
+    if(rig.motion.springs.headX) rig.motion.springs.headX.v+=2.1; }
   fx.sparks(player.obj.position.clone().setY(1.8),0xff5a7a,14,4.5,4.5,.34,.55);
   $('hurt').style.opacity=1; setTimeout(()=>$('hurt').style.opacity=0,180);
   if(fromPos){
@@ -5939,7 +6392,9 @@ function reset(){
   Object.assign(player,{hp:150,mana:90,alive:true,castCd:0,hurtCd:0,dashCd:0,
     dashCharges:3,dashT:0,dashRecharge:0,ward:false,deathT:0});
   const rig=player.obj.userData.rig;
-  if(rig){ rig.layers.death=0; rig.layers.block=0; rig.hurtT=0; rig.pose={name:'idle',t:0,dur:0,charge:0}; }
+  if(rig){ rig.layers.death=0; rig.layers.block=0; rig.hurtT=0; rig.pose={name:'idle',t:0,dur:0,charge:0};
+    rig.motion.springs={}; rig.motion.rootVel.set(0,0,0); rig.motion.localVel.set(0,0);
+    rig.motion.rootPrev.set(0,0,15); Object.values(rig.motion.feet).forEach(foot=>foot.initialized=false); }
   player.obj.rotation.set(0,Math.PI,0);
   $('boss-hud').classList.add('hidden');
   player.vel.set(0,0,0);
@@ -7208,10 +7663,10 @@ function buildRival(){
     }
   });
   obj.visible=false; scene.add(obj);
-  ext.rival={obj,hp:150,maxHp:150,mana:90,maxMana:90,vel:new THREE.Vector3(),
-    dashCharges:3,dashT:0,dashDir:new THREE.Vector3(),ward:false,wardT:0,
+  ext.rival={obj,hp:150,maxHp:150,mana:90,maxMana:120,speed:8.8,alive:true,vel:new THREE.Vector3(),
+    dashCharges:3,dashT:0,dashDir:new THREE.Vector3(0,0,1),ward:false,wardT:0,yawVel:0,castT:0,
     cooldowns:{bolt:0,fire:0,spear:0,circle:0,meteor:0,nova:0},decisionT:0,
-    state:'approach',strafeDir:1,castT:0,castKind:null,walkPhase:0,hurtCd:0};
+    state:'approach',strafeDir:1,castKind:null,walkPhase:0,hurtCd:0};
   return ext.rival;
 }
 function damageRival(dmg,source=null){
@@ -7220,19 +7675,19 @@ function damageRival(dmg,source=null){
   if(rival.ward&&rival.mana>=4){ dmg*=.35; rival.mana-=7; fx.runes(rival.obj.position.clone().setY(1.6),0xff7ad9,12,2.6,3.4,.46,.7); }
   if(rival.dashT>0) dmg*=.25;
   rival.hp-=dmg; rival.hurtCd=.35;
+  const rivalRig=rival.obj.userData.rig;
+  if(rivalRig){ rivalRig.hurtT=1; rivalRig.motion.hurtSide=rand(-1,1); }
   recordDamage(source||'bolt',dmg);
   fx.sparks(rival.obj.position.clone().setY(1.7),0xffd76a,18,5.5,5,.36,.6);
   if(rival.hp<=0) endDuelRound(true);
   updateRivalHud();
 }
 function updateRivalHud(){
-  const hudEl=$id('boss-hud');
-  if(!ext.duel.active){ if(!enemies.some(e=>e.kind==='golem')) hudEl.classList.add('hidden'); return; }
+  const els=bossHud();
+  if(!ext.duel.active){ if(!enemies.some(e=>e.kind==='golem')) els.root.classList.add('hidden'); return; }
   const rival=buildRival();
-  hudEl.classList.remove('hidden');
-  hudEl.querySelector('.boss-name').textContent=`RIVAL SKELETON · ROUND ${ext.duel.round} · ${ext.duel.wins}-${ext.duel.losses}`;
-  hudEl.querySelector('#boss-bar i').style.width=clamp(rival.hp/rival.maxHp*100,0,100)+'%';
-  hudEl.querySelector('#boss-stagger i').style.width=clamp(rival.mana/rival.maxMana*100,0,100)+'%';
+  setBossHud(`RIVAL SKELETON · ROUND ${ext.duel.round} · ${ext.duel.wins}-${ext.duel.losses}`,
+    rival.hp/rival.maxHp*100,rival.mana/rival.maxMana*100);
 }
 function clearCombatEntities(){
   enemies.forEach(e=>disposeEnemyObject(e.obj)); enemies.length=0;
@@ -7263,7 +7718,11 @@ function resetDuelRound(){
   const rival=buildRival();
   Object.assign(player,{hp:150,mana:90,alive:true,castCd:0,hurtCd:0,dashCharges:3,dashT:0,ward:false});
   player.obj.visible=true; player.obj.position.set(0,0,16); player.obj.rotation.set(0,Math.PI,0);
-  Object.assign(rival,{hp:150,mana:90,dashCharges:3,dashT:0,ward:false,decisionT:.4,state:'approach',castKind:null});
+  Object.assign(rival,{hp:150,mana:90,dashCharges:3,dashT:0,ward:false,decisionT:.4,state:'approach',castKind:null,castT:0,alive:true});
+  rival.vel.set(0,0,0);
+  const rivalRig=rival.obj.userData.rig;
+  if(rivalRig){ rivalRig.motion.springs={}; rivalRig.motion.rootPrev.copy(rival.obj.position);
+    Object.values(rivalRig.motion.feet).forEach(foot=>foot.initialized=false); }
   rival.cooldowns={bolt:0,fire:1,spear:1.6,circle:3,meteor:6,nova:5};
   rival.obj.visible=true; rival.obj.position.set(0,0,-16); rival.obj.rotation.set(0,0,0);
   ext.duel.readyT=1.25; ext.duel.ending=false;
@@ -7299,7 +7758,7 @@ function endDuelRound(playerWon){
 function rivalCast(kind){
   const rival=buildRival(), skill=SKILLS[kind];
   if(rival.mana<skill.cost||rival.cooldowns[kind]>0) return false;
-  rival.mana-=skill.cost; rival.cooldowns[kind]=skill.cd; rival.castKind=kind;
+  rival.mana-=skill.cost; rival.cooldowns[kind]=skill.cd; rival.castKind=kind; rival.castT=.72;
   const diff={easy:{error:.16,lead:.25},normal:{error:.085,lead:.55},hard:{error:.04,lead:.85}}[ext.duel.difficulty];
   const predicted=player.obj.position.clone().addScaledVector(player.vel,diff.lead);
   predicted.x+=rand(-diff.error,diff.error)*18; predicted.z+=rand(-diff.error,diff.error)*18;
@@ -7332,7 +7791,7 @@ function updateRival(dt,t){
   if(rival.dashCharges<3&&Math.random()<dt*.45) rival.dashCharges++;
   const toPlayer=player.obj.position.clone().sub(rival.obj.position).setY(0);
   const dist=toPlayer.length(), dir=dist>.01?toPlayer.normalize():new THREE.Vector3(0,0,1);
-  rival.obj.rotation.y=Math.atan2(dir.x,dir.z);
+  const rivalDesiredYaw=Math.atan2(dir.x,dir.z);
   const diff={easy:{react:.48,aggression:.42,defense:.3},normal:{react:.3,aggression:.62,defense:.55},
     hard:{react:.18,aggression:.82,defense:.78}}[ext.duel.difficulty];
   rival.decisionT-=dt;
@@ -7358,29 +7817,44 @@ function updateRival(dt,t){
     }
   }
   rival.wardT-=dt; if(rival.wardT<=0) rival.ward=false;
-  let move=new THREE.Vector3();
-  if(rival.dashT>0){ rival.dashT-=dt; move.copy(rival.dashDir).multiplyScalar(24); }
-  else{
+  rival.castT=Math.max(0,(rival.castT||0)-dt);
+  if(rival.castT<=0) rival.castKind=null;
+  let desiredMove=new THREE.Vector3();
+  if(rival.dashT>0){
+    rival.dashT-=dt;
+    const dashCurve=.72+.5*Math.sin(clamp(1-rival.dashT/.28,0,1)*Math.PI);
+    desiredMove.copy(rival.dashDir).multiplyScalar(23*dashCurve);
+  }else{
     const desired=dist<9?-1:dist>17?1:0;
-    move.addScaledVector(dir,desired*6.4);
-    move.addScaledVector(new THREE.Vector3(-dir.z,0,dir.x),rival.strafeDir*3.4);
-    if(rival.ward) move.multiplyScalar(.45);
+    desiredMove.addScaledVector(dir,desired*6.4);
+    desiredMove.addScaledVector(new THREE.Vector3(-dir.z,0,dir.x),rival.strafeDir*3.4);
+    if(rival.ward) desiredMove.multiplyScalar(.45);
   }
-  rival.obj.position.addScaledVector(move,dt);
+  const moveDelta=desiredMove.clone().sub(rival.vel);
+  const maxAccel=rival.dashT>0?150:44;
+  if(moveDelta.length()>maxAccel*dt) moveDelta.setLength(maxAccel*dt);
+  rival.vel.add(moveDelta);
+  rival.obj.position.addScaledVector(rival.vel,dt);
   resolveCollisions(rival.obj.position,.72);
-  rival.obj.position.y=kingdomWorld.heightAt(rival.obj.position.x,rival.obj.position.z)+Math.abs(Math.sin(t*7))*.05;
-  rival.walkPhase+=dt*move.length()*1.4;
-  const rig=rival.obj.userData.rig;
-  if(rig){
-    rig.pose={name:rival.ward?'block':rival.castKind?'cast':'idle',t:0,dur:.4,charge:rival.ward?.7:.35};
-    rig.layers.block=rival.ward?1:0;
-    const stride=Math.sin(rival.walkPhase)*clamp(move.length()/7,0,1);
-    Object.values(rig.legs||{}).forEach((leg,i)=>{ leg.rotation.x=stride*(i?-.72:.72); });
-    Object.values(rig.arms||{}).forEach((arm,i)=>{
-      arm.rotation.x=rival.ward?-1.15:stride*(i?.55:-.55)-(rival.castKind?.7:0);
-    });
-    rig.torso.rotation.x=rival.ward?.18:.06;
-    rig.staff.rotation.z=rival.ward?-.9:-.18+Math.sin(t*5)*.05;
+  rival.obj.position.y=kingdomWorld.heightAt(rival.obj.position.x,rival.obj.position.z);
+  let rivalYawDelta=(rivalDesiredYaw-rival.obj.rotation.y)%(Math.PI*2);
+  if(rivalYawDelta>Math.PI)rivalYawDelta-=Math.PI*2;
+  if(rivalYawDelta<-Math.PI)rivalYawDelta+=Math.PI*2;
+  rival.yawVel=(rival.yawVel||0)+(rivalYawDelta*64-(rival.yawVel||0)*14)*dt;
+  rival.obj.rotation.y+=rival.yawVel*dt;
+  const rivalRig=rival.obj.userData.rig;
+  if(rivalRig){
+    const poseName=rival.ward?'block':rival.castKind?(rival.castKind==='meteor'?'meteorCast':
+      rival.castKind==='circle'?'circleCast':rival.castKind==='nova'?'novaCast':
+      rival.castKind==='spear'?'throwSpear':rival.castKind==='fire'?'throwFire':'cast'):'idle';
+    if(rivalRig.pose.name!==poseName) rivalRig.pose={name:poseName,t:0,dur:.72,charge:rival.ward?.7:.55};
+    const yaw=rival.obj.rotation.y;
+    const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+    const localForward=rival.vel.dot(forward)/(rival.speed||8.8);
+    const localStrafe=rival.vel.dot(right)/(rival.speed||8.8);
+    updateSkeleton(dt,t,localForward,localStrafe,rival.dashT>0,rival);
+    rival.walkPhase=rivalRig.stridePhase;
   }
   for(const tele of [...ext.telegraphs]){
     tele.t+=dt;
@@ -7951,16 +8425,22 @@ function updateQualityController(rawDt){
   if(settings.fps) $id('fps').textContent=`FPS ${Math.round(1000/Math.max(1,quality.medianMs))} · P95 ${quality.p95Ms.toFixed(1)}MS · ${QUALITY_STEPS[quality.level].name.toUpperCase()}`;
   if(settings.qualityMode!=='auto'||qualityOverride!==undefined) return;
   if(now<(ext.frame.qualityCooldownUntil||0)) return;
-  if(quality.p95Ms>34&&quality.dynamicScale>.72){
-    quality.dynamicScale=Math.max(.72,quality.dynamicScale-.06); applyQuality(quality.level);
-  }else if(quality.p95Ms>30&&quality.autoLevel<4){
-    quality.autoLevel++; quality.dynamicScale=1; applyQuality(quality.autoLevel); ext.frame.qualityCooldownUntil=now+4000;
+  ext.frame.badWindows=quality.p95Ms>30?(ext.frame.badWindows||0)+1:0;
+  ext.frame.goodWindows=quality.p95Ms<14.5?(ext.frame.goodWindows||0)+1:0;
+  if(ext.frame.badWindows>=2&&quality.dynamicScale>.76){
+    quality.dynamicScale=Math.max(.76,quality.dynamicScale-.04); applyQuality(quality.level);
+    ext.frame.qualityCooldownUntil=now+6000; ext.frame.badWindows=0;
+  }else if(ext.frame.badWindows>=3&&quality.autoLevel<4){
+    quality.autoLevel++; quality.dynamicScale=.92; applyQuality(quality.autoLevel);
+    ext.frame.qualityCooldownUntil=now+8000; ext.frame.badWindows=0;
     try{ localStorage.setItem('arcanum-auto-grade',String(quality.autoLevel)); }catch(e){}
     announce('Quality adjusted to '+QUALITY_STEPS[quality.level].name);
-  }else if(quality.p95Ms<17&&quality.dynamicScale<1){
+  }else if(ext.frame.goodWindows>=4&&state.waveTransition&&quality.dynamicScale<1){
     quality.dynamicScale=Math.min(1,quality.dynamicScale+.04); applyQuality(quality.level);
-  }else if(quality.p95Ms<15&&state.waveTransition&&quality.autoLevel>(IS_TOUCH?2:0)){
-    quality.autoLevel--; applyQuality(quality.autoLevel); ext.frame.qualityCooldownUntil=now+4000;
+    ext.frame.qualityCooldownUntil=now+8000; ext.frame.goodWindows=0;
+  }else if(ext.frame.goodWindows>=6&&state.waveTransition&&quality.autoLevel>(IS_TOUCH?2:0)){
+    quality.autoLevel--; quality.dynamicScale=.92; applyQuality(quality.autoLevel);
+    ext.frame.qualityCooldownUntil=now+10000; ext.frame.goodWindows=0;
     try{ localStorage.setItem('arcanum-auto-grade',String(quality.autoLevel)); }catch(e){}
   }
 }
@@ -8013,7 +8493,7 @@ function augmentLab(){
         debrisActive:debrisPool.items.filter(item=>item.active).length,
         debrisSleeping:debrisPool.items.filter(item=>item.active&&item.sleeping).length,
         buildingStates:buildingParts.reduce((out,part)=>{out[part.state]=(out[part.state]||0)+1;return out;},{}),
-        supportQueue:supportQueue.length,physicsShare:ext.physics.share};
+        supportQueue:supportQueue.length,physicsShare:ext.physics.share,animation:lab.animationMetrics?.()};
     },
     snapshotExtended(){
       return {...lab.snapshot(),loadout:ext.loadout,unlocked:profile.unlocked,
@@ -8055,15 +8535,15 @@ ext.frameHook=(rawDt,t)=>{
   if(ext.input.device==='gamepad'){
     ext.input.moveX=ext.input.moveX; ext.input.moveY=ext.input.moveY;
   }
-  updateWorldUniforms(rawDt,t);
-  updateGrade(rawDt,t);
+  updateWorldUniforms(dt,t);
+  updateGrade(dt,t);
   updateQualityController(rawDt);
   updateChunks();
-  flameCards.update(rawDt);
-  billows.update(rawDt);
-  updateSigils(rawDt);
-  updateRibbons(rawDt);
-  updatePhysicsPlanner(rawDt);
+  flameCards.update(dt);
+  billows.update(dt);
+  updateSigils(dt);
+  updateRibbons(dt);
+  updatePhysicsPlanner(dt);
   if(state.playing&&!state.settingsOpen){
     updateSpellEntities(dt);
     updateRival(dt,t);
@@ -8090,7 +8570,7 @@ ext.afterRender=()=>{
     if(!effectsWarmed) warmupEffects();
   }
   if(ext.stillT>0){
-    enemyProjectiles.forEach(p=>p.obj.position.addScaledVector(p.vel,-1/60*.92));
+    enemyProjectiles.forEach(p=>p.obj.position.addScaledVector(p.vel,-lastFrameDt*.92));
   }
   projectiles.forEach(p=>{
     if(!p.obj.userData.comet){
@@ -8280,25 +8760,29 @@ $id('boot-bar').firstElementChild.style.width='48%';
 const clock=new THREE.Clock();
 const tmp=new THREE.Vector3();
 let frameCount=0;
+const cameraMotion={posVel:new THREE.Vector3(),look:new THREE.Vector3(0,2,6),lookVel:new THREE.Vector3(),initialized:false};
+let animationTime=0,lastFrameDt=1/60;
 function animate(){
   requestAnimationFrame(animate);
-  const rawDt=Math.min(clock.getDelta(),.05);
+  const rawDt=Math.min(clock.getDelta(),.04);
   director.update(rawDt);
   state.timeScale=director.timeScale();
   const dt=rawDt*state.timeScale;
+  animationTime+=dt; lastFrameDt=dt;
+  const t=animationTime;
   const q=QUALITY_STEPS[quality.level];
   frameCount++;
-  const shadowCellX=Math.round(player.obj.position.x/4), shadowCellZ=Math.round(player.obj.position.z/4);
+  const shadowCellX=Math.round(player.obj.position.x*4), shadowCellZ=Math.round(player.obj.position.z*4);
   const shadowMoved=quality.shadowCellX!==shadowCellX||quality.shadowCellZ!==shadowCellZ;
   if(shadowMoved){
     quality.shadowCellX=shadowCellX; quality.shadowCellZ=shadowCellZ;
-    moon.target.position.set(shadowCellX*4,0,shadowCellZ*4);
-    moon.position.set(shadowCellX*4-26,30,shadowCellZ*4-16);
+    moon.target.position.set(shadowCellX/4,0,shadowCellZ/4);
+    moon.position.set(shadowCellX/4-26,30,shadowCellZ/4-16);
     moon.target.updateMatrixWorld();
   }
   renderer.shadowMap.needsUpdate=quality.shadowDirty||shadowMoved||state.playing&&(frameCount%q.shadowEvery===0);
   quality.shadowDirty=false;
-  globalThis.ArcanumExtension?.frameTick?.(rawDt,clock.elapsedTime);
+  globalThis.ArcanumExtension?.frameTick?.(rawDt,t);
   if(rawDt>0&&frameCount>95&&!globalThis.ArcanumExtension){
     if(!quality.probed){
       quality.probeFrames++; quality.probeTime+=rawDt;
@@ -8331,12 +8815,11 @@ function animate(){
       }
     }
   }
-  const t=clock.elapsedTime;
   sfx.update(rawDt);
 
   /* Living kingdom: banners, torch flames, fountain, crystals, and clouds. */
   if(world.userData.plazaRing) world.userData.plazaRing.rotation.z+=dt*.08;
-  updateKingdomReaction(rawDt,t,state.playing&&!state.settingsOpen);
+  updateKingdomReaction(dt,t,state.playing&&!state.settingsOpen);
   if(world.userData.fountainWater)
     world.userData.fountainWater.material.roughness=.05+Math.sin(t*1.8)*.025;
   if(world.userData.fountainGem){
@@ -8348,7 +8831,7 @@ function animate(){
     if(c.position.x>105) c.position.x=-105; });
   fireflies.rotation.y=t*.018;
   fireflies.material.opacity=.6+Math.sin(t*2.4)*.28;
-  if(!state.playing) updateSkeleton(rawDt,t,0,0,false);
+  if(!state.playing) updateSkeleton(dt,t,0,0,false);
 
   if(state.playing&&player.alive&&!state.settingsOpen){
     /* movement */
@@ -8361,20 +8844,31 @@ function animate(){
     const dashing=player.dashT>0;
     const moving=tmp.lengthSq()>0.001||dashing;
     const inputLength=clamp(tmp.length(),0,1.25);
+    const desiredVelocity=new THREE.Vector3();
     if(dashing){
-      player.vel.copy(player.dashDir).multiplyScalar(player.speed*2.55);
+      const dashCurve=.72+.5*Math.sin(clamp(1-player.dashT/.24,0,1)*Math.PI);
+      desiredVelocity.copy(player.dashDir).multiplyScalar(player.speed*2.55*dashCurve);
       if(Math.random()<.75) fx.motes(player.obj.position.clone().setY(.9),0x7ae7ff,2,1.4,1.6,.42,.5);
     }else if(tmp.lengthSq()>0.001){
-      tmp.normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1));
-      player.vel.lerp(tmp,Math.min(1,dt*11));
-    }else{
-      player.vel.multiplyScalar(Math.exp(-dt*10));
+      desiredVelocity.copy(tmp).normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1));
     }
+    const velocityDelta=desiredVelocity.sub(player.vel);
+    const reversing=player.vel.lengthSq()>1&&velocityDelta.dot(player.vel)<0;
+    const maxAccel=dashing?150:reversing?58:desiredVelocity.lengthSq()>.01?42:34;
+    const maxDelta=maxAccel*dt;
+    if(velocityDelta.length()>maxDelta) velocityDelta.setLength(maxDelta);
+    player.vel.add(velocityDelta);
+    if(desiredVelocity.lengthSq()<=.01&&player.vel.length()<.08) player.vel.set(0,0,0);
     player.obj.position.addScaledVector(player.vel,dt);
     resolveCollisions(player.obj.position,.72);
     player.obj.position.y=kingdomWorld.heightAt(player.obj.position.x,player.obj.position.z);
-    /* The skeleton faces the camera aim direction, like a third person shooter. */
-    player.obj.rotation.y=Math.atan2(camForward.x,camForward.z);
+    /* Aim stays immediate, body yaw follows with a short weighted spring. */
+    const desiredYaw=Math.atan2(camForward.x,camForward.z);
+    let yawDelta=(desiredYaw-player.obj.rotation.y)%(Math.PI*2);
+    if(yawDelta>Math.PI)yawDelta-=Math.PI*2;
+    if(yawDelta<-Math.PI)yawDelta+=Math.PI*2;
+    player.yawVel=(player.yawVel||0)+(yawDelta*72-(player.yawVel||0)*15)*dt;
+    player.obj.rotation.y+=player.yawVel*dt;
     updateAimPoint();
     const stepped=updateSkeleton(dt,t,inputForward*inputLength,inputStrafe*inputLength,dashing);
     if(stepped) sfx.footstep();
@@ -8553,20 +9047,20 @@ function animate(){
   }
 
   if(state.playing&&!state.settingsOpen){
-    updateMeteor(rawDt,t);
-    kingdomWorld.update(rawDt);
-    updateAftermath(rawDt);
-    updateBuildingParts(rawDt);
+    updateMeteor(dt,t);
+    kingdomWorld.update(dt);
+    updateAftermath(dt);
+    updateBuildingParts(dt);
   }
-  grassShader.update(rawDt,t);
-  flowerShader.update(rawDt,t);
+  grassShader.update(dt,t);
+  flowerShader.update(dt,t);
   if(!player.alive&&state.over){
-    player.deathT+=rawDt;
-    updateSkeleton(rawDt,t,0,0,false);
+    player.deathT+=dt;
+    updateSkeleton(dt,t,0,0,false);
   }
   fx.update(rawDt);
   for(const item of [...shockwaves]){
-    item.t+=rawDt;
+    item.t+=dt;
     const k=clamp(item.t/item.duration,0,1);
     const eased=1-Math.pow(1-k,3);
     item.obj.scale.setScalar(.35+eased*item.maxRadius);
@@ -8577,7 +9071,7 @@ function animate(){
     }
   }
   for(const item of [...lightningFx]){
-    item.t+=rawDt;
+    item.t+=dt;
     item.obj.material.opacity=.96*Math.max(0,1-item.t/item.life);
     if(item.t>=item.life){
       item.active=false; item.obj.visible=false;
@@ -8602,7 +9096,13 @@ function animate(){
       tmp.x=c.x+dx/d*min; tmp.z=c.z+dz/d*min;
     }
   }
-  camera.position.lerp(tmp,state.playing||state.over?1-Math.pow(.0001,rawDt):1);
+  if(!cameraMotion.initialized){ cameraMotion.look.copy(tmp); cameraMotion.initialized=true; }
+  if(state.playing||state.over){
+    const cameraTarget=tmp.clone();
+    animVectorSpring(camera.position,cameraMotion.posVel,cameraTarget,rawDt,9.5,.98);
+  }else{
+    camera.position.copy(tmp); cameraMotion.posVel.set(0,0,0);
+  }
   camera.position.x=clamp(camera.position.x,-WORLD.halfW+1.4,WORLD.halfW-1.4);
   camera.position.z=clamp(camera.position.z,-WORLD.halfD+1.4,WORLD.halfD-1.4);
   camera.position.y=Math.max(1.35,camera.position.y);
@@ -8613,7 +9113,9 @@ function animate(){
   camera.position.y+=Math.sin(t*97+.6)*shakeAmp*.28;
   tmp.copy(player.obj.position).addScaledVector(camForward,9);
   tmp.y=2.05+director.pullback*.08;
-  camera.lookAt(tmp);
+  if(state.playing||state.over) animVectorSpring(cameraMotion.look,cameraMotion.lookVel,tmp,rawDt,13,.98);
+  else { cameraMotion.look.copy(tmp); cameraMotion.lookVel.set(0,0,0); }
+  camera.lookAt(cameraMotion.look);
   updateAimPoint();
 
   if(bloom.enabled) composer.render(); else renderer.render(scene,camera);
@@ -8678,17 +9180,24 @@ if(new URLSearchParams(location.search).has('debug')){
       }
       return results;
     },
-    locomotionPose(forward=0,strafe=0,phase=1.2){
+    locomotionPose(forward=0,strafe=0,phase=.2){
       const rig=player.obj.userData.rig;
       if(!rig) return null;
-      rig.localVelocity.set(strafe,forward);
-      rig.stridePhase=phase;
+      rig.motion.phase=phase;
+      rig.motion.localVel.set(strafe*player.speed,forward*player.speed);
       updateSkeleton(1/60,clock.elapsedTime,forward,strafe,false);
-      return {...rig.locomotion,
+      return {...rig.locomotion,metrics:{...rig.motion.metrics},
         leftLeg:rig.legs.left.rotation.toArray(),
         rightLeg:rig.legs.right.rotation.toArray(),
         leftKnee:rig.legs.leftKnee.rotation.toArray(),
         hipsYaw:rig.hips.rotation.y,torsoYaw:rig.torso.rotation.y};
+    },
+    animationMetrics(){
+      const rig=player.obj.userData.rig;
+      return rig?{locomotion:{...rig.locomotion},metrics:{...rig.motion.metrics},
+        feet:Object.fromEntries(Object.entries(rig.motion.feet).map(([key,foot])=>[key,{
+          stance:foot.stance,lift:foot.lift,skate:foot.skate,reachClamp:foot.reachClamp,
+          target:foot.target.toArray()}]))}:null;
     },
     grimoireInfo(){
       renderGrimoire();
