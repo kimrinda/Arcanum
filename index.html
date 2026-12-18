@@ -641,7 +641,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.1.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.1.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -684,7 +684,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.1.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.1.1</p>
   </div>
 </div>
 
@@ -786,7 +786,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.1.0';
+const ARCANUM_VERSION='2.1.1';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -5978,25 +5978,44 @@ function updateSlabPool(dt){
    strips follows damaged parts and faces the camera, so damage reads before
    the part falls without repainting shared castle materials. */
 const partCrackPool=[];
+const partCrackSegments=[];
+for(let s=0;s<7;s++){
+  const a=s/7*Math.PI*2+((s*37)%10)*.035-.16, len=.48+((s*29)%10)*.055;
+  partCrackSegments.push({x:Math.cos(a)*len*.32,y:Math.sin(a)*len*.32,angle:a,len});
+  if(s%2===0) partCrackSegments.push({x:Math.cos(a)*len*.62,y:Math.sin(a)*len*.62,
+    angle:a+.82,len:.55});
+}
+const partCrackMesh=new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1,.055,.035),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.88,
+    depthWrite:false,side:THREE.DoubleSide}),
+  42*partCrackSegments.length);
+partCrackMesh.frustumCulled=false;
+partCrackMesh.visible=false;
+partCrackMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 for(let i=0;i<42;i++){
-  const group=new THREE.Group();
-  const material=new THREE.MeshBasicMaterial({color:0x1c1424,transparent:true,
-    opacity:0,depthWrite:false,side:THREE.DoubleSide});
-  for(let s=0;s<7;s++){
-    const seg=new THREE.Mesh(new THREE.BoxGeometry(1,.055,.035),material);
-    const a=s/7*Math.PI*2+rand(-.3,.3), len=rand(.45,1.05);
-    seg.position.set(Math.cos(a)*len*.32,Math.sin(a)*len*.32,0);
-    seg.rotation.z=a; seg.scale.x=len; seg.renderOrder=7;
-    group.add(seg);
-    if(s%2===0){
-      const branch=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.03),material);
-      branch.position.set(Math.cos(a)*len*.62,Math.sin(a)*len*.62,0);
-      branch.rotation.z=a+rand(.6,1.1); branch.renderOrder=7;
-      group.add(branch);
-    }
+  partCrackPool.push({part:null,element:'shock',index:i});
+  for(let s=0;s<partCrackSegments.length;s++){
+    const id=i*partCrackSegments.length+s;
+    brokenDummy.position.set(0,-8,0); brokenDummy.rotation.set(0,0,0);
+    brokenDummy.scale.setScalar(.0001); brokenDummy.updateMatrix();
+    partCrackMesh.setMatrixAt(id,brokenDummy.matrix);
+    partCrackMesh.setColorAt(id,brokenColor.set(0x241a30));
   }
-  group.visible=false; scene.add(group);
-  partCrackPool.push({obj:group,material,part:null,element:'shock'});
+}
+partCrackMesh.instanceMatrix.needsUpdate=true;
+if(partCrackMesh.instanceColor) partCrackMesh.instanceColor.needsUpdate=true;
+scene.add(partCrackMesh);
+function writePartCrackInstance(entry,segmentIndex,matrix){
+  partCrackMesh.setMatrixAt(entry.index*partCrackSegments.length+segmentIndex,matrix);
+}
+function hidePartCrackEntry(entry){
+  entry.part=null;
+  brokenDummy.position.set(0,-8,0); brokenDummy.rotation.set(0,0,0);
+  brokenDummy.scale.setScalar(.0001); brokenDummy.updateMatrix();
+  for(let s=0;s<partCrackSegments.length;s++) writePartCrackInstance(entry,s,brokenDummy.matrix);
+  partCrackMesh.instanceMatrix.needsUpdate=true;
+  partCrackMesh.visible=partCrackPool.some(item=>item.part);
 }
 function showPartCracks(part,element='shock'){
   if(!part||part.retired||part.state==='rubble'||part.state==='gone') return;
@@ -6005,28 +6024,57 @@ function showPartCracks(part,element='shock'){
   item.part=part; item.element=element;
   const colors={fire:0xff7a2a,meteor:0xff8a3c,frost:0xbfeaff,lightning:0xbdf3ff,
     soul:0xb45cff,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,shock:0x241a30};
-  item.material.color.set(colors[element]||colors.shock);
-  item.obj.visible=true;
+  for(let s=0;s<partCrackSegments.length;s++)
+    partCrackMesh.setColorAt(item.index*partCrackSegments.length+s,
+      brokenColor.set(colors[element]||colors.shock));
+  if(partCrackMesh.instanceColor) partCrackMesh.instanceColor.needsUpdate=true;
+  partCrackMesh.visible=true;
 }
 function hidePartCracks(part){
-  partCrackPool.forEach(item=>{
-    if(item.part===part){ item.part=null; item.obj.visible=false; item.material.opacity=0; }
-  });
+  partCrackPool.forEach(item=>{ if(item.part===part) hidePartCrackEntry(item); });
 }
+const partCrackMatrix=new THREE.Matrix4();
+const partCrackBasis=new THREE.Matrix4();
+const partCrackPos=new THREE.Vector3();
+const partCrackNormal=new THREE.Vector3();
+const partCrackRight=new THREE.Vector3();
+const partCrackUp=new THREE.Vector3(0,1,0);
+const partCrackX=new THREE.Vector3();
+const partCrackY=new THREE.Vector3();
+const partCrackScale=new THREE.Vector3();
+const partCrackScaleMatrix=new THREE.Matrix4();
 function updatePartCracks(dt,t){
+  let changed=false;
   for(const item of partCrackPool){
     const part=item.part;
     if(!part) continue;
     if(part.retired||part.state==='rubble'||part.state==='gone'||part.hp>part.maxHp*.72){
-      hidePartCracks(part); continue;
+      hidePartCrackEntry(item); changed=true; continue;
     }
     const ratio=clamp(part.hp/part.maxHp,0,1);
     const scale=clamp((part.boundsRadius||3)*(.55+(1-ratio)*.75),1.1,6.5);
-    item.obj.position.copy(part.worldPos);
-    item.obj.position.y+=Math.sin(t*2.2+part.id)*.015;
-    item.obj.lookAt(camera.position.x,item.obj.position.y,camera.position.z);
-    item.obj.scale.setScalar(scale);
-    item.material.opacity=clamp((.78-ratio)*1.25,.12,.9);
+    const center=part.worldPos;
+    partCrackNormal.copy(camera.position).sub(center).setY(0);
+    if(partCrackNormal.lengthSq()<.001) partCrackNormal.set(0,0,1);
+    partCrackNormal.normalize();
+    partCrackRight.crossVectors(partCrackUp,partCrackNormal).normalize();
+    const width=clamp((.82-ratio)*1.5,.35,1.25);
+    partCrackSegments.forEach((segment,s)=>{
+      partCrackPos.copy(center)
+        .addScaledVector(partCrackRight,segment.x*scale)
+        .addScaledVector(partCrackUp,segment.y*scale+Math.sin(t*2.2+part.id)*.015)
+        .addScaledVector(partCrackNormal,.08);
+      partCrackX.copy(partCrackRight).multiplyScalar(Math.cos(segment.angle))
+        .addScaledVector(partCrackUp,Math.sin(segment.angle)).normalize();
+      partCrackY.copy(partCrackRight).multiplyScalar(-Math.sin(segment.angle))
+        .addScaledVector(partCrackUp,Math.cos(segment.angle)).normalize();
+      partCrackBasis.makeBasis(partCrackX,partCrackY,partCrackNormal);
+      partCrackScale.set(segment.len*scale,width,1);
+      partCrackMatrix.copy(partCrackBasis).setPosition(partCrackPos)
+        .multiply(partCrackScaleMatrix.makeScale(partCrackScale.x,partCrackScale.y,1));
+      writePartCrackInstance(item,s,partCrackMatrix);
+    });
+    changed=true;
     if(part.hp<part.maxHp*.34&&Math.random()<dt*2.4){
       fx.smoke(part.worldPos,1,.45,1.1,.65,1.2,0x6b6288);
       if(Math.random()<.45) spawnMaterialShards(part.worldPos,part.material||'stone',2,2.4,
@@ -6040,6 +6088,8 @@ function updatePartCracks(dt,t){
     if(part.role==='lantern'&&part.state==='cracked'&&Math.random()<dt*4)
       fx.sparks(part.worldPos,0xffc46a,4,3.2,2.6,.28,.45);
   }
+  if(changed) partCrackMesh.instanceMatrix.needsUpdate=true;
+  partCrackMesh.visible=partCrackPool.some(item=>item.part);
 }
 function brokenPartDamaged(part,element,power,fall){
   if(!part||part.retired) return;
@@ -6448,7 +6498,7 @@ function clearBrokenWorld(){
     pool.mesh.visible=false;
     pool.mesh.instanceMatrix.needsUpdate=true;
   }
-  partCrackPool.forEach(item=>{ item.part=null; item.obj.visible=false; item.material.opacity=0; });
+  partCrackPool.forEach(item=>hidePartCrackEntry(item));
   buildingParts.forEach(part=>{ part.tilt=0; });
   reactiveProps.forEach(prop=>{ prop.breakFxDone=false; prop.split=false; });
   trees.forEach(tree=>{ tree.split=false; tree.snapped=false; tree.branchT=0; });
@@ -6463,8 +6513,10 @@ function brokenWorldReport(){
     crackSegments:countPool(crackPool),
     earthSlabs:countPool(slabPool),
     partCracks:partCrackPool.filter(item=>item.part).length,
-    drawCalls:Object.keys(shardPools).length+2+craterPonds.filter(pond=>pond.active).length+
-      partCrackPool.filter(item=>item.part).length,
+    drawCalls:Object.keys(shardPools).filter(name=>shardPools[name].mesh.visible).length+
+      (crackPool.mesh.visible?1:0)+(slabPool.mesh.visible?1:0)+
+      craterPonds.filter(pond=>pond.active).length+
+      (partCrackPool.some(item=>item.part)?1:0),
   };
 }
 function updateBrokenWorld(dt,t){
