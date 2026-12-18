@@ -1435,8 +1435,6 @@ function syncCastleInstanceParts(){
 }
 async function loadCastleKit(){
   try{
-    const head=await fetch('assets/models/castle-kit.glb',{method:'HEAD'});
-    if(!head.ok) return;
     const gltf=await new GLTFLoader().loadAsync('assets/models/castle-kit.glb');
     const pieces={};
     gltf.scene.traverse(o=>{ if(o.name&&!pieces[o.name]) pieces[o.name]=o; });
@@ -1530,10 +1528,18 @@ async function loadCastleKit(){
       }
       clonedPieces++;
       if(placement.piece==='Fountain'){
-        const water=clone.getObjectByName('Fountain_Water')||clone.getObjectByName('Water');
-        const gem=clone.getObjectByName('Fountain_Gem')||clone.getObjectByName('Gem');
+        const findMesh=(root,name)=>{
+          const node=root.getObjectByName(name);
+          if(!node) return null;
+          if(node.isMesh&&node.material&&!Array.isArray(node.material)) return node;
+          let found=null;
+          node.traverse(o=>{ if(!found&&o.isMesh&&o.material&&!Array.isArray(o.material)) found=o; });
+          return found;
+        };
+        const water=findMesh(clone,'Fountain_Water')||findMesh(clone,'Water');
+        const gem=findMesh(clone,'Fountain_Gem')||findMesh(clone,'Gem');
         if(water) world.userData.fountainWater=water;
-        if(gem) world.userData.fountainGem=gem;
+        if(gem){ world.userData.fountainGem=gem; gem.userData.baseY=gem.position.y; }
       }
       if(placement.piece==='MarketStall'){
         const canopy=clone.getObjectByName('MarketStall_Canopy');
@@ -1889,8 +1895,6 @@ function resetExternalSkeleton(obj){
 }
 async function loadBlenderSkeleton(){
   try{
-    const head = await fetch('assets/models/skeleton.glb',{method:'HEAD'});
-    if(!head.ok) return;
     const gltf = await new GLTFLoader().loadAsync('assets/models/skeleton.glb');
     if(!gltf.scene||!gltf.animations?.length) return;
     const model=gltf.scene;
@@ -3026,8 +3030,6 @@ async function loadMonsterModels(){
   const loader=new GLTFLoader();
   await Promise.all(Object.entries(MONSTER_MODEL_FILES).map(async ([kind,path])=>{
     try{
-      const head=await fetch(path,{method:'HEAD'});
-      if(!head.ok) throw new Error('missing');
       const gltf=await loader.loadAsync(path);
       const keys=(gltf.animations||[]).map(clip=>monsterClipKey(clip.name));
       for(const required of ['idle','move','windup','attack','hurt','death'])
@@ -3774,8 +3776,11 @@ class BillboardPool{
     }
     this.mesh.geometry.instanceCount=this.count;
     [this.aPosSize,this.aColor,this.aMeta].forEach(attr=>{
-      attr.updateRange.offset=0;
-      attr.updateRange.count=this.count*4;
+      if(attr.clearUpdateRanges&&attr.addUpdateRange){
+        attr.clearUpdateRanges(); attr.addUpdateRange(0,this.count*4);
+      }else if(attr.updateRange){
+        attr.updateRange.offset=0; attr.updateRange.count=this.count*4;
+      }
       attr.needsUpdate=true;
     });
   }
@@ -9409,11 +9414,12 @@ function animate(){
   /* Living kingdom: banners, torch flames, fountain, crystals, and clouds. */
   if(world.userData.plazaRing) world.userData.plazaRing.rotation.z+=dt*.08;
   updateKingdomReaction(dt,t,state.playing&&!state.settingsOpen);
-  if(world.userData.fountainWater)
+  if(world.userData.fountainWater?.material&&'roughness' in world.userData.fountainWater.material)
     world.userData.fountainWater.material.roughness=.05+Math.sin(t*1.8)*.025;
   if(world.userData.fountainGem){
     world.userData.fountainGem.rotation.y+=dt*1.8;
-    world.userData.fountainGem.position.y=5.05+Math.sin(t*2.2)*.12;
+    const gemBaseY=world.userData.fountainGem.userData.baseY??5.05;
+    world.userData.fountainGem.position.y=gemBaseY+Math.sin(t*2.2)*.12;
   }
   crystals.forEach((c,i)=>{c.rotation.y+=dt*.55;});
   clouds.forEach(c=>{ c.position.x+=dt*c.userData.speed;
