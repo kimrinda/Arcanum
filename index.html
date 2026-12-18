@@ -2,7 +2,7 @@
 <html lang="en-US">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>ARCANUM</title>
 <meta name="description" content="Explore a walled kingdom as a skeleton mage, face waves of monsters, and master five spells in your browser." />
 <style>
@@ -201,6 +201,10 @@
   @media (max-height:520px){
     .card h1{font-size:48px}.card{padding-top:20px;padding-bottom:18px}
     .keys{display:none}.card p{font-size:13.5px}
+    #settings-panel{top:128px;padding:13px 16px;max-height:calc(100dvh - 140px);overflow-y:auto}
+    #settings-panel h3{margin-bottom:8px}
+    .setting-row{margin:8px 0}
+    #settings-close{margin-top:6px;padding:8px}
   }
 </style>
 <script type="importmap">
