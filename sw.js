@@ -1,4 +1,4 @@
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const CACHE = `arcanum-${VERSION}`;
 const APP_SHELL = [
   './',
@@ -32,6 +32,7 @@ const APP_SHELL = [
   './assets/audio/spear_thunder.wav',
   './assets/audio/ui_page.wav',
   './assets/audio/ui_select.wav',
+  './assets/models/skeleton.glb',
   './assets/manifest.json',
   './CREDITS.md'
 ];

@@ -526,7 +526,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.3.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.4.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -569,7 +569,7 @@
     </div>
     <button id="start">ENTER THE KINGDOM</button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.3.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.4.0</p>
   </div>
 </div>
 
@@ -612,7 +612,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.3.0';
+const ARCANUM_VERSION='1.4.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -1688,31 +1688,115 @@ function tryDash(){
 }
 scene.add(player.obj);
 
-/* Use assets/models/skeleton.glb when a Blender model is present.
-   Export from Blender as glTF 2.0 (.glb) with +Y up. */
+/* The shipped skeleton is an original Blender GLB. The procedural mage
+   stays in the scene until the GLB has loaded and validated, so a missing
+   or broken model can never leave the player invisible. */
+const EXTERNAL_CLIPS=['idle','walk','strafeleft','straferight','backpedal',
+  'dash','cast','ward','hurt','death'];
+function externalClipKey(name){
+  return String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function resetExternalSkeleton(obj){
+  const ud=obj?.userData;
+  if(!ud?.externalModel) return;
+  const anim=ud.externalAnim;
+  anim.hurtT=0; anim.castT=0; anim.castHold=false; anim.deathStarted=false;
+  anim.poseName='idle'; anim.smoothedForward=0; anim.smoothedStrafe=0;
+  anim.currentAction='idle'; anim.dominantAction='idle';
+  for(const key of EXTERNAL_CLIPS){
+    anim.weights[key]=key==='idle'?1:0;
+    anim.targetWeights[key]=key==='idle'?1:0;
+    const action=ud.actions[key];
+    if(action){
+      action.enabled=true;
+      action.setEffectiveWeight(anim.weights[key]);
+      if(key==='idle') action.reset().play();
+      else if(['cast','hurt','death'].includes(key)) action.stop();
+      else action.play();
+    }
+  }
+  obj.userData.castAnim=0;
+}
 async function loadBlenderSkeleton(){
   try{
     const head = await fetch('assets/models/skeleton.glb',{method:'HEAD'});
     if(!head.ok) return;
     const gltf = await new GLTFLoader().loadAsync('assets/models/skeleton.glb');
-    gltf.scene.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=true;} });
-    const old = player.obj;
-    gltf.scene.position.copy(old.position); gltf.scene.rotation.copy(old.rotation);
-    gltf.scene.visible=old.visible;
-    const mixer=gltf.animations&&gltf.animations.length?new THREE.AnimationMixer(gltf.scene):null;
+    if(!gltf.scene||!gltf.animations?.length) return;
+    const model=gltf.scene;
+    const crystalMats=[];
+    let meshCount=0, triangleCount=0;
+    model.traverse(o=>{
+      if(o.isMesh){
+        meshCount++;
+        o.castShadow=true; o.receiveShadow=true;
+        /* Skinned bounds move with the pose, so do not let a stale bind
+           sphere cull the skeleton during dash, cast, or death. */
+        o.frustumCulled=false;
+        const geo=o.geometry;
+        triangleCount+=Math.floor((geo.index?geo.index.count:geo.attributes.position.count)/3);
+        const mats=Array.isArray(o.material)?o.material:[o.material];
+        mats.forEach(mat=>{
+          if(!mat) return;
+          if('envMapIntensity' in mat) mat.envMapIntensity=.72;
+          if(mat.name==='Crystal'&&!crystalMats.includes(mat)) crystalMats.push(mat);
+        });
+      }
+    });
+    if(!meshCount) return;
+    const mixer=new THREE.AnimationMixer(model);
     const actions={};
-    if(mixer){
-      gltf.animations.forEach(clip=>{
-        const action=mixer.clipAction(clip);
-        actions[clip.name.toLowerCase()]=action;
-      });
-      const idle=actions.idle||Object.values(actions)[0];
-      if(idle) idle.play();
+    gltf.animations.forEach(clip=>{
+      const key=externalClipKey(clip.name);
+      if(EXTERNAL_CLIPS.includes(key)) actions[key]=mixer.clipAction(clip);
+    });
+    if(!actions.idle||!actions.walk||!actions.strafeleft||!actions.straferight||
+       !actions.backpedal||!actions.cast) return;
+    for(const key of EXTERNAL_CLIPS){
+      const action=actions[key];
+      if(!action) continue;
+      const oneShot=['cast','hurt','death'].includes(key);
+      action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
+      action.clampWhenFinished=oneShot;
+      action.enabled=true;
+      action.setEffectiveWeight(key==='idle'?1:0);
+      action.play();
     }
-    gltf.scene.userData={...old.userData,externalModel:true,rig:null,mixer,actions,currentAction:'idle'};
-    scene.remove(old); player.obj = gltf.scene; scene.add(player.obj);
-    console.info('[ARCANUM] Blender skeleton model loaded');
-  }catch(e){ /* No .glb found, keep the procedural skeleton mage */ }
+    /* Blender height is about 1.74 m for the skeleton and 1.85 m including
+       the shortened staff. Scale to the kingdom character height, with the
+       lowest bind pose point resting on the root ground plane. */
+    model.scale.setScalar(1.72);
+    model.position.set(0,-.03,0);
+    const wrapper=new THREE.Group();
+    wrapper.name='BlenderSkeletonMage';
+    wrapper.add(model);
+    const staffTip=new THREE.Object3D();
+    staffTip.name='StaffTip';
+    staffTip.position.set(-.65,3.02,.34);
+    wrapper.add(staffTip);
+    const crystalLight=new THREE.PointLight(0x8a5cff,5.5,9);
+    crystalLight.position.copy(staffTip.position);
+    wrapper.add(crystalLight);
+    let handBone=null;
+    model.traverse(o=>{ if(o.isBone&&(o.name==='handR'||o.name==='hand.R')) handBone=o; });
+    const old=player.obj;
+    wrapper.position.copy(old.position);
+    wrapper.rotation.copy(old.rotation);
+    wrapper.visible=old.visible;
+    const weights={}, targetWeights={};
+    EXTERNAL_CLIPS.forEach(key=>{ weights[key]=key==='idle'?1:0; targetWeights[key]=weights[key]; });
+    wrapper.userData={externalModel:true,rig:null,mixer,actions,model,handBone,
+      staffTip,crystalLight,crystalMats,meshCount,triangleCount,
+      currentAction:'idle',castAnim:0,walkPhase:0,
+      externalAnim:{weights,targetWeights,currentAction:'idle',dominantAction:'idle',
+        hurtT:0,castT:0,castHold:false,deathStarted:false,poseName:'idle',
+        smoothedForward:0,smoothedStrafe:0,localForward:0,localStrafe:0,
+        speed:0,phase:0,previousPhase:0,lastCastAnim:0}};
+    scene.add(wrapper);
+    player.obj=wrapper;
+    scene.remove(old);
+    console.info('[ARCANUM] Blender skeleton model loaded',meshCount,'meshes',triangleCount,'triangles');
+  }catch(e){ /* Keep the procedural skeleton mage as fallback. */ }
 }
 loadBlenderSkeleton();
 function smoothAngle(a,b,k){
@@ -1808,21 +1892,172 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
   const rig=actor.obj.userData.rig;
   if(!rig||actor.obj!==rig.root){
     const ud=actor.obj.userData;
-    if(ud.mixer){
-      const speed=Math.hypot(inputForward,inputStrafe);
-      const wanted=(actor.obj.userData.castAnim||0)>.72&&ud.actions.cast?'cast':speed>.18&&ud.actions.walk?'walk':'idle';
-      if(wanted!==ud.currentAction&&ud.actions[wanted]){
-        const next=ud.actions[wanted];
-        const prev=ud.actions[ud.currentAction];
-        next.reset().setEffectiveWeight(1).fadeIn(.22).play();
-        if(prev&&prev!==next) prev.fadeOut(.22);
-        ud.currentAction=wanted;
-      }
-      if(ud.actions.walk) ud.actions.walk.timeScale=clamp(.65+speed*.75,.65,1.7);
-      ud.mixer.update(dt);
-      actor.obj.userData.castAnim=Math.max(0,(actor.obj.userData.castAnim||0)-dt*2.6);
+    if(!ud.externalModel||!ud.mixer||!ud.externalAnim) return false;
+    dt=clamp(dt,0,.05);
+    const anim=ud.externalAnim;
+    const actions=ud.actions;
+    const yaw=actor.obj.rotation.y;
+    const forwardVec=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+    const rightVec=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const actorSpeed=Math.max(1,actor.speed||10.6);
+    const velocityForward=actor.vel?actor.vel.dot(forwardVec)/actorSpeed:0;
+    const velocityStrafe=actor.vel?actor.vel.dot(rightVec)/actorSpeed:0;
+    const hasInput=Math.hypot(inputForward,inputStrafe)>.03;
+    /* Blend commanded input with measured velocity. Input keeps the feet
+       honest at the first step, velocity keeps them honest while stopping,
+       turning, colliding, or being slowed by ward and cast states. */
+    const targetForward=hasInput?inputForward*.62+velocityForward*.38:velocityForward;
+    const targetStrafe=hasInput?inputStrafe*.62+velocityStrafe*.38:velocityStrafe;
+    const smoothK=dt>0?1-Math.exp(-dt*13):1;
+    anim.smoothedForward+=(targetForward-anim.smoothedForward)*smoothK;
+    anim.smoothedStrafe+=(targetStrafe-anim.smoothedStrafe)*smoothK;
+    let localForward=anim.smoothedForward;
+    let localStrafe=anim.smoothedStrafe;
+    const localMag=Math.hypot(localForward,localStrafe);
+    if(localMag>1.25){ localForward*=1.25/localMag; localStrafe*=1.25/localMag; }
+    anim.localForward=localForward;
+    anim.localStrafe=localStrafe;
+    anim.speed=actor.vel?Math.hypot(actor.vel.x,actor.vel.z):Math.hypot(localForward,localStrafe)*actorSpeed;
+
+    const castAnim=actor.obj.userData.castAnim||0;
+    if(castAnim>.72&&anim.lastCastAnim<=.72&&actor.alive!==false){
+      anim.castT=Math.max(anim.castT,.72);
+      if(actions.cast) actions.cast.reset().play();
     }
-    return false;
+    anim.lastCastAnim=castAnim;
+    const charging=actor===player&&typeof castState!=='undefined'&&castState.active;
+    if(charging){
+      if(!anim.castHold&&actions.cast) actions.cast.reset().play();
+      anim.castHold=true;
+      anim.castT=Math.max(anim.castT,.25);
+    }else if(anim.castHold){
+      anim.castHold=false;
+      anim.castT=Math.max(anim.castT,.58);
+      if(actions.cast) actions.cast.reset().play();
+    }
+    anim.castT=Math.max(0,anim.castT-dt);
+    anim.hurtT=Math.max(0,anim.hurtT-dt);
+
+    const moveMag=clamp(Math.hypot(localForward,localStrafe),0,1.25);
+    const moveWeight=animSmoothstep(.07,.34,moveMag);
+    const directional={
+      walk:Math.max(0,localForward),
+      backpedal:Math.max(0,-localForward),
+      strafeleft:Math.max(0,-localStrafe),
+      straferight:Math.max(0,localStrafe),
+    };
+    const directionalSum=Object.values(directional).reduce((a,b)=>a+b,0);
+    const locomotion={idle:1-moveWeight,walk:0,strafeleft:0,straferight:0,backpedal:0};
+    if(directionalSum>.001){
+      for(const key of Object.keys(directional))
+        locomotion[key]=moveWeight*directional[key]/directionalSum;
+    }else locomotion.idle=1;
+
+    const targets={idle:0,walk:0,strafeleft:0,straferight:0,backpedal:0,
+      dash:0,cast:0,ward:0,hurt:0,death:0};
+    const addLocomotion=amount=>{
+      for(const key of Object.keys(locomotion)) targets[key]+=locomotion[key]*amount;
+    };
+    if(actor.alive===false){
+      if(!anim.deathStarted){
+        anim.deathStarted=true;
+        if(actions.death) actions.death.reset().play();
+      }
+      targets.death=1;
+    }else if(anim.hurtT>0){
+      targets.hurt=.86;
+      addLocomotion(.14);
+    }else if(dashing){
+      /* Dash keeps a directional locomotion layer under the dash pose, so a
+         sideways or backward dash does not pretend the feet run forward. */
+      const dashForward=actor.dashDir?actor.dashDir.dot(forwardVec):1;
+      const dashStrafe=actor.dashDir?actor.dashDir.dot(rightVec):0;
+      const dashDirectional={walk:Math.max(0,dashForward),backpedal:Math.max(0,-dashForward),
+        strafeleft:Math.max(0,-dashStrafe),straferight:Math.max(0,dashStrafe)};
+      const dashSum=Object.values(dashDirectional).reduce((a,b)=>a+b,0)||1;
+      targets.dash=.68;
+      for(const key of Object.keys(dashDirectional)) targets[key]+=.32*dashDirectional[key]/dashSum;
+    }else if(charging||anim.castT>0){
+      /* No upper body mask is baked into the GLB clips. A weighted full body
+         blend keeps cast readable while the locomotion layer preserves the
+         correct foot direction during a moving cast. */
+      const castWeight=moveWeight>.08?.72:1;
+      targets.cast=castWeight;
+      addLocomotion(1-castWeight);
+    }else if(actor.ward){
+      const wardWeight=moveWeight>.08?.8:1;
+      targets.ward=wardWeight;
+      addLocomotion(1-wardWeight);
+    }else{
+      addLocomotion(1);
+    }
+
+    let targetSum=0;
+    for(const key of EXTERNAL_CLIPS){
+      if(!actions[key]) targets[key]=0;
+      targetSum+=targets[key];
+    }
+    if(targetSum<=.001){ targets.idle=actions.idle?1:0; targetSum=targets.idle||1; }
+    for(const key of EXTERNAL_CLIPS) targets[key]/=targetSum;
+    anim.targetWeights={...targets};
+
+    const locoTimeScale=clamp(.72+anim.speed*.115,.72,2.65);
+    for(const key of ['walk','strafeleft','straferight','backpedal'])
+      if(actions[key]) actions[key].timeScale=locoTimeScale;
+    if(actions.dash) actions.dash.timeScale=2.75;
+    if(actions.idle) actions.idle.timeScale=1;
+    if(actions.ward) actions.ward.timeScale=1.05;
+    if(actions.cast) actions.cast.timeScale=charging?.72:1.08;
+    if(actions.hurt) actions.hurt.timeScale=1;
+    if(actions.death) actions.death.timeScale=1;
+
+    let dominant='idle', dominantWeight=-1;
+    for(const key of EXTERNAL_CLIPS){
+      const action=actions[key];
+      if(!action) continue;
+      const rate=key==='death'?5.5:key==='hurt'?18:key==='cast'?13:10;
+      const k=dt>0?1-Math.exp(-dt*rate):1;
+      anim.weights[key]+=(targets[key]-anim.weights[key])*k;
+      if(anim.weights[key]<.001&&targets[key]===0) anim.weights[key]=0;
+      action.enabled=true;
+      action.setEffectiveWeight(anim.weights[key]);
+      if(!action.isRunning()&&anim.weights[key]>.001) action.play();
+      if(targets[key]>dominantWeight){ dominant=key; dominantWeight=targets[key]; }
+    }
+    anim.dominantAction=dominant;
+    anim.currentAction=dominant;
+    ud.currentAction=dominant;
+    ud.mixer.update(dt);
+
+    /* Keep the spell origin on the crystal side of the staff. The anchor is
+       derived from the animated hand bone after the mixer update. */
+    if(ud.handBone&&ud.staffTip){
+      actor.obj.updateMatrixWorld(true);
+      const handWorld=new THREE.Vector3();
+      ud.handBone.getWorldPosition(handWorld);
+      const tipWorld=handWorld.clone()
+        .add(new THREE.Vector3(0,1.42,0))
+        .addScaledVector(forwardVec,.2)
+        .addScaledVector(rightVec,-.08);
+      ud.staffTip.position.copy(actor.obj.worldToLocal(tipWorld));
+      if(ud.crystalLight) ud.crystalLight.position.copy(ud.staffTip.position);
+    }
+    const manaK=clamp((actor.mana??90)/(actor.maxMana||120),0,1);
+    const glowBoost=(charging||anim.castT>0)?1:actor.ward?.55:0;
+    if(ud.crystalLight){
+      ud.crystalLight.intensity=3.2+manaK*3.2+glowBoost*9;
+      ud.crystalLight.color.set(glowBoost>.8?0xb45cff:0x8a5cff);
+    }
+    ud.crystalMats?.forEach(mat=>{ mat.emissiveIntensity=2.1+glowBoost*2.2+Math.sin(t*4.6)*.22; });
+
+    const phaseAction=actions.walk||actions.strafeleft||actions.backpedal;
+    anim.previousPhase=anim.phase;
+    if(phaseAction&&phaseAction.getClip().duration>0)
+      anim.phase=(phaseAction.time/phaseAction.getClip().duration)%1;
+    actor.obj.userData.walkPhase=anim.phase*Math.PI*2;
+    actor.obj.userData.castAnim=Math.max(0,castAnim-dt*2.6);
+    const crossedContact=(anim.previousPhase<.5&&anim.phase>=.5)||anim.phase<anim.previousPhase;
+    return moveWeight>.35&&anim.speed>1.2&&crossedContact&&actor.alive!==false;
   }
   dt=clamp(dt,0,.05);
   const motion=rig.motion;
@@ -3324,6 +3559,17 @@ const director={
 function setSkeletonPose(name,dur=.55,charge=0){
   const rig=player.obj.userData.rig;
   if(rig) rig.pose={name,t:0,dur,charge};
+  const ud=player.obj.userData;
+  if(ud.externalModel&&ud.externalAnim){
+    ud.externalAnim.poseName=name;
+    if(name==='idle'){
+      ud.externalAnim.castT=0;
+      ud.castAnim=0;
+      return;
+    }
+    ud.externalAnim.castT=Math.max(ud.externalAnim.castT,Math.min(Math.max(dur,.45),1.15));
+    if(ud.actions.cast) ud.actions.cast.reset().play();
+  }
   player.obj.userData.castAnim=1;
 }
 
@@ -5380,9 +5626,10 @@ const castPreview=(()=>{
 })();
 function getStaffTip(){
   const rig=player.obj.userData.rig;
-  if(rig&&rig.staffTip){
+  const anchor=rig?.staffTip||player.obj.userData.staffTip;
+  if(anchor){
     const p=new THREE.Vector3();
-    rig.staffTip.getWorldPosition(p);
+    anchor.getWorldPosition(p);
     return p;
   }
   return player.obj.position.clone().add(new THREE.Vector3(0,2.9,0));
@@ -6324,6 +6571,7 @@ function hurtPlayer(dmg,fromPos=null,bypass=false){
   director.impact({shake:.48,fov:-1.4,flash:.08,
     dir:fromPos?fromPos.clone().sub(player.obj.position):null});
   const rig=player.obj.userData.rig;
+  if(player.obj.userData.externalAnim) player.obj.userData.externalAnim.hurtT=.47;
   if(rig){ rig.hurtT=1; rig.motion.hurtImpulse=1;
     rig.motion.hurtSide=fromPos?clamp((fromPos.x-player.obj.position.x)*Math.cos(player.obj.rotation.y)-
       (fromPos.z-player.obj.position.z)*Math.sin(player.obj.rotation.y),-1,1):0;
@@ -6392,6 +6640,7 @@ function reset(){
   Object.assign(player,{hp:150,mana:90,alive:true,castCd:0,hurtCd:0,dashCd:0,
     dashCharges:3,dashT:0,dashRecharge:0,ward:false,deathT:0});
   const rig=player.obj.userData.rig;
+  resetExternalSkeleton(player.obj);
   if(rig){ rig.layers.death=0; rig.layers.block=0; rig.hurtT=0; rig.pose={name:'idle',t:0,dur:0,charge:0};
     rig.motion.springs={}; rig.motion.rootVel.set(0,0,0); rig.motion.localVel.set(0,0);
     rig.motion.rootPrev.set(0,0,15); Object.values(rig.motion.feet).forEach(foot=>foot.initialized=false); }
@@ -9180,9 +9429,54 @@ if(new URLSearchParams(location.search).has('debug')){
       }
       return results;
     },
+    animationState(){
+      const ud=player.obj.userData;
+      if(!ud.externalModel||!ud.externalAnim) return {externalModel:false};
+      return {externalModel:true,currentAction:ud.currentAction,
+        dominantAction:ud.externalAnim.dominantAction,
+        weights:{...ud.externalAnim.weights},
+        targetWeights:{...ud.externalAnim.targetWeights},
+        localForward:ud.externalAnim.localForward,
+        localStrafe:ud.externalAnim.localStrafe,
+        speed:ud.externalAnim.speed,phase:ud.externalAnim.phase,
+        meshCount:ud.meshCount,triangleCount:ud.triangleCount,
+        staffTip:getStaffTip().toArray(),
+        position:player.obj.position.toArray(),rotationY:player.obj.rotation.y};
+    },
+    animationPose(name='idle'){
+      const ud=player.obj.userData;
+      if(!ud.externalModel) return {externalModel:false};
+      player.alive=true; player.ward=false; player.vel.set(0,0,0);
+      resetExternalSkeleton(player.obj);
+      let forward=0, strafe=0, dashing=false;
+      if(name==='walk') forward=1;
+      else if(name==='strafeLeft') strafe=-1;
+      else if(name==='strafeRight') strafe=1;
+      else if(name==='backpedal') forward=-1;
+      else if(name==='diagonal'){ forward=.707; strafe=.707; }
+      else if(name==='dash'){
+        dashing=true;
+        player.dashDir.set(Math.cos(player.obj.rotation.y),0,-Math.sin(player.obj.rotation.y));
+      }else if(name==='wardStrafe'){ player.ward=true; strafe=1; }
+      else if(name==='castStrafe'){ strafe=1; setSkeletonPose('cast',.72,0); }
+      else if(name==='hurt') ud.externalAnim.hurtT=.47;
+      else if(name==='death') player.alive=false;
+      for(let i=0;i<36;i++) updateSkeleton(1/60,clock.elapsedTime+i/60,forward,strafe,dashing);
+      const result=this.animationState();
+      if(name==='death'){ player.alive=true; resetExternalSkeleton(player.obj); }
+      player.ward=false;
+      return result;
+    },
     locomotionPose(forward=0,strafe=0,phase=.2){
       const rig=player.obj.userData.rig;
-      if(!rig) return null;
+      if(!rig){
+        if(player.obj.userData.externalModel){
+          player.vel.set(0,0,0);
+          for(let i=0;i<24;i++) updateSkeleton(1/60,clock.elapsedTime+i/60,forward,strafe,false);
+          return this.animationState();
+        }
+        return null;
+      }
       rig.motion.phase=phase;
       rig.motion.localVel.set(strafe*player.speed,forward*player.speed);
       updateSkeleton(1/60,clock.elapsedTime,forward,strafe,false);
@@ -9194,6 +9488,7 @@ if(new URLSearchParams(location.search).has('debug')){
     },
     animationMetrics(){
       const rig=player.obj.userData.rig;
+      if(!rig&&player.obj.userData.externalModel) return this.animationState();
       return rig?{locomotion:{...rig.locomotion},metrics:{...rig.motion.metrics},
         feet:Object.fromEntries(Object.entries(rig.motion.feet).map(([key,foot])=>[key,{
           stance:foot.stance,lift:foot.lift,skate:foot.skate,reachClamp:foot.reachClamp,
@@ -9224,7 +9519,8 @@ if(new URLSearchParams(location.search).has('debug')){
     snapshot(){
       return {wave:state.wave,score:state.score,playing:state.playing,
         player:{hp:player.hp,mana:player.mana,dashCharges:player.dashCharges,
-          position:player.obj.position.toArray()},
+          position:player.obj.position.toArray(),
+          animation:player.obj.userData.externalModel?this.animationState():null},
         enemies:enemies.map(e=>({kind:e.kind,hp:Math.round(e.hp),state:e.state,phase:e.bossPhase})),
         cast:{active:castState.active,kind:castState.kind,state:castState.state,charge:castState.charge},
         world:{activeCells:kingdomWorld.active.size,fireCap:kingdomWorld.fireCap},

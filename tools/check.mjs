@@ -57,8 +57,37 @@ function validateGlb(name,data){
  if(data.length<20||data.subarray(0,4).toString()!=='glTF'){failures.push('invalid GLB '+name);return;}
  if(data.readUInt32LE(8)!==data.length)failures.push('GLB length mismatch '+name);
  try{const len=data.readUInt32LE(12),json=JSON.parse(data.subarray(20,20+len).toString());
-  const clips=(json.animations||[]).map(a=>String(a.name||'').toLowerCase());
-  for(const clip of ['idle','walk','cast'])if(!clips.includes(clip))failures.push(`GLB missing ${clip} ${name}`);
+  const clips=(json.animations||[]).map(a=>String(a.name||'').toLowerCase().replace(/[^a-z0-9]/g,''));
+  for(const clip of ['idle','walk','strafeleft','straferight','backpedal','dash','cast','ward','hurt','death'])
+   if(!clips.includes(clip))failures.push(`GLB missing ${clip} ${name}`);
+  let triangles=0;
+  for(const mesh of json.meshes||[])for(const primitive of mesh.primitives||[]){
+   const accessor=json.accessors?.[primitive.indices??primitive.attributes?.POSITION];
+   if(accessor)triangles+=Math.floor(accessor.count/3);
+  }
+  if(name==='assets/models/skeleton.glb'&&triangles>20000)
+   failures.push(`GLB triangle budget ${name} ${triangles}`);
+  const binaryOffset=20+len+8;
+  const componentCount={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+  for(const animation of json.animations||[]){
+   const moving=(animation.samplers||[]).some(sampler=>{
+    const accessor=json.accessors?.[sampler.output];
+    const view=json.bufferViews?.[accessor?.bufferView];
+    if(!accessor||!view||accessor.componentType!==5126||accessor.count<2)return false;
+    const components=componentCount[accessor.type]||1;
+    const stride=view.byteStride||components*4;
+    const start=binaryOffset+(view.byteOffset||0)+(accessor.byteOffset||0);
+    for(let sample=1;sample<accessor.count;sample++){
+     for(let component=0;component<components;component++){
+      const first=data.readFloatLE(start+component*4);
+      const value=data.readFloatLE(start+sample*stride+component*4);
+      if(Math.abs(value-first)>.00001)return true;
+     }
+    }
+    return false;
+   });
+   if(!moving)failures.push(`GLB frozen animation ${animation.name||'unnamed'} ${name}`);
+  }
   if((json.buffers||[]).some(b=>b.uri&&!b.uri.startsWith('data:')))failures.push('GLB external buffer '+name);
   if((json.images||[]).some(i=>i.uri&&!i.uri.startsWith('data:')))failures.push('GLB external image '+name);
  }catch(e){failures.push('GLB JSON invalid '+name);}}

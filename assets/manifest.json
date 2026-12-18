@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "1.3.0",
+  "gameVersion": "1.4.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -320,12 +320,28 @@
     },
     {
       "path": "assets/models/skeleton.glb",
-      "kind": "optional-model",
-      "required": false,
-      "licence": "Must be original or clearly redistributable before release",
-      "source": "Optional local export",
-      "fallback": "Built-in procedural skeleton mage",
-      "maxBytes": 8388608
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_skeleton.py with Blender 5.3.1",
+      "fallback": "Built-in procedural skeleton mage if the model fails to load",
+      "maxBytes": 2621440,
+      "bytes": 1481676,
+      "sha256": "9dcaedcd74a04efcd3365a3f93630ee150fe226cd46e11e5bf690fa25c8ec113",
+      "triangles": 19992,
+      "bones": 43,
+      "clips": [
+        "Idle",
+        "Walk",
+        "StrafeLeft",
+        "StrafeRight",
+        "Backpedal",
+        "Dash",
+        "Cast",
+        "Ward",
+        "Hurt",
+        "Death"
+      ]
     }
   ],
   "audio": {
