@@ -126,8 +126,8 @@
   #lb-top{top:0}#lb-bottom{bottom:0}
   body.focus-bars .letterbox{height:11vh}
   #skills{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    display:flex;flex-wrap:nowrap;gap:8px;pointer-events:none;white-space:nowrap}
-  .skill{--accent:#ff8a3c;position:relative;flex:0 0 auto;width:68px;height:76px;overflow:hidden;
+    display:flex;flex-wrap:nowrap;gap:6px;pointer-events:none;white-space:nowrap;width:min(864px,97vw)}
+  .skill{--accent:#ff8a3c;position:relative;flex:1 1 0;min-width:0;width:68px;height:76px;overflow:hidden;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     color:#fff;cursor:pointer;pointer-events:auto;
     background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 58%),
@@ -248,7 +248,7 @@
     #touch{display:flex}
     #bars{top:78px;bottom:auto;width:228px;padding:9px 12px 10px}
     #settings-btn{top:78px}#settings-panel{top:132px}
-    #skills{left:37%;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));gap:5px}
+    #skills{left:42%;width:min(620px,72vw);bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));gap:4px}
     .skill{width:52px;height:60px}.skill svg{width:24px;height:24px}.skill .name{font-size:7px}
     #stick{width:96px;height:96px}#nub{left:25px;top:25px}
     .tbtns{gap:8px}.tbtns button{width:64px;height:64px}#btn-ult{width:56px;height:56px}
@@ -259,7 +259,7 @@
     #touch,#skills,#settings-btn,#settings-panel{display:none!important}
   }
   @media (pointer:coarse) and (max-width:700px){
-    .skill{width:50px;height:56px}.skill svg{width:22px;height:22px}
+    .skill{width:50px;height:56px}.skill .name{font-size:6.5px}.skill .cost{font-size:7px}.skill svg{width:22px;height:22px}
     .tbtns button{width:64px;height:64px}#btn-ult{width:56px;height:56px}
   }
   @media (max-height:520px){
@@ -296,7 +296,7 @@
   .spell-card span{display:block;margin-top:5px;font-size:10px;line-height:1.35;color:#d9d1ff}
   .spell-card.locked{opacity:.42;filter:saturate(.35)}
   .spell-card.selected{outline:2px solid var(--gold2);filter:brightness(1.25)}
-  #loadout-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+  #loadout-slots{display:grid;grid-template-columns:repeat(9,1fr);gap:8px;margin:14px 0}
   .loadout-slot{padding:10px 5px;color:#fff;border:1px solid rgba(232,196,118,.65);background:rgba(255,255,255,.06);font-size:10px;font-weight:1000;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .loadout-slot b{display:block;color:var(--cyan);font-size:13px;margin-bottom:4px}
   #grimoire-detail{min-height:58px;padding:11px 13px;border-left:3px solid var(--gold);background:rgba(255,255,255,.055);font-size:13px;line-height:1.5;color:#e9e4ff}
@@ -306,7 +306,7 @@
     radial-gradient(circle at 86% 18%,rgba(255,122,217,.14),transparent 36%),
     linear-gradient(165deg,rgba(31,17,66,.98),rgba(7,4,22,.99))}
   #grimoire-panel .panel-sub{display:none}
-  #loadout-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0 14px}
+  #loadout-slots{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin:12px 0 14px}
   .loadout-slot{position:relative;min-height:86px;padding:8px 5px 7px;color:#fff;border:1px solid rgba(232,196,118,.72);
     background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 58%),linear-gradient(170deg,rgba(48,28,92,.96),rgba(9,5,28,.98));
     clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);cursor:pointer}
@@ -385,7 +385,7 @@
     radial-gradient(circle at 86% 18%,rgba(255,122,217,.14),transparent 36%),
     linear-gradient(165deg,rgba(31,17,66,.98),rgba(7,4,22,.99))}
   #grimoire-panel .panel-sub{display:none}
-  #loadout-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0 14px}
+  #loadout-slots{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin:12px 0 14px}
   .loadout-slot{position:relative;min-height:86px;padding:8px 5px 7px;color:#fff;border:1px solid rgba(232,196,118,.72);
     background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 58%),linear-gradient(170deg,rgba(48,28,92,.96),rgba(9,5,28,.98));
     clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);cursor:pointer}
@@ -533,6 +533,9 @@
   .spell-card{background:linear-gradient(165deg,#efe3c2,#ddc99c);color:#2a2118;border:1px solid #8a6a34}
   .loadout-slot{border:2px solid var(--brass);background:radial-gradient(circle at 50% 32%,#3a3128,#171310 74%)}
   button:focus-visible,.skill:focus-visible{outline:3px solid #efe3c2;outline-offset:2px}
+  .loadout-slot.selected{outline:3px solid #efe3c2;filter:brightness(1.35);transform:translateY(-2px)}
+  #loadout-slots{gap:7px}.loadout-slot{min-height:72px}.loadout-slot svg{width:34px;height:34px}
+  @media (max-width:900px){.loadout-slot{min-height:58px}.loadout-slot svg{width:24px;height:24px}.loadout-slot span{font-size:7px}}
 
   .eyebrow{display:inline-block;padding:9px 34px;color:#efe3c2;
     background:linear-gradient(180deg,#8a272c,#5c1418 55%,#430d11);
@@ -580,7 +583,7 @@
 </div>
 <div class="hud" id="bars">
   <div class="label"><span>VITALITY</span><span>HP</span></div><div class="bar" id="hp"><i></i></div>
-  <div class="label" style="margin-top:8px"><span>MANA</span><span>1 2 3 4 5</span></div><div class="bar" id="mp"><i></i></div>
+  <div class="label" style="margin-top:8px"><span>MANA</span><span>1 TO 9 · TAB SKILLS</span></div><div class="bar" id="mp"><i></i></div>
   <div class="label" style="margin-top:8px"><span>DASH</span><span>SHIFT</span></div><div id="dash-pips"><i class="full"></i><i class="full"></i><i class="full"></i></div>
 </div>
 <div class="hud" id="combo"></div>
@@ -593,6 +596,10 @@
   <div class="skill" id="sk-circle" title="Magic Circle"><span class="key">3</span><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="11"/><path d="M24 5v8M24 35v8M5 24h8M35 24h8M11 11l6 6M31 31l6 6M37 11l-6 6M17 31l-6 6"/></svg><span class="name">CIRCLE</span><span class="cost">35 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
   <div class="skill" id="sk-meteor" title="Meteor Fall"><span class="key">4</span><svg viewBox="0 0 48 48"><path d="M27 25 8 6M33 23 20 4M38 27l-7-20"/><path d="M22 27l7-5 9 4 3 10-6 8H23l-7-7z"/><path d="M25 32l5 3 6-2"/></svg><span class="name">METEOR</span><span class="cost">60 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
   <div class="skill" id="sk-nova" title="Soul Nova"><span class="key">5</span><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="15"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M40 8l-6 6M14 34l-6 6"/></svg><span class="name">NOVA</span><span class="cost">45 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot6" title="Gravechill"><span class="key">6</span><svg viewBox="0 0 48 48"><path d="M24 4v40M8 12l32 24M40 12L8 36"/></svg><span class="name">CHILL</span><span class="cost">18 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot7" title="Kingsgale"><span class="key">7</span><svg viewBox="0 0 48 48"><path d="M6 16h24M4 26h32M8 36h18"/></svg><span class="name">GALE</span><span class="cost">16 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot8" title="Rootbound"><span class="key">8</span><svg viewBox="0 0 48 48"><path d="M24 42V24M24 24C14 24 9 17 8 7M24 20c8 0 13-5 14-14"/></svg><span class="name">ROOTS</span><span class="cost">20 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot9" title="Ember Psalm"><span class="key">9</span><svg viewBox="0 0 48 48"><path d="M8 38c10-2 22-14 30-30M14 40l-4-8M24 34l-5-9M34 25l-6-8"/></svg><span class="name">EMBER</span><span class="cost">6 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
 </div>
 <div class="hud hidden" id="banner"><div><h1 id="banner-title">WAVE 1</h1><p id="banner-sub"></p></div></div>
 <button id="settings-btn" aria-label="Open settings" title="Settings">
@@ -641,7 +648,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.1.1</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.2.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -652,7 +659,7 @@
 
 
 <section id="grimoire-panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Grimoire">
-  <h3>GRIMOIRE</h3><p class="panel-sub">Choose a medallion, then choose a slot.</p>
+  <h3>GRIMOIRE</h3><p class="panel-sub" id="grimoire-help">Tab picker: press 1 to 9 to choose a slot, then click a spell. Tab or Escape returns to battle.</p>
   <div id="loadout-slots"></div><div id="grimoire-detail"></div><div id="grimoire-grid" style="margin-top:12px"></div>
   <button class="panel-close" id="grimoire-close">CLOSE</button>
 </section>
@@ -668,7 +675,7 @@
 
 <div id="touch">
   <div id="stick"><div id="nub"></div></div>
-  <div class="tbtns"><button id="btn-jump">JUMP</button><button id="btn-dash">DASH</button><button id="btn-ward">WARD</button><button id="btn-ult">METEOR</button><button id="btn-cast">SPELL</button></div>
+  <div class="tbtns"><button id="btn-jump">JUMP</button><button id="btn-dash">DASH</button><button id="btn-ward">WARD</button><button id="btn-ult">SKILLS</button><button id="btn-cast">SPELL</button></div>
 </div>
 
 <div id="rotate"><div><div class="phone"></div><h2>ROTATE TO LANDSCAPE</h2><p>Arcanum is played in landscape so the kingdom, joystick, and skills stay fully visible.</p></div></div>
@@ -680,11 +687,11 @@
     <div class="keys">
       <span>WASD to move</span><span>Mouse to look and aim</span><span>Click for a basic spell</span>
       <span>Hold 1 Fireball</span><span>Hold 2 Lightning Spear</span><span>Hold 3 to aim Magic Circle</span>
-      <span>Hold 4 to aim Meteor</span><span>Tap 5 Nova, hold 5 Domain</span><span>Space jump</span><span>Shift dash</span><span>Right click cancel or ward</span><span>Left joystick moves, drag right side to look</span>
+      <span>Hold 4 to aim Meteor</span><span>Tap 5 Nova, hold 5 Domain</span><span>Skills 6 to 9 ready</span><span>Tab changes skills</span><span>Space jump</span><span>Shift dash</span><span>Right click cancel or ward</span><span>Left joystick moves, drag right side to look</span>
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.1.1</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.2.0</p>
   </div>
 </div>
 
@@ -721,14 +728,25 @@ const CORE = {halfW:46, halfD:36};
 const smooth01=v=>{ v=clamp(v,0,1); return v*v*(3-2*v); };
 function riverCenterX(z){ return 62+Math.sin(z*.045)*7+Math.sin(z*.013+1.7)*3; }
 function riverDistance(x,z){ return Math.abs(x-riverCenterX(z)); }
-function isRiver(x,z,pad=0){ return riverDistance(x,z)<4.6+pad && Math.abs(z)<WORLD.halfD+4; }
+function isRiver(x,z,pad=0){ return riverDistance(x,z)<4.9+pad && Math.abs(z)<WORLD.halfD+4; }
+function riverWaterLevel(z){ return -.52+Math.sin(z*.035)*.045; }
+function riverBedHeight(z){
+  const ford=Math.exp(-Math.pow(z-34,2)/(2*5.5*5.5));
+  const pool=Math.exp(-Math.pow(z+34,2)/(2*9*9));
+  return -1.72+ford*.92-pool*.48;
+}
+function riverCurrentAt(x,z){
+  const slope=(riverCenterX(z+1)-riverCenterX(z-1))/2;
+  const inv=1/Math.hypot(slope,1);
+  return {x:slope*inv,z:inv,speed:.62};
+}
 function isLake(x,z,pad=0){ const dx=(x-74)/(15+pad),dz=(z-50)/(10+pad); return dx*dx+dz*dz<1; }
 function bridgeHeight(x,z){
   if(x<49||x>77||Math.abs(z)>4.2) return null;
   const along=smooth01((x-49)/4)*smooth01((77-x)/4);
   const side=smooth01((4.2-Math.abs(z))/1.1);
   const deck=.35+Math.sin(clamp((x-52)/22,0,1)*Math.PI)*1.05;
-  return deck*Math.min(along,1)*side + terrainBaseHeight(x,z)*(1-side);
+  const f=Math.min(along,1)*side; return deck*f+terrainBaseHeight(x,z)*(1-f);
 }
 function terrainBaseHeight(x,z){
   const coreD=Math.max(Math.abs(x)/54,Math.abs(z)/44);
@@ -743,11 +761,20 @@ function terrainBaseHeight(x,z){
   const road=Math.max(roadEast,roadWest,roadNorth,roadSouth);
   h=h*(1-road*.88)+.12*road;
   const rd=riverDistance(x,z);
-  const channel=Math.exp(-(rd*rd)/(2*3.4*3.4));
-  const bank=Math.exp(-Math.pow(rd-6.2,2)/(2*2.2*2.2));
-  h+=bank*.38-channel*2.35;
+  if(rd<8.5){
+    const bed=riverBedHeight(z);
+    const profile=bed+Math.pow(clamp(rd/5.1,0,1),1.65)*2.05;
+    const bankH=Math.max(h,.18)+Math.exp(-Math.pow(rd-6.4,2)/(2*1.7*1.7))*.34;
+    const channelH=rd<5.1?profile:bankH;
+    const blend=smooth01((8.5-rd)/3.2);
+    h=h*(1-blend)+channelH*blend;
+  }
   const lakeD=Math.hypot((x-74)/16,(z-50)/11);
-  if(lakeD<1.35) h-=Math.exp(-lakeD*lakeD*2.2)*1.65;
+  if(lakeD<1.35){
+    const lakeBed=-1.78+Math.pow(clamp(lakeD,0,1),1.7)*1.95;
+    const blend=smooth01((1.35-lakeD)/.45);
+    h=h*(1-blend)+lakeBed*blend;
+  }
   const edge=Math.max(Math.abs(x)/WORLD.halfW,Math.abs(z)/WORLD.halfD);
   h+=smooth01((edge-.9)/.1)*3.2;
   return h;
@@ -757,10 +784,16 @@ function terrainHeight(x,z){
   return bridge===null?terrainBaseHeight(x,z):bridge;
 }
 function waterLevelAt(x,z){
-  if(isLake(x,z,1)) return -.72;
-  if(isRiver(x,z,1.5)) return -.78+Math.sin(z*.08)*.05;
+  if(isLake(x,z,.35)) return -.62;
+  if(isRiver(x,z,.35)) return riverWaterLevel(z);
   const pondLevel=globalThis.craterPondLevel?.(x,z);
   return Number.isFinite(pondLevel)?pondLevel:null;
+}
+function waterDepthAt(x,z){
+  if(bridgeHeight(x,z)!==null&&Math.abs(z)<4.2&&x>49&&x<77) return 0;
+  const level=waterLevelAt(x,z);
+  if(level===null) return 0;
+  return Math.max(0,level-groundHeightAt(x,z));
 }
 function groundHeightAt(x,z){
   let h=terrainHeight(x,z);
@@ -786,7 +819,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.1.1';
+const ARCANUM_VERSION='2.2.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -1155,7 +1188,7 @@ const skyBase={
 /* ---------- Walled kingdom ---------- */
 const world = new THREE.Group(); scene.add(world);
 const colliders=[];
-const banners=[], torches=[], crystals=[], reactiveProps=[], detailMeshes=[], trees=[], buildingParts=[], supportQueue=[];
+const banners=[], torches=[], crystals=[], reactiveProps=[], detailMeshes=[], trees=[], buildingParts=[], supportQueue=[], gates=[];
 const castlePlacements=[], castleFallbackMeshes=[], castleInstanceParts=[];
 const naturePlacements=[], natureInstanceRefs=[];
 let natureKitStatus={loaded:false,pieces:[],instancedMeshes:0,placements:0};
@@ -1201,11 +1234,15 @@ const colliderGrid=new Map(); let colliderGridDirty=true;
 function addCollider(x,z,r,opts={}){
   const collider={x,z,r,enabled:true,owner:opts.owner||null,part:opts.part||null,
     kind:opts.kind||'circle',ax:opts.ax,bx:opts.bx,az:opts.az,bz:opts.bz,
+    hx:opts.hx||0,hz:opts.hz||0,ry:opts.ry||0,
     height:opts.height||9};
   colliders.push(collider); colliderGridDirty=true; return collider;
 }
 function addSegmentCollider(ax,az,bx,bz,r,opts={}){
   return addCollider((ax+bx)/2,(az+bz)/2,r,{...opts,kind:'segment',ax,az,bx,bz});
+}
+function addBoxCollider(x,z,hx,hz,ry=0,opts={}){
+  return addCollider(x,z,Math.hypot(hx,hz),{...opts,kind:'box',hx,hz,ry});
 }
 function rebuildColliderGrid(){
   colliderGrid.clear();
@@ -1240,25 +1277,44 @@ function nearbyColliders(x,z,radius=2){
   return out;
 }
 function colliderDistance(c,x,z){
-  if(c.kind!=='segment') return {d:Math.hypot(x-c.x,z-c.z),x:c.x,z:c.z};
+  if(c.kind==='box'){
+    const dx=x-c.x,dz=z-c.z,cos=Math.cos(c.ry),sin=Math.sin(c.ry);
+    const lx=dx*cos-dz*sin,lz=dx*sin+dz*cos;
+    const qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz);
+    const px=c.x+qx*cos+qz*sin,pz=c.z-qx*sin+qz*cos;
+    const ex=lx-qx,ez=lz-qz,dOut=Math.hypot(ex,ez);
+    if(dOut>.0001){
+      const nlx=ex/dOut,nlz=ez/dOut;
+      return {d:dOut,x:px,z:pz,nx:nlx*cos+nlz*sin,nz:-nlx*sin+nlz*cos};
+    }
+    const penX=c.hx-Math.abs(lx),penZ=c.hz-Math.abs(lz);
+    let nlx=0,nlz=0,pen=0;
+    if(penX<penZ){ nlx=lx>=0?1:-1; pen=penX; }else{ nlz=lz>=0?1:-1; pen=penZ; }
+    return {d:-pen,x:px,z:pz,nx:nlx*cos+nlz*sin,nz:-nlx*sin+nlz*cos};
+  }
+  if(c.kind!=='segment'){
+    const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);
+    return {d,x:c.x,z:c.z,nx:d>.0001?dx/d:1,nz:d>.0001?dz/d:0};
+  }
   const vx=c.bx-c.ax,vz=c.bz-c.az,len2=vx*vx+vz*vz||1;
   const t=clamp(((x-c.ax)*vx+(z-c.az)*vz)/len2,0,1);
   const px=c.ax+vx*t,pz=c.az+vz*t;
-  return {d:Math.hypot(x-px,z-pz),x:px,z:pz};
+  const dx=x-px,dz=z-pz,d=Math.hypot(dx,dz);
+  const vl=Math.sqrt(len2);
+  return {d,x:px,z:pz,nx:d>.0001?dx/d:-vz/vl,nz:d>.0001?dz/d:vx/vl};
 }
 function resolveCollisions(pos,radius=.75,opts={}){
   pos.x=clamp(pos.x,-WORLD.halfW+2.2,WORLD.halfW-2.2);
   pos.z=clamp(pos.z,-WORLD.halfD+2.2,WORLD.halfD-2.2);
+  for(let pass=0;pass<2;pass++)
   for(const c of nearbyColliders(pos.x,pos.z,radius)){
     if(opts.flying&&c.height<7) continue;
     if(opts.ignoreHeight!==undefined&&pos.y>c.height) continue;
     const hit=colliderDistance(c,pos.x,pos.z);
-    const min=c.r+radius;
-    if(hit.d>0.0001&&hit.d<min){
-      pos.x=hit.x+(pos.x-hit.x)/hit.d*min;
-      pos.z=hit.z+(pos.z-hit.z)/hit.d*min;
-    }else if(hit.d<=0.0001){
-      pos.x=hit.x+min;
+    const min=(c.kind==='box'?0:c.r)+radius;
+    if(hit.d<min){
+      pos.x+=hit.nx*(min-hit.d);
+      pos.z+=hit.nz*(min-hit.d);
     }
   }
   pos.x=clamp(pos.x,-WORLD.halfW+2.2,WORLD.halfW-2.2);
@@ -1399,7 +1455,7 @@ function house(x,z,ry=0,w=8,d=7,h=5.5,wall=0xd8c7a3,roof=0){
   });
   const chimneyMesh=box(g,.75,2.1,.75,darkStoneMat,w*.3,h+2.25,-d*.18);
   kingdomBanner(g,w*.34,h-.25,d/2+.18,0,[0x5b2ea6,0x7a2e4d,0x274e7d][roof%3]);
-  world.add(g); const houseCollider=addCollider(x,z,Math.max(w,d)*.58,{height:h+3});
+  world.add(g); const houseCollider=addBoxCollider(x,z,w/2+.18,d/2+.18,ry,{height:h+3,owner:'house'});
   registerCastlePlacement(w>=10?'GuildHall':(roof%2?'HouseB':'HouseA'),g,
     {instanced:true,scale:[w/(w>=10?10:8),h/(w>=10?6.5:5.5),d/(w>=10?8:7)]});
   const wallPart=registerBuildingPart(wallMesh,'house wall',420,[],{collider:houseCollider,boundsRadius:Math.max(w,d)*.62,material:'wood'});
@@ -1422,7 +1478,7 @@ function marketStall(x,z,ry,color){
       -1.7+i*.85,1.98,rand(-.5,.5));
     g.add(goods);
   }
-  world.add(g); const stallCollider=addCollider(x,z,2.65,{height:3.6}); registerCastlePlacement('MarketStall',g);
+  world.add(g); const stallCollider=addBoxCollider(x,z,2.35,1.45,ry,{height:3.6,owner:'stall'}); registerCastlePlacement('MarketStall',g);
   reactiveProps.push({obj:g,kind:'stall',hp:130,maxHp:130,collider:stallCollider,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:g.position.y,shake:0,flammable:true,burning:0});
   const postParts=postMeshes.map(post=>registerBuildingPart(post,'stall post',85,[],{boundsRadius:1.2,material:'wood'}));
   registerBuildingPart(canopy,'stall canopy',150,postParts,{boundsRadius:3.1,material:'wood'});
@@ -1434,7 +1490,7 @@ function pine(x,z,s=1){
   const canopy=[];
   [[1.55,2.5,2.25,0x1c5c3e],[1.15,2.1,3.65,0x23704a],[.72,1.7,4.95,0x2b8555]]
   .forEach(([r,h,y,c])=>canopy.push(cone(g,r*s,h*s,mat(c,{roughness:.95,flatShading:false}),0,y*s,0,11)));
-  world.add(g); const collider=addCollider(x,z,.55*s,{height:7*s});
+  world.add(g); const collider=addCollider(x,z,.34*s,{height:7*s,owner:'tree-trunk'});
   trees.push({obj:g,canopy,x,z,s,hp:150,maxHp:150,collider,baseY:g.position.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,leanDir:1,fallen:false,phase:rand(0,6.28)});
 }
 function broadleaf(x,z,s=1){
@@ -1449,7 +1505,7 @@ function broadleaf(x,z,s=1){
       Math.cos(a)*r,(4.8+rand(-.45,1.05))*s,Math.sin(a)*r);
     puff.scale.y=.82; g.add(puff); canopy.push(puff);
   }
-  world.add(g); const collider=addCollider(x,z,.7*s,{height:8*s});
+  world.add(g); const collider=addCollider(x,z,.42*s,{height:8*s,owner:'tree-trunk'});
   trees.push({obj:g,canopy,x,z,s,hp:180,maxHp:180,collider,baseY:g.position.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,leanDir:1,fallen:false,phase:rand(0,6.28)});
 }
 
@@ -1504,7 +1560,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   registerCastlePlacement('CrystalCluster',world,{position:[x,terrainHeight(x,z),z],scale:[s,s,s],keepVisible:[c]});
 }
 {
-  const terrainGeo=new THREE.PlaneGeometry(WORLD.halfW*2+36,WORLD.halfD*2+36,110,88);
+  const terrainGeo=new THREE.PlaneGeometry(WORLD.halfW*2+36,WORLD.halfD*2+36,168,132);
   terrainGeo.rotateX(-Math.PI/2);
   const tPos=terrainGeo.getAttribute('position');
   const tColors=new Float32Array(tPos.count*3);
@@ -1592,14 +1648,31 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     const left=box(g,1.4,10.5,1.2,stoneMat,-4.1,5.25,0);
     const right=box(g,1.4,10.5,1.2,stoneMat,4.1,5.25,0);
     const lintel=box(g,9.6,1.7,1.3,darkStoneMat,0,10.8,0);
-    const bars=[];
-    for(let i=-3;i<=3;i++) bars.push(cyl(g,.09,.09,3.4,mat(0x2c2c3d,{metalness:.7,roughness:.4}),i*.95,8.4,.38,7));
+    const barsGroup=new THREE.Group(); barsGroup.name='PortcullisBars'; g.add(barsGroup);
+    const iron=mat(0x2c2c3d,{metalness:.72,roughness:.38});
+    for(let i=-4;i<=4;i++){
+      cyl(barsGroup,.1,.13,8.7,iron,i*.82,4.35,0,7);
+      cone(barsGroup,.17,.55,iron,i*.82,-.18,0,7).rotation.x=Math.PI;
+    }
+    [.55,2.35,4.15,5.95,7.75].forEach(y=>box(barsGroup,7.15,.22,.2,iron,0,y,0));
     kingdomBanner(g,-5.4,10.8,.35,0,0x7a2e4d);
     kingdomBanner(g,5.4,10.8,.35,0,0x274e7d);
     world.add(g); registerCastlePlacement('GateArch',g);
-    const gateParts=[left,right].map(post=>registerBuildingPart(post,'gate post',520,[],{boundsRadius:2.2,material:'stone'}));
+    const dx=Math.cos(ry)*3.9,dz=-Math.sin(ry)*3.9;
+    const collider=addSegmentCollider(x-dx,z-dz,x+dx,z+dz,.42,
+      {height:9.2,owner:'portcullis'});
+    const gateParts=[left,right].map((post,i)=>{
+      const lx=i?-4.1:4.1;
+      const wx=x+lx*Math.cos(ry),wz=z-lx*Math.sin(ry);
+      const postCollider=addBoxCollider(wx,wz,.78,.9,ry,{height:10.5,owner:'gate-post'});
+      return registerBuildingPart(post,'gate post',520,[],{collider:postCollider,boundsRadius:2.2,material:'stone'});
+    });
     registerBuildingPart(lintel,'gate lintel',420,gateParts,{boundsRadius:4.8,material:'stone'});
-    bars.forEach(bar=>registerBuildingPart(bar,'portcullis',180,gateParts,{boundsRadius:1.4,material:'metal'}));
+    const part=registerBuildingPart(barsGroup,'portcullis',760,gateParts,
+      {collider,boundsRadius:4.2,material:'metal',structureId:'kingdom-gate'});
+    part.worldPos.set(x,4.4,z); part.homeWorldY=4.4;
+    gates.push({x,z,ry,group:g,barsGroup,clonePortcullis:null,cloneBaseY:0,
+      collider,part,open:0,target:0,destroyed:false,attackCd:0});
   };
   gate(0,-CORE.halfD+1.75,0); gate(0,CORE.halfD-1.75,Math.PI);
   gate(-CORE.halfW+1.75,0,Math.PI/2); gate(CORE.halfW-1.75,0,-Math.PI/2);
@@ -1623,7 +1696,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     const column=cyl(keep,.42,.52,6.8,stoneMat,x,3.4,6.35,14);
     detailMeshes.push(column);
   });
-  const keepCollider=addCollider(0,-25,12.2,{height:20}); registerCastlePlacement('RoyalKeep',keep);
+  const keepCollider=addBoxCollider(0,-25,13.7,5.8,0,{height:20,owner:'keep'}); registerCastlePlacement('RoyalKeep',keep);
   const keepPart=registerBuildingPart(keepBody,'keep wall',1800,[],{collider:keepCollider,boundsRadius:13,material:'stone',structureId:'royal-keep'});
   registerBuildingPart(keepCrown,'keep battlement',520,[keepPart],{boundsRadius:13,material:'stone'});
   registerBuildingPart(keepRoof,'keep roof',760,[keepPart],{boundsRadius:13,material:'tile'});
@@ -1638,8 +1711,8 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   house(-36,4,Math.PI/2,8,7,5.4,0xc9b8d8,0); house(36,4,-Math.PI/2,8,7,5.4,0xb8c9d8,1);
   towerAt(-18,-13,17,3.0,2); towerAt(18,-13,17,3.0,3);
   towerAt(-18,21,16,2.8,1); towerAt(18,21,16,2.8,0);
-  marketStall(-13,10,.18,0x7a2e4d); marketStall(13,10,-.18,0x274e7d);
-  marketStall(-13,-10,-.12,0x5b2ea6); marketStall(13,-10,.12,0x8a4a24);
+  marketStall(-16,12,.18,0x7a2e4d); marketStall(16,12,-.18,0x274e7d);
+  marketStall(-16,-12,-.12,0x5b2ea6); marketStall(16,-12,.12,0x8a4a24);
   marketStall(-25,27,.08,0x274e7d); marketStall(25,27,-.08,0x7a2e4d);
 
   // Central fountain.
@@ -1663,14 +1736,14 @@ function crystal(x,z,s=1,color=0x7ae7ff){
    [-32,-27],[32,-27],[-32,31],[32,31]].forEach(([x,z])=>torch(x,z));
   [[-31,-29],[31,-29],[-41,14],[41,14],[-10,31],[10,31]].forEach(([x,z],i)=>pine(x,z,1.05+i*.08));
   [[-22,-29],[22,-29],[-41,-24],[41,-24],[-7,-20],[7,-20]].forEach(([x,z],i)=>broadleaf(x,z,1+i*.06));
-  [[-10,13],[10,13],[-16,-13],[16,-13],[-24,24],[24,24],[-7,-18],[7,18]].forEach(([x,z])=>barrelAt(x,z));
-  [[-11,7],[11,7],[-15,-7],[15,-7],[-21,30],[21,30],[-31,10],[31,-16]].forEach(([x,z],i)=>crateAt(x,z,i*.37));
+  [[-12,15],[12,15],[-20,-15],[20,-15],[-24,24],[24,24],[-9,-20],[9,20]].forEach(([x,z])=>barrelAt(x,z));
+  [[-13,9],[13,9],[-19,-9],[19,-9],[-21,30],[21,30],[-31,10],[31,-16]].forEach(([x,z],i)=>crateAt(x,z,i*.37));
   crystal(-34,-30,1.15,0x7ae7ff); crystal(34,-30,1.15,0xff7ad9);
   crystal(-40,29,.95,0xb45cff); crystal(40,29,.95,0xffd76a);
   signpost(-7,7,.5); signpost(7,-7,-2.2); signpost(-18,2,1.2); signpost(18,-2,-1.8);
   lanternPost(-9,-9); lanternPost(9,9); lanternPost(-24,12); lanternPost(24,-12); lanternPost(-6,24); lanternPost(6,-19);
   rockCluster(-33,18,1.15); rockCluster(33,-18,1.05); rockCluster(-14,-29,.9); rockCluster(14,31,.95);
-  flowerCart(-17,7,.25); flowerCart(17,-7,-.3); flowerCart(-30,-4,1.35); flowerCart(30,4,-1.25);
+  flowerCart(-20,9,.25); flowerCart(20,-9,-.3); flowerCart(-32,-7,1.35); flowerCart(32,7,-1.25);
 
 
   // Outer kingdom: meadow, forest, river, lake, ruins, and boundary.
@@ -1707,15 +1780,23 @@ function crystal(x,z,s=1,color=0x7ae7ff){
         }`
     });
     const riverPts=[];
-    for(let z=-WORLD.halfD-8;z<=WORLD.halfD+8;z+=4){
+    for(let z=-WORLD.halfD-8;z<=WORLD.halfD+8;z+=2.5){
       riverPts.push([riverCenterX(z),z]);
     }
     const riverPos=[],riverUv=[],riverIndex=[];
+    const cross=[-4.65,-3.7,-1.8,0,1.8,3.7,4.65];
     riverPts.forEach(([cx,z],i)=>{
-      const y=waterLevelAt(cx,z)+.02;
-      riverPos.push(cx-5.2,y,z,cx+5.2,y,z);
-      riverUv.push(0,i/(riverPts.length-1),1,i/(riverPts.length-1));
-      if(i>0){ const a=(i-1)*2; riverIndex.push(a,a+1,a+2,a+1,a+3,a+2); }
+      const y=riverWaterLevel(z);
+      cross.forEach((offset,j)=>{
+        const edge=Math.abs(offset)/4.65;
+        riverPos.push(cx+offset,y-edge*edge*.34,z);
+        riverUv.push(j/(cross.length-1),i/(riverPts.length-1));
+      });
+      if(i>0){
+        const a=(i-1)*cross.length,b=i*cross.length;
+        for(let j=0;j<cross.length-1;j++)
+          riverIndex.push(a+j,b+j,a+j+1,a+j+1,b+j,b+j+1);
+      }
     });
     const riverGeo=new THREE.BufferGeometry();
     riverGeo.setAttribute('position',new THREE.Float32BufferAttribute(riverPos,3));
@@ -1726,7 +1807,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     world.userData.river=river;
     const lake=new THREE.Mesh(new THREE.CircleGeometry(1,44),waterMaterial);
     lake.rotation.x=-Math.PI/2; lake.scale.set(15.5,10.5,1);
-    lake.position.set(74,-.7,50); lake.renderOrder=3; world.add(lake);
+    lake.position.set(74,-.62,50); lake.renderOrder=3; world.add(lake);
     world.userData.lake=lake;
 
     // Small waterfall where the river enters from the northern cliffs.
@@ -1737,6 +1818,25 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     fall.position.set(fallX,2.4,-70.5); fall.rotation.x=.18; fall.renderOrder=4;
     world.add(fall); livingWorld.waterfall=fall;
     rockCluster(fallX-6,-69,2.4); rockCluster(fallX+6,-69,2.1); rockCluster(fallX,-64,1.4);
+
+    // Shallow ford south of the bridge, marked by flat stepping stones.
+    for(let i=0;i<7;i++){
+      const z=34+Math.sin(i*1.7)*1.1;
+      const x=riverCenterX(34)-3.6+i*1.2;
+      const stone=mesh(new THREE.DodecahedronGeometry(.72,0),stoneMat,x,riverWaterLevel(z)+.08,z);
+      stone.scale.set(1.15,.38,.9); stone.rotation.y=i*.7;
+      stone.castShadow=true; stone.receiveShadow=true; world.add(stone);
+    }
+    for(let z=-62;z<=62;z+=7.5){
+      const cx=riverCenterX(z);
+      [-1,1].forEach(side=>{
+        if(Math.abs(z)<7||Math.abs(z-34)<5) return;
+        const rock=mesh(new THREE.DodecahedronGeometry(.55+((z*13)%3)*.12,0),stoneMat,
+          cx+side*5.15,terrainHeight(cx+side*5.15,z)+.18,z+side*1.3);
+        rock.scale.set(1.2,.62,.9); rock.rotation.set(z*.1,z*.23,0);
+        rock.castShadow=true; rock.receiveShadow=true; world.add(rock);
+      });
+    }
 
     // Bridge fallback. The Blender nature kit replaces this visual when loaded.
     const bridge=new THREE.Group(); bridge.name='RiverBridgeFallback'; world.add(bridge);
@@ -1759,7 +1859,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       const rail=box(bridge,24,.18,.22,woodMat,63.5,bridgeHeight(63.5,0)+1.12,z);
       registerBuildingPart(rail,'bridge rail',180,bridgeParts,
         {boundsRadius:5,material:'wood',structureId:'river-bridge'});
-      addSegmentCollider(52,z,75,z,.22,{height:2.4,owner:'bridge-rail'});
+      addSegmentCollider(52,z,75,z,.22,{height:4.6,owner:'bridge-rail'});
     });
     [[54,-2.6],[54,2.6],[63.5,-2.6],[63.5,2.6],[73,-2.6],[73,2.6]].forEach(([x,z])=>{
       cyl(bridge,.42,.55,3.2,stoneMat,x,-.6,z,10);
@@ -1810,17 +1910,30 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     let seed=1837465;
     const srand=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
     const sr=(a,b)=>a+srand()*(b-a);
+    const clearings=[[-68,-38,13],[-70,12,15],[-64,48,12],[0,-56,14],[22,56,13],
+      [48,52,15],[80,-42,12],[82,34,11],[-24,-56,11],[34,-52,10]];
     const blocked=(x,z,pad=0)=>{
-      if(Math.abs(x)<CORE.halfW+3&&Math.abs(z)<CORE.halfD+3) return true;
+      if(Math.abs(x)<CORE.halfW+4&&Math.abs(z)<CORE.halfD+4) return true;
       if(Math.abs(x)>WORLD.halfW-2||Math.abs(z)>WORLD.halfD-2) return true;
-      if(isRiver(x,z,2.5+pad)||isLake(x,z,1+pad)) return true;
-      if(x>48&&x<79&&Math.abs(z)<6+pad) return true;
-      if(Math.abs(z)<5.5+pad&&x>38) return true;
-      if(Math.abs(z+18)<4.5+pad&&x<-38) return true;
-      if(Math.abs(x)<5+pad&&z<-28) return true;
-      if(Math.abs(x-18)<5+pad&&z>28) return true;
-      if(Math.hypot(x-48,z-52)<11+pad) return true;
+      if(isRiver(x,z,3.2+pad)||isLake(x,z,1.6+pad)) return true;
+      if(x>46&&x<81&&Math.abs(z)<7+pad) return true;
+      if(Math.abs(z)<7+pad&&x>36) return true;
+      if(Math.abs(z+18)<6+pad&&x<-36) return true;
+      if(Math.abs(x)<6.5+pad&&z<-26) return true;
+      if(Math.abs(x-18)<6.5+pad&&z>26) return true;
+      if(Math.abs(z+38)<4.2+pad&&x<-46&&x>-88) return true;
+      if(Math.abs(x+68)<4.2+pad&&z>-52&&z<58) return true;
+      if(Math.abs(z-34)<4.5+pad&&x>42) return true;
+      for(const [cx,cz,r] of clearings)
+        if(Math.hypot(x-cx,z-cz)<r+pad) return true;
       return false;
+    };
+    const spaced=(x,z,minDist)=>{
+      for(const placement of naturePlacements){
+        if(!/Pine|Broadleaf|Willow/.test(placement.piece)) continue;
+        if(Math.hypot(x-placement.x,z-placement.z)<minDist) return false;
+      }
+      return true;
     };
     const addNature=(piece,x,z,scale=1,ry=null,y=null)=>{
       naturePlacements.push({piece,x,z,y:y===null?terrainHeight(x,z)-.06:y,
@@ -1830,12 +1943,12 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       let placed=0,guard=0;
       while(placed<count&&guard++<count*80){
         const x=sr(region[0],region[1]),z=sr(region[2],region[3]);
-        if(blocked(x,z,1.2)) continue;
+        if(blocked(x,z,1.2)||!spaced(x,z,5.4)) continue;
         const piece=pieces[Math.floor(srand()*pieces.length)];
         const scale=sr(.82,1.42);
         addNature(piece,x,z,scale);
         const placement=naturePlacements[naturePlacements.length-1];
-        const collider=addCollider(x,z,.62*scale,{height:9*scale,owner:'nature-tree'});
+        const collider=addCollider(x,z,.4*scale,{height:9*scale,owner:'nature-tree'});
         const tree={obj:null,canopy:[],x,z,s:scale,hp:170,maxHp:170,collider,
           baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,
           leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true};
@@ -1844,20 +1957,20 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       }
       return placed;
     };
-    scatterTrees(112,[-90,-50,-68,68],['PineA','PineB','BroadleafA','BroadleafB']);
-    scatterTrees(52,[-52,48,-70,-42],['PineA','BroadleafA','BroadleafB']);
-    scatterTrees(42,[48,90,-68,-14],['BroadleafA','BroadleafB','PineB']);
-    scatterTrees(40,[-48,42,42,70],['BroadleafA','PineA','BroadleafB']);
-    scatterTrees(24,[76,90,18,68],['WillowA','BroadleafB']);
+    scatterTrees(88,[-90,-50,-68,68],['PineA','PineB','BroadleafA','BroadleafB','PineA','BroadleafA','DeadTree','Sapling']);
+    scatterTrees(38,[-52,48,-70,-42],['PineA','BroadleafA','BroadleafB']);
+    scatterTrees(30,[48,90,-68,-14],['BroadleafA','BroadleafB','PineB']);
+    scatterTrees(30,[-48,42,42,70],['BroadleafA','PineA','BroadleafB']);
+    scatterTrees(16,[76,90,18,68],['WillowA','BroadleafB']);
     for(let z=-64;z<=64;z+=5.5){
       const cx=riverCenterX(z);
       [-1,1].forEach(side=>{
-        if(srand()<.52){
-          const x=cx+side*sr(7,10.5),zz=z+sr(-2,2);
-          if(!blocked(x,zz,.5)){
+        if(srand()<.38){
+          const x=cx+side*sr(8.5,12),zz=z+sr(-2,2);
+          if(!blocked(x,zz,.5)&&spaced(x,zz,6)){
             addNature(srand()<.55?'WillowA':'BroadleafB',x,zz,sr(.85,1.25));
             const placement=naturePlacements[naturePlacements.length-1];
-            const collider=addCollider(x,zz,.65,{height:9,owner:'nature-tree'});
+            const collider=addCollider(x,zz,.42,{height:9,owner:'nature-tree'});
             const tree={obj:null,canopy:[],x,z:zz,s:placement.scale,hp:170,maxHp:170,
               collider,baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,
               lean:0,leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true};
@@ -1872,18 +1985,24 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       let placed=0,guard=0;
       while(placed<count&&guard++<count*60){
         const x=sr(region[0],region[1]),z=sr(region[2],region[3]);
-        if(blocked(x,z,.4)) continue;
-        addNature(pieces[Math.floor(srand()*pieces.length)],x,z,sr(.75,1.45));
+        if(blocked(x,z,.4)||!spaced(x,z,3.2)) continue;
+        const piece=pieces[Math.floor(srand()*pieces.length)];
+        const sc=sr(.75,1.45);
+        addNature(piece,x,z,sc);
+        if(piece==='RockA'||piece==='RockB')
+          addCollider(x,z,.55*sc,{height:1.1,owner:'rock'});
+        else if(piece==='FallenLog')
+          addCollider(x,z,.5*sc,{height:.8,owner:'log'});
         placed++;
       }
     };
-    scatterSmall(150,['BushA','BushA','RockA','RockB']);
-    scatterSmall(64,['MushroomCluster','FallenLog'],[-90,-46,-68,68]);
-    scatterSmall(52,['RockA','RockB','BushA'],[34,90,34,70]);
+    scatterSmall(104,['BushA','BushA','RockA','RockB','FernTuft','Stump','Sapling']);
+    scatterSmall(42,['MushroomCluster','FallenLog','FernTuft','Stump'],[-90,-46,-68,68]);
+    scatterSmall(34,['RockA','RockB','BushA'],[34,90,34,70]);
     for(let i=0;i<30;i++){
       const a=sr(0,Math.PI*2),r=Math.sqrt(srand());
       const x=74+Math.cos(a)*r*13,z=50+Math.sin(a)*r*8.5;
-      addNature('LilyPad',x,z,sr(.7,1.3),sr(0,6.28),-.64);
+      addNature('LilyPad',x,z,sr(.7,1.3),sr(0,6.28),-.56);
     }
     for(let i=0;i<64;i++){
       const side=i%4;
@@ -2166,6 +2285,12 @@ async function loadCastleKit(){
         const portcullis=pieces.Portcullis.clone(true);
         portcullis.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
         clone.add(portcullis);
+        const gateState=gates.find(gate=>gate.group===placement.group);
+        if(gateState){
+          gateState.clonePortcullis=portcullis;
+          gateState.cloneBaseY=portcullis.position.y;
+          portcullis.position.y=gateState.cloneBaseY+gateState.open*7.4;
+        }
       }
       if(placement.position){
         clone.position.set(...placement.position);
@@ -2203,10 +2328,19 @@ async function loadCastleKit(){
           role=>role==='keep roof'?760:role==='keep battlement'?520:1800,
           role=>role==='keep roof'?'tile':'stone');
       }else if(placement.piece==='GateArch'){
-        registerCloneParts(name=>/portcullis|bar/.test(name)?'portcullis':
+        const gateState=gates.find(gate=>gate.group===placement.group);
+        const parts=registerCloneParts(name=>/portcullis|bar/.test(name)?'portcullis':
           /lintel|arch|top/.test(name)?'gate lintel':'gate post',
-          role=>role==='portcullis'?220:520,
+          role=>role==='portcullis'?760:520,
           role=>role==='portcullis'?'metal':'stone');
+        const portcullisPart=parts.find(part=>part.role==='portcullis');
+        if(gateState&&portcullisPart){
+          gateState.part=portcullisPart;
+          portcullisPart.collider=gateState.collider;
+          gateState.collider.part=portcullisPart;
+          portcullisPart.worldPos.set(gateState.x,4.4,gateState.z);
+          portcullisPart.homeWorldY=4.4;
+        }
       }else if(placement.piece==='Fountain'){
         const findMesh=(root,name)=>{
           const node=root.getObjectByName(name);
@@ -2256,7 +2390,7 @@ async function loadCastleKit(){
 }
 loadCastleKit();
 
-function distanceCulledMaterial(material,maxDist){
+function distanceCulledMaterial(material,maxDist,wind=0){
   if(!material||Array.isArray(material)) return material;
   const clone=material.clone();
   clone.onBeforeCompile=shader=>{
@@ -2266,9 +2400,15 @@ function distanceCulledMaterial(material,maxDist){
          vec3 instanceOrigin=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);
          float instanceDist=distance(cameraPosition,instanceOrigin);
          transformed*=step(instanceDist,${maxDist.toFixed(1)});
+         float windPhase=instanceOrigin.x*.37+instanceOrigin.z*.53;
+         float windWeight=smoothstep(2.2,7.5,transformed.y)*${wind.toFixed(3)};
+         transformed.x+=sin(${ 'uNatureTime' }*1.35+windPhase)*windWeight;
+         transformed.z+=cos(${ 'uNatureTime' }*1.08+windPhase*1.31)*windWeight*.62;
        #endif`);
+    shader.uniforms.uNatureTime=riverUniforms.time;
+    shader.vertexShader='uniform float uNatureTime;\n'+shader.vertexShader;
   };
-  clone.customProgramCacheKey=()=>'nature-distance-'+maxDist;
+  clone.customProgramCacheKey=()=>'nature-distance-'+maxDist+'-wind-'+wind;
   return clone;
 }
 function naturePlacementMatrix(placement){
@@ -2298,7 +2438,7 @@ function syncNaturePlacement(placement){
   }
 }
 async function loadNatureKit(){
-  const treePieces=new Set(['PineA','PineB','BroadleafA','BroadleafB','WillowA']);
+  const treePieces=new Set(['PineA','PineB','BroadleafA','BroadleafB','WillowA','DeadTree','Sapling']);
   try{
     const gltf=await new GLTFLoader().loadAsync('assets/models/nature-kit.glb');
     const pieces={};
@@ -2320,8 +2460,9 @@ async function loadNatureKit(){
       const maxDist=treePieces.has(pieceName)?132:78;
       for(const submesh of submeshes){
         const relative=templateInverse.clone().multiply(submesh.matrixWorld);
+        const isCanopy=/canopy|leaf|needle|foliage|willow/i.test(submesh.name);
         const instanced=new THREE.InstancedMesh(submesh.geometry,
-          distanceCulledMaterial(submesh.material,maxDist),placements.length);
+          distanceCulledMaterial(submesh.material,maxDist,isCanopy?.16:0),placements.length);
         instanced.castShadow=treePieces.has(pieceName);
         instanced.receiveShadow=true;
         instanced.frustumCulled=false;
@@ -2763,14 +2904,16 @@ function updatePlayerVertical(dt){
   const groundY=groundHeightAt(pos.x,pos.z);
   player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);
   player.landT=Math.max(0,player.landT-dt);
+  const swimDepth=waterDepthAt(pos.x,pos.z);
+  const floorY=swimDepth>.85?Math.max(groundY,waterLevelAt(pos.x,pos.z)-1.05):groundY;
   if(player.grounded){
     player.coyote=.12;
     player.airTime=0;
-    if(pos.y>groundY+.45){
+    if(pos.y>floorY+.45){
       player.grounded=false; player.vy=0;
     }else{
-      pos.y+=(groundY-pos.y)*Math.min(1,dt*18);
-      if(Math.abs(pos.y-groundY)<.015) pos.y=groundY;
+      pos.y+=(floorY-pos.y)*Math.min(1,dt*18);
+      if(Math.abs(pos.y-floorY)<.015) pos.y=floorY;
     }
   }else{
     player.coyote=Math.max(0,player.coyote-dt);
@@ -2805,10 +2948,19 @@ function updatePlayerVertical(dt){
       if(player.jumpBuffer>0) updatePlayerVertical(0);
     }
   }
-  const inWater=(isRiver(pos.x,pos.z,-.5)||isLake(pos.x,pos.z,-1)||globalThis.craterPondLevel?.(pos.x,pos.z)!=null)&&
-    pos.y<waterLevelAt(pos.x,pos.z)+.55;
+  const depth=waterDepthAt(pos.x,pos.z);
+  const inWater=depth>.12&&pos.y<waterLevelAt(pos.x,pos.z)+.55;
+  player.waterDepth=inWater?depth:0;
+  if(inWater&&player.grounded&&isRiver(pos.x,pos.z,.35)){
+    const current=riverCurrentAt(pos.x,pos.z);
+    const push=current.speed*clamp(depth/.85,0,1)*dt;
+    pos.x+=current.x*push; pos.z+=current.z*push;
+    resolveCollisions(pos,.72);
+  }
+  if(inWater&&player.grounded&&Math.random()<dt*(2+depth*5))
+    splashWater(pos.clone().setY(waterLevelAt(pos.x,pos.z)+.08),.35+depth*.35,'shock');
   if(inWater&&!player.wasInWater&&player.grounded)
-    splashWater(pos.clone().setY(pos.y+.35),.85,'shock');
+    splashWater(pos.clone().setY(waterLevelAt(pos.x,pos.z)+.08),.85,'shock');
   player.wasInWater=inWater;
   player.inWater=inWater;
   return groundY;
@@ -4325,7 +4477,12 @@ function updateEnemies(dt,t){
     e.slowT=Math.max(0,(e.slowT||0)-dt);
     e.stagger=Math.max(0,(e.stagger||0)-dt*18);
     const ai=ENEMY_AI[e.kind];
-    let speed=e.speed*(e.slowT>0?.42:1)*(e.extSlowFactor??1)*(e.inPond?.68:1)*(e.kind==='golem'&&e.bossPhase===3?1.32:1);
+    const waterDepth=e.kind==='bat'?0:waterDepthAt(e.obj.position.x,e.obj.position.z);
+    e.waterDepth=waterDepth;
+    const waterSlow=e.kind==='slime'?.82:e.kind==='golem'?.9:e.kind==='spider'?.72:.62;
+    let speed=e.speed*(e.slowT>0?.42:1)*(e.extSlowFactor??1)*(e.inPond?.68:1)*
+      (waterDepth>.12?clamp(1-waterDepth*(1-waterSlow),waterSlow,.92):1)*
+      (e.kind==='golem'&&e.bossPhase===3?1.32:1);
     if(e.boundT>0){ e.boundT-=dt; speed=0; }
     e.moving=false;
     e.stateT-=dt;
@@ -4387,6 +4544,21 @@ function updateEnemies(dt,t){
         e.obj.rotation.y=Math.atan2(dir.x,dir.z);
       }else if(dist>e.r+.55){
         const steerTarget=enemySteerTarget(e);
+        const gateInfo=nearestGate(e.obj.position.x,e.obj.position.z);
+        const playerCore=Math.abs(player.obj.position.x)<CORE.halfW&&Math.abs(player.obj.position.z)<CORE.halfD;
+        const enemyCore=Math.abs(e.obj.position.x)<CORE.halfW&&Math.abs(e.obj.position.z)<CORE.halfD;
+        if(e.kind!=='bat'&&playerCore!==enemyCore&&gateInfo.gate&&!gateInfo.gate.destroyed&&
+           gateInfo.gate.open<.72&&gateInfo.dist<4.6){
+          e.obj.rotation.y=Math.atan2(gateInfo.gate.x-e.obj.position.x,gateInfo.gate.z-e.obj.position.z);
+          e.moving=false;
+          if(gateInfo.gate.attackCd<=0){
+            gateInfo.gate.attackCd=.85;
+            kingdomWorld.damageStructure(new THREE.Vector3(gateInfo.gate.x,2.2,gateInfo.gate.z),
+              2.6,e.kind==='golem'?1.5:.42,'shock');
+            fx.debris(new THREE.Vector3(gateInfo.gate.x,2.2,gateInfo.gate.z),8,4);
+            if(sfx.propBreak) sfx.propBreak(new THREE.Vector3(gateInfo.gate.x,2,gateInfo.gate.z));
+          }
+        }else{
         const moveDir=steerTarget.clone().sub(e.obj.position).setY(0);
         if(moveDir.lengthSq()<.01) moveDir.copy(dir); else moveDir.normalize();
         const probeX=e.obj.position.x+moveDir.x*3.2;
@@ -4394,10 +4566,10 @@ function updateEnemies(dt,t){
         for(const c of nearbyColliders(probeX,probeZ,e.r)){
           if(e.kind==='bat'&&c.height<7) continue;
           const hit=colliderDistance(c,probeX,probeZ);
-          if(hit.d<c.r+e.r+.8){
+          if(hit.d<(c.kind==='box'?0:c.r)+e.r+.8){
             const tangent=new THREE.Vector3(-moveDir.z,0,moveDir.x);
             const side=(probeX-hit.x)*tangent.x+(probeZ-hit.z)*tangent.z>=0?1:-1;
-            moveDir.addScaledVector(tangent,side*.85).normalize();
+            moveDir.addScaledVector(tangent,side*1.15).normalize();
             break;
           }
         }
@@ -4410,6 +4582,7 @@ function updateEnemies(dt,t){
         e.obj.position.addScaledVector(moveDir,speed*dt);
         e.obj.rotation.y=Math.atan2(dir.x,dir.z);
         e.moving=true;
+        }
       }else e.obj.rotation.y=Math.atan2(dir.x,dir.z);
     }
     if(e.kind==='golem'){
@@ -4427,14 +4600,23 @@ function updateEnemies(dt,t){
       }
     }
     resolveCollisions(e.obj.position,e.r*.72,{flying:e.kind==='bat'});
+    if(e.kind!=='bat'&&waterDepth>.18&&isRiver(e.obj.position.x,e.obj.position.z,.35)){
+      const current=riverCurrentAt(e.obj.position.x,e.obj.position.z);
+      const push=current.speed*clamp(waterDepth/.9,0,1)*(e.kind==='golem'?.25:.72)*dt;
+      e.obj.position.x+=current.x*push; e.obj.position.z+=current.z*push;
+      resolveCollisions(e.obj.position,e.r*.72);
+      if(e.moving&&Math.random()<dt*(e.kind==='golem'?5:2.4))
+        splashWater(e.obj.position.clone().setY(waterLevelAt(e.obj.position.x,e.obj.position.z)+.08),
+          e.kind==='golem'?1.15:.5,'shock');
+    }
     enemies.forEach(other=>{
       if(other===e||other.state==='dead') return;
       const dx=e.obj.position.x-other.obj.position.x, dz=e.obj.position.z-other.obj.position.z;
-      const min=(e.r+other.r)*.72, d2=dx*dx+dz*dz;
+      const min=(e.r+other.r)*1.05, d2=dx*dx+dz*dz;
       if(d2>.0001&&d2<min*min){
         const d=Math.sqrt(d2);
-        e.obj.position.x+=dx/d*(min-d)*.18;
-        e.obj.position.z+=dz/d*(min-d)*.18;
+        e.obj.position.x+=dx/d*(min-d)*.32;
+        e.obj.position.z+=dz/d*(min-d)*.32;
       }
     });
     const gait=ENEMY_GAIT[e.kind]||ENEMY_GAIT.goblin;
@@ -4580,7 +4762,12 @@ function updateEnemies(dt,t){
     }
     if(e.obj.userData.externalEnemy&&e.kind!=='bat'&&e.kind!=='darkmage'){
       rootPitch*=.22; rootRoll*=.3;
-      rootY=e.baseY+groundY+(e.kind==='darkmage'?.18:0);
+      rootY=e.baseY+groundY;
+    }
+    if(e.kind==='slime'&&waterDepth>.48){
+      rootY=Math.max(rootY,waterLevelAt(e.obj.position.x,e.obj.position.z)-.18);
+    }else if(e.kind!=='bat'&&e.kind!=='golem'&&waterDepth>.85){
+      rootY=Math.max(rootY,e.baseY+waterLevelAt(e.obj.position.x,e.obj.position.z)-1.0);
     }
     e.obj.position.y=rootY;
     e.obj.rotation.x=enemySpring(e,'rootPitch',rootPitch,dt,e.kind==='golem'?6:9,.92);
@@ -4592,26 +4779,61 @@ function updateEnemies(dt,t){
   updateBossHud();
 }
 
+function updateGates(dt){
+  for(const gate of gates){
+    const part=gate.part;
+    gate.destroyed=!!part&&!part.retired&&(part.state==='rubble'||part.state==='falling'||part.hp<=0);
+    const playerDist=Math.hypot(player.obj.position.x-gate.x,player.obj.position.z-gate.z);
+    const doorwayBusy=enemies.some(e=>e.state!=='dead'&&e.kind!=='bat'&&
+      Math.hypot(e.obj.position.x-gate.x,e.obj.position.z-gate.z)<3.4);
+    gate.target=!gate.destroyed&&state.playing&&player.alive&&(playerDist<8.6||doorwayBusy&&gate.open>.65)?1:0;
+    const before=gate.open;
+    gate.open=clamp(gate.open+clamp(gate.target-gate.open,-dt*.62,dt*.62),0,1);
+    if(Math.abs(gate.open-before)>.0001&&typeof sfx!=='undefined'&&sfx.creak)
+      sfx.creak(new THREE.Vector3(gate.x,3,gate.z),.55);
+    gate.collider.enabled=!gate.destroyed&&gate.open<.72;
+    if(gate.barsGroup&&!gate.barsGroup.userData.castleReplaced)
+      gate.barsGroup.position.y=gate.open*7.4;
+    if(gate.clonePortcullis&&gate.part?.state!=='rubble'&&gate.part?.state!=='falling')
+      gate.clonePortcullis.position.y=gate.cloneBaseY+gate.open*7.4;
+    gate.attackCd=Math.max(0,gate.attackCd-dt);
+  }
+}
+function nearestGate(x,z){
+  let best=null,bestD=1e9;
+  for(const gate of gates){
+    const d=Math.hypot(x-gate.x,z-gate.z);
+    if(d<bestD){ best=gate; bestD=d; }
+  }
+  return {gate:best,dist:bestD};
+}
 function enemySteerTarget(e){
   const from=e.obj.position,to=player.obj.position;
   const fromCore=Math.abs(from.x)<CORE.halfW&&Math.abs(from.z)<CORE.halfD;
   const toCore=Math.abs(to.x)<CORE.halfW&&Math.abs(to.z)<CORE.halfD;
   if(e.kind!=='bat'&&fromCore!==toCore){
-    const gates=[[0,-CORE.halfD],[0,CORE.halfD],[-CORE.halfW,0],[CORE.halfW,0]];
-    gates.sort((a,b)=>(Math.hypot(from.x-a[0],from.z-a[1])+Math.hypot(to.x-a[0],to.z-a[1]))-
+    const gatePts=(typeof gates!=='undefined'&&gates.length)?gates.map(g=>[g.x,g.z]):[[0,-CORE.halfD],[0,CORE.halfD],[-CORE.halfW,0],[CORE.halfW,0]];
+    gatePts.sort((a,b)=>(Math.hypot(from.x-a[0],from.z-a[1])+Math.hypot(to.x-a[0],to.z-a[1]))-
       (Math.hypot(from.x-b[0],from.z-b[1])+Math.hypot(to.x-b[0],to.z-b[1])));
-    return new THREE.Vector3(gates[0][0],0,gates[0][1]);
+    return new THREE.Vector3(gatePts[0][0],0,gatePts[0][1]);
   }
   if(e.kind!=='bat'){
     const fromRiverSide=from.x-riverCenterX(from.z);
     const toRiverSide=to.x-riverCenterX(to.z);
     const crossesRiver=fromRiverSide*toRiverSide<0&&Math.abs(fromRiverSide)>5&&Math.abs(toRiverSide)>5;
-    if(crossesRiver&&Math.abs(from.z)>6) return new THREE.Vector3(63.5,0,0);
+    if(crossesRiver&&Math.abs(from.z)>6){
+      if(from.z>19&&to.z>10) return new THREE.Vector3(riverCenterX(34),0,34);
+      return new THREE.Vector3(63.5,0,0);
+    }
   }
   return to;
 }
 function spawnEnemy(kind){
-  const candidates=spawnGates.filter(gate=>
+  const playerCore=Math.abs(player.obj.position.x)<CORE.halfW&&Math.abs(player.obj.position.z)<CORE.halfD;
+  let candidates=spawnGates.filter(gate=>
+    Math.hypot(gate.x-player.obj.position.x,gate.z-player.obj.position.z)>26&&
+    (Math.abs(gate.x)<CORE.halfW&&Math.abs(gate.z)<CORE.halfD)===playerCore);
+  if(!candidates.length) candidates=spawnGates.filter(gate=>
     Math.hypot(gate.x-player.obj.position.x,gate.z-player.obj.position.z)>26);
   const gate=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]
     :spawnGates[Math.floor(Math.random()*spawnGates.length)];
@@ -5416,6 +5638,11 @@ function resetBuildingParts(){
     if(part.collider) part.collider.enabled=true;
   });
   if(world.userData.fountainWater) world.userData.fountainWater.visible=true;
+  gates.forEach(gate=>{
+    gate.open=0; gate.target=0; gate.destroyed=false; gate.collider.enabled=true;
+    if(gate.barsGroup) gate.barsGroup.position.y=0;
+    if(gate.clonePortcullis) gate.clonePortcullis.position.y=gate.cloneBaseY;
+  });
   syncCastleInstanceParts();
 }
 function repairKingdom(fraction=.3){
@@ -7853,7 +8080,7 @@ function updateAimPoint(){
   }
 }
 
-const skillKeys={Digit1:'fire',Digit2:'spear',Digit3:'circle',Digit4:'meteor',Digit5:'nova'};
+const skillKeys={Digit1:'fire',Digit2:'spear',Digit3:'circle',Digit4:'meteor',Digit5:'nova',Digit6:'gravechill',Digit7:'kingsgale',Digit8:'rootbound',Digit9:'ember'};
 addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.repeat) return;
@@ -7870,7 +8097,8 @@ addEventListener('keydown',e=>{
 /* Every skill icon supports tap and hold. Sliding far from the icon or
    tapping Cancel safely cancels the cast with a partial mana refund. */
 [['sk-fire','fire'],['sk-spear','spear'],['sk-circle','circle'],
- ['sk-meteor','meteor'],['sk-nova','nova']].forEach(([id,fallbackKind])=>{
+ ['sk-meteor','meteor'],['sk-nova','nova'],['sk-slot6','gravechill'],
+ ['sk-slot7','kingsgale'],['sk-slot8','rootbound'],['sk-slot9','ember']].forEach(([id,fallbackKind])=>{
   const el=document.getElementById(id);
   let startX=0,startY=0,cancelled=false;
   el.addEventListener('pointerdown',e=>{
@@ -7974,9 +8202,7 @@ if(jumpButton){
 document.getElementById('btn-dash').addEventListener('pointerdown',e=>{e.preventDefault();tryDash();});
 {
   const el=document.getElementById('btn-ult');
-  el.addEventListener('pointerdown',e=>{e.preventDefault();beginCast(globalThis.ArcanumExtension?.loadout?.[3]||'meteor','touch');});
-  el.addEventListener('pointerup',e=>{e.preventDefault();releaseCast(globalThis.ArcanumExtension?.loadout?.[3]||'meteor');});
-  el.addEventListener('pointercancel',()=>cancelCast('cancelled'));
+  el.addEventListener('pointerdown',e=>{e.preventDefault();globalThis.ArcanumExtension?.openSkillPicker?.();});
 }
 
 function openSettings(){
@@ -9422,6 +9648,7 @@ const SPELL_DEFS={
   still:{name:'Still Hour',short:'STILL',cost:48,cd:22,color:0xe8e4ff,accent:'#e8e4ff',role:'Time',verb:'Tap to stop time, then prime spells',desc:'Freeze the kingdom briefly and prime up to two spells.',unlock:'Win three duels or earn five badges',icon:'M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36zM24 14v11l8 5'},
 };
 const STARTER_SPELLS=['fire','spear','circle','meteor','nova'];
+const DEFAULT_SPELLS=['fire','spear','circle','meteor','nova','gravechill','kingsgale','rootbound','ember'];
 const UNLOCK_SPELLS=['gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still'];
 const DRAW_SPELLS=new Set(['hexwall','teeth','starfall','oathline']);
 const POUR_SPELLS=new Set(['gravechill','kingsgale','rootbound']);
@@ -9433,15 +9660,17 @@ Object.entries(SPELL_DEFS).forEach(([id,def])=>{
   if(state.skillCd[id]===undefined) state.skillCd[id]=0;
 });
 function extDefaultProfile(){
-  return {version:2,unlocked:[...STARTER_SPELLS],loadout:[...STARTER_SPELLS],
+  return {version:3,unlocked:[...DEFAULT_SPELLS],loadout:[...DEFAULT_SPELLS],
     badgeDates:{},hits:{},runHistory:[],topRuns:[],dailyBest:{},weeklyBest:{},
     duel:{wins:0,losses:0,rating:1000,streak:0},tutorial:{step:0,done:false},
     deathCauses:{},spellKills:{},dailyDate:'',dailyScore:0};
 }
 Object.assign(profile,{...extDefaultProfile(),...profile});
-profile.version=2;
-profile.unlocked=Array.isArray(profile.unlocked)?profile.unlocked:[...STARTER_SPELLS];
-profile.loadout=Array.isArray(profile.loadout)&&profile.loadout.length===5?profile.loadout:[...STARTER_SPELLS];
+profile.version=3;
+profile.unlocked=[...new Set([...DEFAULT_SPELLS,...(Array.isArray(profile.unlocked)?profile.unlocked:[])])];
+profile.loadout=Array.isArray(profile.loadout)?profile.loadout.filter(id=>SPELL_DEFS[id]):[];
+for(const id of DEFAULT_SPELLS) if(profile.loadout.length<9&&!profile.loadout.includes(id)) profile.loadout.push(id);
+profile.loadout=profile.loadout.slice(0,9);
 profile.badgeDates=profile.badgeDates||{}; profile.hits=profile.hits||{};
 profile.runHistory=profile.runHistory||[]; profile.topRuns=profile.topRuns||[];
 profile.dailyBest=profile.dailyBest||{}; profile.weeklyBest=profile.weeklyBest||{};
@@ -9460,14 +9689,14 @@ const ext={
   run:{startedAt:performance.now(),lastThreat:'unknown',casts:{},damage:{}},
   frame:{times:[],acc:0,lastQualityCheck:0,errors:[],ready:false,warmupQueue:[],warmupDone:false},
   physics:{share:1,jobs:[],jobToken:0,eventLog:[],seed:1},
-  panelReturnFocus:null,suppressRelease:null,remapAction:null,labAugmented:false,
+  panelReturnFocus:null,suppressRelease:null,remapAction:null,labAugmented:false,pickerMode:false,pickerSlot:0,
   isDrawSpell:kind=>DRAW_SPELLS.has(kind),
 };
 globalThis.ArcanumExtension=ext;
 const $id=id=>document.getElementById(id);
 function announce(text){ const el=$id('live-notice'); if(el) el.textContent=text; }
 function spellUnlocked(id){
-  if(STARTER_SPELLS.includes(id)||profile.unlocked.includes(id)) return true;
+  if(DEFAULT_SPELLS.includes(id)||profile.unlocked.includes(id)) return true;
   const wave=Math.max(profile.bestWave||0,state.wave||0);
   const rules={
     gravechill:wave>=3,kingsgale:wave>=3,
@@ -9483,13 +9712,13 @@ function spellUnlocked(id){
 }
 function refreshUnlocks(){ UNLOCK_SPELLS.forEach(spellUnlocked); }
 function loadoutAllowed(){
-  return !state.playing||state.settingsOpen||state.waveTransition||ext.duel.readyT>0;
+  return true; // Tab picker pauses play, so swapping is always deliberate and safe.
 }
 function applyLoadout(){
-  ext.loadout=profile.loadout.filter(id=>SPELL_DEFS[id]&&spellUnlocked(id));
-  [...STARTER_SPELLS,...UNLOCK_SPELLS].forEach(id=>{ if(ext.loadout.length<5&&!ext.loadout.includes(id)&&spellUnlocked(id)) ext.loadout.push(id); });
-  ext.loadout=ext.loadout.slice(0,5); profile.loadout=[...ext.loadout];
-  const slotIds=['sk-fire','sk-spear','sk-circle','sk-meteor','sk-nova'];
+  ext.loadout=[...new Set(profile.loadout.filter(id=>SPELL_DEFS[id]&&spellUnlocked(id)))];
+  [...DEFAULT_SPELLS,...UNLOCK_SPELLS].forEach(id=>{ if(ext.loadout.length<9&&!ext.loadout.includes(id)&&spellUnlocked(id)) ext.loadout.push(id); });
+  ext.loadout=ext.loadout.slice(0,9); profile.loadout=[...ext.loadout];
+  const slotIds=['sk-fire','sk-spear','sk-circle','sk-meteor','sk-nova','sk-slot6','sk-slot7','sk-slot8','sk-slot9'];
   ext.loadout.forEach((id,i)=>{
     const def=SPELL_DEFS[id], el=$id(slotIds[i]); if(!el) return;
     SKILLS[id].el=slotIds[i]; el.dataset.spell=id; el.title=def.name;
@@ -9501,11 +9730,11 @@ function applyLoadout(){
     if(id==='ember'&&!clip){ clip=document.createElement('span'); clip.className='clip'; el.appendChild(clip); }
     if(clip){ clip.textContent=ext.clip.reload>0?'RLD':ext.clip.ember; clip.style.display=id==='ember'?'block':'none'; }
     el.classList.toggle('selected',ext.input.device==='gamepad'&&ext.selectedSlot===i);
-    const glyphs=settings.glyphStyle==='playstation'?['TRI','CIR','CRO','SQR','R1']:['Y','B','A','X','RB'];
+    const glyphs=settings.glyphStyle==='playstation'?['TRI','CIR','CRO','SQR','R1','L1','L2','R2','OPT']:['Y','B','A','X','RB','LB','LT','RT','MENU'];
     el.querySelector('.key').textContent=ext.input.device==='gamepad'?glyphs[i]:String(i+1);
     skillKeys['Digit'+(i+1)]=id;
   });
-  const ult=$id('btn-ult'); if(ult) ult.textContent=SPELL_DEFS[ext.loadout[3]].short;
+  const ult=$id('btn-ult'); if(ult) ult.textContent='SKILLS';
   updateSkillBar(true);
 }
 function spellGlyph(def){
@@ -9518,10 +9747,12 @@ function renderGrimoire(){
   const slots=$id('loadout-slots'), grid=$id('grimoire-grid'), detail=$id('grimoire-detail');
   slots.innerHTML=ext.loadout.map((id,i)=>{
     const def=SPELL_DEFS[id];
-    return `<button class="loadout-slot" data-slot="${i}" style="--accent:${def.accent}" aria-label="Slot ${i+1} ${def.name}"><b>${i+1}</b>${spellIconSvg(def)}<span>${def.short}</span></button>`;
+    return `<button class="loadout-slot ${ext.pickerMode&&ext.pickerSlot===i?'selected':''}" data-slot="${i}" style="--accent:${def.accent}" aria-label="Slot ${i+1} ${def.name}"><b>${i+1}</b>${spellIconSvg(def)}<span>${def.short}</span></button>`;
   }).join('');
   slots.querySelectorAll('[data-slot]').forEach(btn=>btn.addEventListener('click',()=>{
-    const slot=Number(btn.dataset.slot), id=ext.selectedSpell;
+    const slot=Number(btn.dataset.slot);
+    if(ext.pickerMode){ ext.pickerSlot=slot; ext.selectedSpell=ext.loadout[slot]; renderGrimoire(); return; }
+    const id=ext.selectedSpell;
     if(!spellUnlocked(id)){ banner('SPELL LOCKED',SPELL_DEFS[id].unlock); return; }
     if(!loadoutAllowed()){ banner('LOADOUT LOCKED','Change spells between waves or in settings.'); return; }
     const existing=ext.loadout.indexOf(id);
@@ -9537,7 +9768,17 @@ function renderGrimoire(){
       <b>${def.short}</b><span class="spell-meta"><i>${def.cost} MP</i><i>${def.cd}s</i></span></button>`;
   }).join('');
   grid.querySelectorAll('[data-spell]').forEach(btn=>btn.addEventListener('click',()=>{
-    ext.selectedSpell=btn.dataset.spell; renderGrimoire();
+    ext.selectedSpell=btn.dataset.spell;
+    if(ext.pickerMode){
+      const id=ext.selectedSpell,slot=ext.pickerSlot;
+      if(!spellUnlocked(id)){ banner('SPELL LOCKED',SPELL_DEFS[id].unlock); renderGrimoire(); return; }
+      const existing=ext.loadout.indexOf(id);
+      if(existing>=0) ext.loadout[existing]=ext.loadout[slot];
+      ext.loadout[slot]=id; profile.loadout=[...ext.loadout]; saveProfile(true);
+      applyLoadout(); ext.pickerSlot=(slot+1)%9;
+      announce(SPELL_DEFS[id].name+' assigned to slot '+(slot+1));
+    }
+    renderGrimoire();
     if(sfx.playSample) sfx.playSample('ui_page',{vol:.42,bus:'ui'});
   }));
   const def=SPELL_DEFS[ext.selectedSpell];
@@ -9564,7 +9805,7 @@ function renderCodex(){
   const monsters=Object.entries(KIND).map(([id,k])=>`<p><b>${id}</b>: ${k.hp} HP, ${k.dmg} damage. Watch the red telegraph, then dash or ward.</p>`).join('');
   $id('codex-content').innerHTML=`
     <div><h4>SPELLS</h4>${spells}</div>
-    <div><h4>CONTROLS</h4><p>Keyboard and mouse: WASD, mouse aim, click or E basic spell, Space jump, 1 to 5 loadout, Shift dash, F ward, Escape cancel.</p>
+    <div><h4>CONTROLS</h4><p>Keyboard and mouse: WASD, mouse aim, click or E basic spell, Space jump, 1 to 9 skills, Tab skill picker, Shift dash, F ward, Escape cancel.</p>
     <p>Touch: left joystick, drag right side to look, hold skill icons. Draw spells use the same held finger.</p>
     <p>Controller: left stick move, right stick look, LB and RB select, RT cast selected, LT ward, A basic spell, X dash, Y jump, B cancel, Start settings.</p>
     <h4>GROUND COMBOS</h4><p>Fire plus wind spreads flame. Frost on burning ground makes steam. Roots restore scorched earth. Cyclones take the element below. Cracked ground empowers pillars and lightning. A full charge meteor in low wet ground can break the aquifer and fill its crater with groundwater. Lightning spreads through crater ponds, frost seals them, and fire boils them down.</p>
@@ -9580,9 +9821,23 @@ function openPanel(id){
 }
 function closePanel(id){
   $id(id).classList.add('hidden');
+  if(id==='grimoire-panel') ext.pickerMode=false;
   if($id('settings-panel').classList.contains('hidden')) state.settingsOpen=false;
   ext.panelReturnFocus?.focus?.();
 }
+function openSkillPicker(){
+  ext.pickerMode=true;
+  ext.pickerSlot=clamp(ext.selectedSlot||0,0,8);
+  ext.selectedSpell=ext.loadout[ext.pickerSlot];
+  renderGrimoire(); openPanel('grimoire-panel');
+  $id('grimoire-help').textContent='Tab picker: press 1 to 9 to choose a slot, then click a spell. Tab or Escape returns to battle.';
+}
+function closeSkillPicker(){
+  closePanel('grimoire-panel');
+  if(state.playing&&player.alive&&!IS_TOUCH) renderer.domElement.requestPointerLock?.();
+}
+ext.openSkillPicker=openSkillPicker;
+ext.closeSkillPicker=closeSkillPicker;
 function badgeProgress(badge){
   const p=profile;
   const values={firstWave:[p.bestWave,2],waveFive:[p.bestWave,5],waveTen:[p.bestWave,10],
@@ -9659,9 +9914,9 @@ function validateProfileData(data){
   clean.tutorial={step:clamp(Math.floor(Number(data.tutorial?.step)||0),0,TUTORIAL_STEPS.length),
     done:data.tutorial?.done===true};
   clean.unlocked=data.unlocked; clean.loadout=data.loadout; clean.badges=data.badges;
-  clean.unlocked=[...new Set([...STARTER_SPELLS,...(Array.isArray(clean.unlocked)?clean.unlocked:[])])].filter(id=>SPELL_DEFS[id]);
-  clean.loadout=Array.isArray(clean.loadout)?clean.loadout.filter(id=>SPELL_DEFS[id]&&clean.unlocked.includes(id)).slice(0,5):[...STARTER_SPELLS];
-  STARTER_SPELLS.forEach(id=>{ if(clean.loadout.length<5&&!clean.loadout.includes(id)) clean.loadout.push(id); });
+  clean.unlocked=[...new Set([...DEFAULT_SPELLS,...(Array.isArray(clean.unlocked)?clean.unlocked:[])])].filter(id=>SPELL_DEFS[id]);
+  clean.loadout=Array.isArray(clean.loadout)?[...new Set(clean.loadout.filter(id=>SPELL_DEFS[id]&&clean.unlocked.includes(id)))].slice(0,9):[...DEFAULT_SPELLS];
+  DEFAULT_SPELLS.forEach(id=>{ if(clean.loadout.length<9&&!clean.loadout.includes(id)) clean.loadout.push(id); });
   clean.badges=Array.isArray(clean.badges)?clean.badges.filter(id=>BADGES.some(b=>b.id===id)):[];
   return clean;
 }
@@ -11047,7 +11302,7 @@ function bindComfortSettings(){
   addEventListener('keydown',e=>{
     if(!ext.remapAction) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if(e.code!=='Escape') settings.keymap[ext.remapAction]=e.code;
+    if(e.code!=='Escape'&&e.code!=='Tab'&&!/^Digit[1-9]$/.test(e.code)) settings.keymap[ext.remapAction]=e.code;
     ext.remapAction=null; save();
   },true);
   addEventListener('keydown',e=>{
@@ -11092,7 +11347,7 @@ function setInputDevice(device){
   if(ext.input.device===device) return;
   ext.input.device=device; applyLoadout(); updateTutorial();
   const prompt=$id('device-prompt');
-  prompt.textContent=device==='gamepad'?'CONTROLLER · RT CAST · LT WARD':device==='touch'?'TOUCH · HOLD SKILLS':'KEYBOARD · 1 TO 5';
+  prompt.textContent=device==='gamepad'?'CONTROLLER · RT CAST · LT WARD':device==='touch'?'TOUCH · HOLD SKILLS':'KEYBOARD · 1 TO 9 · TAB SKILLS';
   prompt.classList.remove('hidden');
   clearTimeout(setInputDevice.timer);
   setInputDevice.timer=setTimeout(()=>prompt.classList.add('hidden'),3200);
@@ -11134,10 +11389,10 @@ function pollGamepad(dt){
   const edge=i=>pressed(i)&&!ext.input.prevButtons[i]&&!ext.input.hushed.has(i);
   const released=i=>!pressed(i)&&ext.input.prevButtons[i];
   pad.buttons.forEach((b,i)=>{ if(!b.pressed) ext.input.hushed.delete(i); });
-  if(edge(4)){ ext.selectedSlot=(ext.selectedSlot+4)%5; applyLoadout(); }
-  if(edge(5)){ ext.selectedSlot=(ext.selectedSlot+1)%5; applyLoadout(); }
-  if(edge(14)){ ext.selectedSlot=(ext.selectedSlot+4)%5; applyLoadout(); }
-  if(edge(15)){ ext.selectedSlot=(ext.selectedSlot+1)%5; applyLoadout(); }
+  if(edge(4)){ ext.selectedSlot=(ext.selectedSlot+8)%9; applyLoadout(); }
+  if(edge(5)){ ext.selectedSlot=(ext.selectedSlot+1)%9; applyLoadout(); }
+  if(edge(14)){ ext.selectedSlot=(ext.selectedSlot+8)%9; applyLoadout(); }
+  if(edge(15)){ ext.selectedSlot=(ext.selectedSlot+1)%9; applyLoadout(); }
   if(ext.draw.active&&(Math.abs(axes[2])>.15||Math.abs(axes[3])>.15)){
     const last=ext.draw.points[ext.draw.points.length-1]||{x:.5,y:.55};
     ext.draw.points.push({x:clamp(last.x+axes[2]*dt*.8,0,1),y:clamp(last.y+axes[3]*dt*.8,0,1)});
@@ -11514,7 +11769,7 @@ function augmentLab(){
   Object.assign(lab,{
     version:ARCANUM_VERSION,ext,SPELL_DEFS,loadout:()=>[...ext.loadout],
     unlockAll(){ profile.unlocked=Object.keys(SPELL_DEFS); saveProfile(true); renderGrimoire(); return profile.unlocked; },
-    setLoadout(ids){ profile.loadout=ids.slice(0,5); ext.loadout=[...profile.loadout]; applyLoadout(); return ext.loadout; },
+    setLoadout(ids){ profile.loadout=ids.slice(0,9); ext.loadout=[...profile.loadout]; applyLoadout(); return ext.loadout; },
     castUnlock(name,charge=.85){
       player.mana=player.maxMana; state.skillCd[name]=0;
       if(!profile.unlocked.includes(name)) profile.unlocked.push(name);
@@ -11584,9 +11839,73 @@ function augmentLab(){
       splashWater(pos,1.2,'fire');
       const steamWet=kingdomWorld.average(pos,3,'wet');
       freezeWater(pos,4);
-      return {x,level:waterLevelAt(x,12),before,steamWet,
+      const samples={};
+      for(const z of [-34,0,12,34]){
+        const cx=riverCenterX(z);
+        samples[z]={centerX:cx,level:riverWaterLevel(z),bed:groundHeightAt(cx,z),
+          depth:waterDepthAt(cx,z),bankDepth:waterDepthAt(cx+6.5,z),
+          current:riverCurrentAt(cx,z)};
+      }
+      const bridgeDepth=waterDepthAt(63.5,0);
+      const fordX=riverCenterX(34);
+      return {ok:samples[-34].depth>1.25&&samples[12].depth>.85&&samples[34].depth<.62&&
+          samples[12].bankDepth===0&&bridgeDepth===0&&samples[12].current.z>.8,
+        x,level:waterLevelAt(x,12),before,steamWet,samples,bridgeDepth,
+        ford:{x:fordX,depth:waterDepthAt(fordX,34)},
         frost:kingdomWorld.average(pos,3,'frost'),
         icePatches:livingWorld.icePatches.filter(patch=>patch.obj.visible).length};
+    },
+    gateTest(){
+      resetBuildingParts();
+      const gate=gates[3]||gates[0];
+      const saved=player.obj.position.clone();
+      state.playing=true; player.alive=true;
+      player.obj.position.set(gate.x-14,groundHeightAt(gate.x-14,gate.z),gate.z);
+      for(let i=0;i<30;i++) updateGates(1/60);
+      const closed={open:gate.open,collider:gate.collider.enabled};
+      const probe=new THREE.Vector3(gate.x,1,gate.z);
+      resolveCollisions(probe,.72);
+      const blocked=Math.hypot(probe.x-gate.x,probe.z-gate.z)>.95;
+      player.obj.position.set(gate.x-5,groundHeightAt(gate.x-5,gate.z),gate.z);
+      for(let i=0;i<150;i++) updateGates(1/60);
+      const opened={open:gate.open,collider:gate.collider.enabled};
+      const probeOpen=new THREE.Vector3(gate.x,1,gate.z);
+      resolveCollisions(probeOpen,.72);
+      const passOpen=Math.hypot(probeOpen.x-gate.x,probeOpen.z-gate.z)<.05;
+      resetBuildingParts();
+      const reset={open:gate.open,collider:gate.collider.enabled,state:gate.part.state};
+      player.obj.position.copy(saved);
+      return {ok:closed.open<.05&&closed.collider&&blocked&&opened.open>.95&&!opened.collider&&passOpen&&reset.collider,
+        closed,blocked,opened,passOpen,reset,gate:{x:gate.x,z:gate.z}};
+    },
+    layoutMetrics(){
+      const zones={};
+      for(const c of colliders){
+        const zone=zoneAt(c.x,c.z);
+        zones[zone]??={colliders:0,radiusSum:0,trees:0,buildings:0};
+        zones[zone].colliders++; zones[zone].radiusSum+=c.kind==='box'?Math.min(c.hx,c.hz):c.r;
+        if(c.owner==='nature-tree'||c.owner==='tree-trunk') zones[zone].trees++;
+        if(c.owner==='house'||c.owner==='keep'||c.owner==='stall') zones[zone].buildings++;
+      }
+      Object.values(zones).forEach(zone=>zone.avgRadius=zone.radiusSum/Math.max(1,zone.colliders));
+      return {zones,trees:trees.length,naturePlacements:naturePlacements.length,
+        colliders:colliders.length,
+        lanes:{coreRoad:9,eastRoad:14,westTrail:12,northRoad:13,southRoad:13,forestTrail:8.4,bridge:6.1,ford:9},
+        clearings:[[-68,-38,13],[-70,12,15],[-64,48,12],[0,-56,14],[48,52,15]]};
+    },
+    skillTest(){
+      const before=[...ext.loadout];
+      openSkillPicker();
+      const opened=ext.pickerMode&&!$id('grimoire-panel').classList.contains('hidden');
+      ext.pickerSlot=8; ext.selectedSpell='hexwall';
+      document.querySelector('[data-spell="hexwall"]')?.click();
+      const swapped=ext.loadout[8]==='hexwall'&&new Set(ext.loadout).size===9;
+      closeSkillPicker();
+      const closed=$id('grimoire-panel').classList.contains('hidden');
+      profile.loadout=before; ext.loadout=[...before]; applyLoadout(); renderGrimoire();
+      return {ok:before.length===9&&opened&&swapped&&closed,
+        before,defaultSpells:[...DEFAULT_SPELLS],opened,swapped,closed,
+        keys:Object.keys(skillKeys),hudSlots:document.querySelectorAll('#skills .skill').length};
     },
     destructionTest(){
       const wall=buildingParts.find(part=>!part.retired&&part.role==='wall segment'&&part.collider);
@@ -11792,7 +12111,7 @@ ext.afterRender=()=>{
 function bindExtensionUi(){
   $id('grimoire-open').addEventListener('click',()=>{ renderGrimoire(); openPanel('grimoire-panel'); });
   $id('settings-grimoire').addEventListener('click',()=>{ renderGrimoire(); openPanel('grimoire-panel'); });
-  $id('grimoire-close').addEventListener('click',()=>{ closePanel('grimoire-panel'); tutorialComplete('grimoire'); });
+  $id('grimoire-close').addEventListener('click',()=>{ closeSkillPicker(); tutorialComplete('grimoire'); });
   $id('codex-open').addEventListener('click',()=>{ renderCodex(); openPanel('codex-panel'); });
   $id('settings-codex').addEventListener('click',()=>{ renderCodex(); openPanel('codex-panel'); });
   $id('codex-close').addEventListener('click',()=>closePanel('codex-panel'));
@@ -11827,10 +12146,40 @@ function bindExtensionUi(){
     Object.keys(profile).forEach(k=>delete profile[k]);
     Object.assign(profile,{version:2,bestWave:0,bestScore:0,fastestGolem:0,longestCombo:0,
       kills:{},casts:{},damage:{},badges:[],...extDefaultProfile()});
-    ext.loadout=[...STARTER_SPELLS]; saveProfile(true); applyLoadout(); renderStatsExtended();
+    ext.loadout=[...DEFAULT_SPELLS]; profile.loadout=[...DEFAULT_SPELLS]; saveProfile(true); applyLoadout(); renderStatsExtended();
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Tab'){
+      e.preventDefault();
+      const grimoire=$id('grimoire-panel');
+      if(grimoire&&!grimoire.classList.contains('hidden')){ closeSkillPicker(); return; }
+      const otherPanel=['codex-panel','duel-panel','stats-panel','settings-panel']
+        .some(id=>!$id(id).classList.contains('hidden'));
+      if(!otherPanel){ openSkillPicker(); return; }
+    }
+    if(ext.pickerMode&&!$id('grimoire-panel').classList.contains('hidden')){
+      if(/^Digit[1-9]$/.test(e.code)){
+        e.preventDefault(); ext.pickerSlot=Number(e.code.slice(5))-1;
+        ext.selectedSpell=ext.loadout[ext.pickerSlot]; renderGrimoire(); return;
+      }
+      if(e.code==='Escape'){ e.preventDefault(); closeSkillPicker(); return; }
+      if(e.code==='Enter'){
+        e.preventDefault();
+        document.querySelector(`[data-spell="${ext.selectedSpell}"]`)?.click(); return;
+      }
+      if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'].includes(e.code)){
+        e.preventDefault();
+        const ids=Object.keys(SPELL_DEFS);
+        let index=ids.indexOf(ext.selectedSpell);
+        const delta=e.code==='ArrowRight'||e.code==='KeyD'?1:e.code==='ArrowLeft'||e.code==='KeyA'?-1:
+          e.code==='ArrowDown'||e.code==='KeyS'?5:-5;
+        index=(index+delta+ids.length)%ids.length;
+        ext.selectedSpell=ids[index]; renderGrimoire();
+        document.querySelector(`[data-spell="${ext.selectedSpell}"]`)?.focus();
+        return;
+      }
+    }
+    if(false){
       const panel=['grimoire-panel','codex-panel','duel-panel','stats-panel','settings-panel']
         .map($id).find(el=>el&&!el.classList.contains('hidden'));
       if(panel){
@@ -12054,7 +12403,7 @@ function animate(){
       desiredVelocity.copy(player.dashDir).multiplyScalar(player.speed*2.55*dashCurve);
       if(Math.random()<.75) fx.motes(player.obj.position.clone().setY(.9),0x7ae7ff,2,1.4,1.6,.42,.5);
     }else if(tmp.lengthSq()>0.001){
-      desiredVelocity.copy(tmp).normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1)*(player.inPond?.72:1));
+      desiredVelocity.copy(tmp).normalize().multiplyScalar(player.speed*inputLength*(player.ward?.58:1)*(castState.active?.72:1)*(player.inPond?.72:1)*(player.inWater?clamp(1-player.waterDepth*.34,.48,.9):1));
     }
     const velocityDelta=desiredVelocity.sub(player.vel);
     const reversing=player.vel.lengthSq()>1&&velocityDelta.dot(player.vel)<0;
@@ -12120,6 +12469,7 @@ function animate(){
       },2100);
     }
 
+    updateGates(dt);
     updateEnemies(dt,t);
 
     /* Player projectiles: bolt, charged fireball, planted lightning spear */
@@ -12130,10 +12480,17 @@ function animate(){
       p.obj.position.addScaledVector(p.vel,dt);
       if(p.type==='bolt') p.obj.lookAt(p.obj.position.clone().add(p.vel));
       if(p.age>.09){
-        const hitWall=nearbyColliders(p.obj.position.x,p.obj.position.z,2).some(c=>{
+        const hitWall=nearbyColliders(p.obj.position.x,p.obj.position.z,3).some(c=>{
+          if(c.height<1.35) return false;
           if(p.obj.position.y>c.height+groundHeightAt(c.x,c.z)) return false;
-          const hit=colliderDistance(c,p.obj.position.x,p.obj.position.z);
-          return hit.d<Math.min(c.r*.82,2.2);
+          const steps=4;
+          for(let i=0;i<=steps;i++){
+            const sx=p.prevPos.x+(p.obj.position.x-p.prevPos.x)*i/steps;
+            const sz=p.prevPos.z+(p.obj.position.z-p.prevPos.z)*i/steps;
+            const hit=colliderDistance(c,sx,sz);
+            if(hit.d<(c.kind==='box'?.12:c.kind==='segment'?.48:.3)) return true;
+          }
+          return false;
         })||Math.abs(p.obj.position.x)>WORLD.halfW-1.2||Math.abs(p.obj.position.z)>WORLD.halfD-1.2;
         if(hitWall){
           if(p.type==='fireball') explodeFireball(p);
@@ -12299,13 +12656,28 @@ function animate(){
     .addScaledVector(camRight,1.05);
   tmp.y=player.obj.position.y+2.25+Math.sin(cam.pitch)*distance;
   for(const c of nearbyColliders(tmp.x,tmp.z,2)){
-    if(tmp.y>c.height+groundHeightAt(c.x,c.z)) continue;
+    if(c.height<2.2||tmp.y>c.height+groundHeightAt(c.x,c.z)) continue;
     const hit=colliderDistance(c,tmp.x,tmp.z);
-    const min=Math.min(c.r,4.5)+1.05;
+    const min=(c.kind==='box'?.75:Math.min(c.r,1.8))+.85;
     if(hit.d>.0001&&hit.d<min){
       tmp.x=hit.x+(tmp.x-hit.x)/hit.d*min;
       tmp.z=hit.z+(tmp.z-hit.z)/hit.d*min;
     }
+  }
+  {
+    const ox=player.obj.position.x,oz=player.obj.position.z;
+    let bestF=1;
+    for(let i=1;i<=8;i++){
+      const f=i/8,sx=ox+(tmp.x-ox)*f,sz=oz+(tmp.z-oz)*f;
+      for(const c of nearbyColliders(sx,sz,2)){
+        if(c.height<2.2||tmp.y>c.height+groundHeightAt(c.x,c.z)) continue;
+        const hit=colliderDistance(c,sx,sz);
+        const min=(c.kind==='box'?.4:Math.min(c.r,1.8))+.45;
+        if(hit.d<min){ bestF=Math.min(bestF,Math.max(.18,(i-1)/8)); break; }
+      }
+      if(bestF<1) break;
+    }
+    if(bestF<1){ tmp.x=ox+(tmp.x-ox)*bestF; tmp.z=oz+(tmp.z-oz)*bestF; }
   }
   tmp.y=Math.max(tmp.y,groundHeightAt(tmp.x,tmp.z)+1.25);
   if(!cameraMotion.initialized){ cameraMotion.look.copy(tmp); cameraMotion.initialized=true; }

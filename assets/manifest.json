@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "2.1.1",
+  "gameVersion": "2.2.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -612,10 +612,10 @@
       "source": "Generated in this repository by blender/experiments/build_nature_kit.py with Blender 5.3.1",
       "fallback": "Built-in procedural instanced nature if the kit fails to load",
       "maxBytes": 1258291,
-      "bytes": 897684,
-      "sha256": "584e08e6aff58d3bf29737f3400f3c6500f5d6a058115941ea1090adb2c8c00c",
-      "triangles": 18173,
-      "maxTriangles": 26000,
+      "bytes": 1148684,
+      "sha256": "7e3c4e6bd2edb5b5bdfb25daed1f3f8ce22b2c0b78a686d59cc25f5f56da5337",
+      "triangles": 25420,
+      "maxTriangles": 30000,
       "clips": []
     }
   ],
