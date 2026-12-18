@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate game, assets, and staged site
+        run: node tools/check.mjs
+
   deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,7 +41,12 @@ jobs:
           mkdir -p _site/assets
           cp index.html _site/
           cp .nojekyll _site/
+          cp manifest.webmanifest _site/
+          cp sw.js _site/
+          cp CREDITS.md _site/
           cp -R assets/. _site/assets/
+          find _site -type f -printf '%p %s bytes\n' | sort
+          du -sb _site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

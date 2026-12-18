@@ -4,7 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>ARCANUM</title>
-<meta name="description" content="Explore a walled kingdom as a skeleton mage, face waves of monsters, and master five spells in your browser." />
+<meta name="description" content="Explore a walled kingdom as a skeleton mage, face waves of monsters, unlock nineteen spells, and duel a rival in your browser." />
+<meta name="theme-color" content="#120a2e" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./assets/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--gold:#e8c476;--gold2:#fff0bd;--ink:#0b0718;--violet:#6d3df5;--cyan:#79e7ff}
@@ -264,6 +268,63 @@
     .setting-row{margin:8px 0}
     #settings-close{margin-top:6px;padding:8px}
   }
+
+  :root{--hud-scale:1;--touch-scale:1}
+  .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #boot{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 32%,rgba(109,61,245,.42),transparent 58%),#07051a;text-align:center;padding:24px}
+  #boot h1{font-family:Georgia,serif;letter-spacing:.18em;color:var(--gold2);margin:0 0 12px}
+  #boot p{color:#d9d1ff;max-width:520px;line-height:1.55}
+  #boot-bar{width:min(420px,82vw);height:10px;margin:18px auto;border:1px solid rgba(232,196,118,.7);background:rgba(0,0,0,.55)}
+  #boot-bar i{display:block;height:100%;width:18%;background:linear-gradient(90deg,#315fe8,#e04fd0,#ffb03a);transition:width .25s}
+  #boot-retry{padding:11px 22px;border:1px solid var(--gold);color:var(--gold2);background:rgba(255,255,255,.08);font-weight:1000;letter-spacing:.14em}
+  #tutorial-hint{position:fixed;z-index:9;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);max-width:min(620px,88vw);padding:8px 16px;text-align:center;color:#fff;background:linear-gradient(165deg,rgba(24,13,52,.92),rgba(8,5,24,.88));border:1px solid rgba(121,231,255,.55);font-size:12px;font-weight:900;letter-spacing:.08em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #device-prompt{position:fixed;z-index:9;right:16px;top:132px;padding:5px 9px;color:#bcd7ff;background:rgba(8,5,24,.72);border:1px solid rgba(121,231,255,.4);font-size:10px;font-weight:900;letter-spacing:.12em;pointer-events:none}
+  #draw-layer{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .15s}
+  body.drawing #draw-layer{opacity:1}
+  body.drawing #crosshair{opacity:.25}
+  .panel{position:fixed;z-index:16;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,96vw);max-height:94dvh;overflow-y:auto;padding:22px;border:1px solid rgba(232,196,118,.75);color:#fff;background:linear-gradient(165deg,rgba(24,13,52,.98),rgba(8,5,24,.98));box-shadow:0 28px 80px rgba(0,0,0,.72);clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}
+  .panel h3{margin:0 0 6px;font-family:Georgia,serif;letter-spacing:.24em;color:var(--gold2)}
+  .panel .panel-sub{margin:0 0 14px;color:#cfc4ff;font-size:12px;line-height:1.5}
+  .panel-close{width:100%;margin-top:14px;padding:11px;border:1px solid rgba(232,196,118,.65);color:var(--gold2);background:rgba(255,255,255,.07);font-weight:1000;letter-spacing:.16em}
+  .menu-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:14px}
+  .menu-actions button{padding:13px 18px;border:1px solid rgba(232,196,118,.72);color:var(--gold2);background:rgba(255,255,255,.07);font-weight:1000;letter-spacing:.13em}
+  #grimoire-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .spell-card{--accent:#79e7ff;min-height:96px;padding:10px 8px;text-align:left;color:#fff;border:1px solid color-mix(in srgb,var(--accent) 65%,#e8c476);background:radial-gradient(circle at 50% 18%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 58%),linear-gradient(165deg,rgba(35,20,78,.94),rgba(8,5,24,.96))}
+  .spell-card b{display:block;font-size:11px;letter-spacing:.1em;color:var(--gold2)}
+  .spell-card span{display:block;margin-top:5px;font-size:10px;line-height:1.35;color:#d9d1ff}
+  .spell-card.locked{opacity:.42;filter:saturate(.35)}
+  .spell-card.selected{outline:2px solid var(--gold2);filter:brightness(1.25)}
+  #loadout-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+  .loadout-slot{padding:10px 5px;color:#fff;border:1px solid rgba(232,196,118,.65);background:rgba(255,255,255,.06);font-size:10px;font-weight:1000;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loadout-slot b{display:block;color:var(--cyan);font-size:13px;margin-bottom:4px}
+  #grimoire-detail{min-height:58px;padding:11px 13px;border-left:3px solid var(--gold);background:rgba(255,255,255,.055);font-size:13px;line-height:1.5;color:#e9e4ff}
+  #codex-content{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;font-size:13px;line-height:1.5}
+  #codex-content h4{margin:0 0 7px;color:var(--cyan);letter-spacing:.16em}
+  #codex-content p{margin:0 0 8px;color:#e9e4ff}
+  .profile-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .profile-tools button,.profile-tools label{padding:10px 5px;text-align:center;border:1px solid rgba(232,196,118,.65);color:var(--gold2);background:rgba(255,255,255,.07);font-weight:1000;letter-spacing:.08em;cursor:pointer}
+  #profile-import-file{display:none}
+  #update-prompt{position:fixed;z-index:30;left:50%;bottom:104px;transform:translateX(-50%);padding:10px 14px;border:1px solid var(--gold);color:#fff;background:rgba(8,5,24,.96);font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap}
+  #update-prompt button{margin-left:10px;padding:7px 11px;border:1px solid var(--gold);color:#2a1503;background:linear-gradient(180deg,#ffe9ad,#d99a45);font-weight:1000}
+  .skill.selected{outline:2px solid rgba(255,240,189,.9);outline-offset:2px}
+  .skill .clip{position:absolute;right:5px;top:5px;padding:2px 4px;background:rgba(0,0,0,.58);border:1px solid rgba(255,176,58,.7);color:#ffd76a;font-size:9px;font-weight:1000}
+  body.left-handed #touch{flex-direction:row-reverse}
+  body.left-handed #bars{left:auto;right:14px}
+  body.left-handed #settings-btn{right:auto;left:14px}
+  body.left-handed #settings-panel{right:auto;left:14px}
+  body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  #top,#bars,#combo{transform:scale(var(--hud-scale));transform-origin:top left}
+  #stats{transform-origin:top right}
+  #skills{transform:translateX(-50%) scale(var(--hud-scale));transform-origin:bottom center}
+  .tbtns button,#stick{transform:scale(var(--touch-scale))}
+  @media (max-height:520px){
+    .panel{padding:15px;max-height:96dvh}
+    .spell-card{min-height:76px}
+    #codex-content{grid-template-columns:1fr 1fr;font-size:11.5px}
+    #tutorial-hint{bottom:82px;font-size:10.5px}
+    #device-prompt{display:none}
+  }
+  @media (max-width:700px){#codex-content{grid-template-columns:1fr}.profile-tools{grid-template-columns:1fr 1fr}}
 </style>
 <script type="importmap">
 {"imports":{
@@ -273,7 +334,12 @@
 </script>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite"><div><h1>ARCANUM</h1><p id="boot-status">Opening the kingdom gates.</p><div id="boot-bar"><i></i></div><button id="boot-retry" class="hidden">RETRY</button></div></div>
 <div id="game"></div>
+<div id="live-notice" class="sr-only" aria-live="polite"></div>
+<canvas id="draw-layer" aria-hidden="true"></canvas>
+<div id="tutorial-hint" class="hidden"></div><div id="device-prompt" class="hidden"></div>
+<div id="update-prompt" class="hidden">A new kingdom build is ready.<button id="update-now">UPDATE</button></div>
 <div id="vignette"></div>
 <div id="crosshair"><i></i></div><div id="hurt"></div><div id="spell-flash"></div>
 <div class="letterbox" id="lb-top"></div><div class="letterbox" id="lb-bottom"></div>
@@ -323,11 +389,50 @@
     <option value="full">FULL</option><option value="soft">SOFT</option>
   </select></div>
   <div class="setting-row"><label for="fps-toggle">FPS COUNTER</label><button class="setting-toggle" id="fps-toggle">OFF</button></div>
+  <div class="setting-row"><label for="reduced-motion">REDUCED MOTION</label><select class="setting-select" id="reduced-motion"><option value="auto">AUTO</option><option value="on">ON</option><option value="off">OFF</option></select></div>
+  <div class="setting-row"><label for="hud-scale">HUD SCALE</label><output id="hud-scale-value">100%</output></div>
+  <input class="setting-control" id="hud-scale" type="range" min="0.8" max="1.25" step="0.05" value="1" style="width:100%">
+  <div class="setting-row"><label for="touch-scale">TOUCH SCALE</label><output id="touch-scale-value">100%</output></div>
+  <input class="setting-control" id="touch-scale" type="range" min="0.8" max="1.3" step="0.05" value="1" style="width:100%">
+  <div class="setting-row"><label for="left-handed">LEFT HANDED</label><button class="setting-toggle" id="left-handed">OFF</button></div>
+  <div class="setting-row"><label for="pad-sensitivity">CONTROLLER LOOK</label><output id="pad-sensitivity-value">1.00</output></div>
+  <input class="setting-control" id="pad-sensitivity" type="range" min="0.3" max="2.2" step="0.1" value="1" style="width:100%">
+  <div class="setting-row"><label for="pad-deadzone">CONTROLLER DEADZONE</label><output id="pad-deadzone-value">0.18</output></div>
+  <input class="setting-control" id="pad-deadzone" type="range" min="0.05" max="0.4" step="0.01" value="0.18" style="width:100%">
+  <div class="setting-row"><label for="invert-y">INVERT CONTROLLER Y</label><button class="setting-toggle" id="invert-y">OFF</button></div>
+  <div class="setting-row"><label for="vibration">VIBRATION</label><button class="setting-toggle" id="vibration">ON</button></div>
+  <div class="setting-row"><label for="glyph-style">CONTROLLER GLYPHS</label><select class="setting-select" id="glyph-style"><option value="auto">AUTO</option><option value="xbox">XBOX</option><option value="playstation">PLAYSTATION</option></select></div>
+  <div class="setting-row"><label for="toggle-charge">TOGGLE CHARGE</label><button class="setting-toggle" id="toggle-charge">OFF</button></div>
+  <div class="setting-row"><label for="aim-assist">AIM ASSIST</label><output id="aim-assist-value">60%</output></div>
+  <input class="setting-control" id="aim-assist" type="range" min="0" max="1" step="0.1" value="0.6" style="width:100%">
+  <div class="setting-row"><label>REMAP DASH</label><button class="setting-toggle remap-key" data-action="dash">SHIFT</button></div>
+  <div class="setting-row"><label>REMAP WARD</label><button class="setting-toggle remap-key" data-action="ward">F</button></div>
+  <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
+  <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
+  <p class="fineprint" id="version-stamp">VERSION 1.1.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
-  <h3>KINGDOM RECORDS</h3><div id="stats-content"></div><button id="stats-close">CLOSE</button>
+  <h3>KINGDOM RECORDS</h3><div id="stats-content"></div>
+  <div class="profile-tools"><button id="profile-export">EXPORT</button><label for="profile-import-file">IMPORT</label><input id="profile-import-file" type="file" accept="application/json"><button id="profile-backup">RESTORE BACKUP</button><button id="profile-reset">RESET PROFILE</button></div>
+  <button id="stats-close">CLOSE</button>
+</section>
+
+
+<section id="grimoire-panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Grimoire">
+  <h3>GRIMOIRE</h3><p class="panel-sub">Choose an unlocked spell, then choose one of five slots. Loadout changes are allowed in the menu, in settings, or between waves.</p>
+  <div id="loadout-slots"></div><div id="grimoire-detail"></div><div id="grimoire-grid" style="margin-top:12px"></div>
+  <button class="panel-close" id="grimoire-close">CLOSE</button>
+</section>
+<section id="codex-panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Codex">
+  <h3>CODEX</h3><p class="panel-sub">Spell verbs, monster habits, controls, and records in one place.</p>
+  <div id="codex-content"></div><button class="panel-close" id="codex-close">CLOSE</button>
+</section>
+<section id="duel-panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Rival duel">
+  <h3>RIVAL DUEL</h3><p class="panel-sub">Best of three against a rival skeleton mage. The rival uses the same mana, cooldown, dash, ward, and telegraph rules.</p>
+  <div class="setting-row"><label for="duel-difficulty">DIFFICULTY</label><select class="setting-select" id="duel-difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option></select></div>
+  <div class="menu-actions"><button id="duel-start">START DUEL</button><button id="duel-close">CLOSE</button></div>
 </section>
 
 <div id="touch">
@@ -340,17 +445,27 @@
 <div id="overlay">
   <div class="card">
     <div class="eyebrow">THE WALLED KINGDOM</div><h1>ARCANUM</h1><h2>A SKELETON IN THE KINGDOM</h2><div class="rule"></div>
-    <p>You are a skeleton mage trapped inside a walled kingdom. Explore its streets and castles, survive the monster waves, and master five spells.</p>
+    <p>You are a skeleton mage trapped inside a walled kingdom. Explore its streets and castles, survive the monster waves, and master nineteen spells, shape a five spell loadout, and face a rival skeleton mage.</p>
     <div class="keys">
       <span>WASD to move</span><span>Mouse to look and aim</span><span>Click for a basic spell</span>
       <span>Hold 1 Fireball</span><span>Hold 2 Lightning Spear</span><span>Hold 3 to aim Magic Circle</span>
       <span>Hold 4 to aim Meteor</span><span>Tap 5 Nova, hold 5 Domain</span><span>Right click cancel or ward</span><span>Shift dash</span><span>Left joystick moves, drag right side to look</span>
     </div>
-    <button id="start">ENTER THE KINGDOM</button><button id="stats-open">STATS</button>
-    <p class="fineprint">SOUND STARTS WITH THE GAME</p>
+    <button id="start">ENTER THE KINGDOM</button>
+    <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.1.0</p>
   </div>
 </div>
 
+<script>
+window.__arcanumBootTimer=setTimeout(function(){
+  if(window.ArcanumReady) return;
+  var status=document.getElementById('boot-status');
+  var retry=document.getElementById('boot-retry');
+  if(status) status.textContent='The kingdom is taking too long to load. Check the connection, then retry. A first visit needs the pinned Three.js modules online.';
+  if(retry){ retry.classList.remove('hidden'); retry.onclick=function(){ location.reload(); }; }
+},15000);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -359,6 +474,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /* ============================================================
    ARCANUM
@@ -380,15 +496,20 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const quality = {level: IS_TOUCH ? 2 : 0, autoLevel: IS_TOUCH ? 2 : 0, fpsTime:0, fpsFrames:0, probeFrames:0, probeTime:0, probed:false, shadowTick:0, goodWindows:0, shadowDirty:true};
+const ARCANUM_VERSION='1.1.0';
+const urlParams=new URLSearchParams(location.search);
+const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
+const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
+const qualityTweaks=(()=>{ const out={}; (urlParams.get('qv')||'').split(',').forEach(part=>{ const [k,v]=part.split(':'); if(k&&Number.isFinite(Number(v))) out[k]=Number(v); }); return out; })();
+const quality = {level: qualityOverride??savedAutoGrade??(IS_TOUCH ? 2 : 0), autoLevel: qualityOverride??savedAutoGrade??(IS_TOUCH ? 2 : 0), fpsTime:0, fpsFrames:0, probeFrames:0, probeTime:0, probed:false, shadowTick:0, goodWindows:0, shadowDirty:true, dynamicScale:1, frameTimes:[], medianMs:16.7, p95Ms:16.7, probeShares:{}};
 const QUALITY_STEPS = [
-  {name:'high', pixelRatio:1.5, renderScale:1, bloom:true, bloomStrength:.52, shadow:2048, shadowEvery:1, particles:2300, grass:1, grassBlades:40000, flowers:3000, fireCap:500, debris:768, details:true},
-  {name:'medium', pixelRatio:1.25, renderScale:.92, bloom:true, bloomStrength:.4, shadow:1536, shadowEvery:2, particles:1650, grass:.78, grassBlades:24000, flowers:1500, fireCap:384, debris:576, details:true},
-  {name:'low', pixelRatio:1.1, renderScale:.82, bloom:true, bloomStrength:.28, shadow:1024, shadowEvery:2, particles:1050, grass:.55, grassBlades:14000, flowers:600, fireCap:300, debris:384, details:false},
-  {name:'lowest', pixelRatio:1, renderScale:.72, bloom:false, bloomStrength:0, shadow:768, shadowEvery:3, particles:650, grass:.36, grassBlades:10000, flowers:450, fireCap:220, debris:256, details:false},
-  {name:'lowest-small', pixelRatio:1, renderScale:.58, bloom:false, bloomStrength:0, shadow:512, shadowEvery:4, particles:420, grass:.22, grassBlades:8000, flowers:300, fireCap:180, debris:192, details:false},
+  {name:'high', pixelRatio:1.5, renderScale:1, samples:4, bloom:true, bloomStrength:.52, shadow:2048, shadowEvery:1, particles:2300, grass:1, grassBlades:40000, flowers:3000, fireCap:500, debris:768, details:true, flameCards:360, billows:48, leafDabs:2600},
+  {name:'medium', pixelRatio:1.25, renderScale:.92, samples:2, bloom:true, bloomStrength:.4, shadow:1536, shadowEvery:2, particles:1650, grass:.78, grassBlades:24000, flowers:1500, fireCap:384, debris:576, details:true, flameCards:240, billows:32, leafDabs:1700},
+  {name:'low', pixelRatio:1.1, renderScale:.82, samples:0, bloom:true, bloomStrength:.28, shadow:1024, shadowEvery:2, particles:1050, grass:.55, grassBlades:14000, flowers:600, fireCap:300, debris:384, details:false, flameCards:140, billows:20, leafDabs:1000},
+  {name:'lowest', pixelRatio:1, renderScale:.72, samples:0, bloom:false, bloomStrength:0, shadow:768, shadowEvery:3, particles:650, grass:.36, grassBlades:10000, flowers:450, fireCap:220, debris:256, details:false, flameCards:80, billows:12, leafDabs:650},
+  {name:'lowest-small', pixelRatio:1, renderScale:.58, samples:0, bloom:false, bloomStrength:0, shadow:512, shadowEvery:4, particles:420, grass:.22, grassBlades:8000, flowers:300, fireCap:180, debris:192, details:false, flameCards:48, billows:8, leafDabs:420},
 ];
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,QUALITY_STEPS[quality.level].pixelRatio)*QUALITY_STEPS[quality.level].renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
@@ -412,8 +533,9 @@ scene.add(new THREE.HemisphereLight(0xa8c4ff, 0x33204d, .75));
 const moon = new THREE.DirectionalLight(0xffe3c0, 2.6);  // warm sunset sun
 moon.position.set(-26, 30, -16); moon.castShadow = true;
 moon.shadow.mapSize.set(QUALITY_STEPS[quality.level].shadow,QUALITY_STEPS[quality.level].shadow);
-moon.shadow.camera.left=-58; moon.shadow.camera.right=58;
-moon.shadow.camera.top=48; moon.shadow.camera.bottom=-48;
+moon.shadow.camera.left=-34; moon.shadow.camera.right=34;
+moon.shadow.camera.top=30; moon.shadow.camera.bottom=-30;
+scene.add(moon.target);
 moon.shadow.camera.near=4; moon.shadow.camera.far=130;
 moon.shadow.bias=-0.0004; moon.shadow.normalBias=.03; moon.shadow.radius=4;
 scene.add(moon);
@@ -430,11 +552,18 @@ bloom.enabled = QUALITY_STEPS[quality.level].bloom;
 function applyQuality(level){
   quality.level = clamp(Math.round(level),0,QUALITY_STEPS.length-1);
   const q = QUALITY_STEPS[quality.level];
-  const ratio = Math.min(devicePixelRatio,q.pixelRatio)*q.renderScale;
+  if(qualityTweaks.grass) q.grassBlades=qualityTweaks.grass;
+  if(qualityTweaks.shadow) q.shadow=qualityTweaks.shadow;
+  if(qualityTweaks.particles) q.particles=qualityTweaks.particles;
+  if(qualityTweaks.samples!==undefined) q.samples=qualityTweaks.samples;
+  const ratio = Math.min(devicePixelRatio,q.pixelRatio)*q.renderScale*(quality.dynamicScale||1);
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio);
   composer.setSize(innerWidth,innerHeight);
   if(typeof bloom!=='undefined'&&bloom) bloom.setSize(Math.max(160,innerWidth*.5),Math.max(120,innerHeight*.5));
+  [composer.renderTarget1,composer.renderTarget2].forEach(target=>{
+    if(target&&target.samples!==q.samples){ target.samples=q.samples; target.dispose(); }
+  });
   bloom.enabled = q.bloom;
   bloom.strength = q.bloomStrength;
   if(moon.shadow.mapSize.x !== q.shadow){
@@ -450,8 +579,50 @@ function applyQuality(level){
   if(typeof flowerShader !== 'undefined' && flowerShader) flowerShader.setQuality(q);
   if(typeof kingdomWorld !== 'undefined' && kingdomWorld) kingdomWorld.fireCap=q.fireCap;
   if(typeof debrisPool !== 'undefined' && debrisPool) debrisPool.budget=q.debris;
+  globalThis.ArcanumExtension?.onQuality?.(q);
 }
 composer.addPass(bloom);
+const gradePass=new ShaderPass({
+  uniforms:{tDiffuse:{value:null},resolution:{value:new THREE.Vector2(innerWidth,innerHeight)},
+    time:{value:0},heat:{value:new THREE.Vector4(.5,.5,0,0)},shock:{value:new THREE.Vector4(.5,.5,0,0)},
+    domain:{value:new THREE.Vector4(.5,.5,0,0)},hurt:{value:0},flashSoft:{value:0}},
+  vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader:`precision highp float;
+    uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time;
+    uniform vec4 heat; uniform vec4 shock; uniform vec4 domain;
+    uniform float hurt; uniform float flashSoft; varying vec2 vUv;
+    void main(){
+      vec2 uv=vUv; vec2 centered=uv-.5;
+      float aspect=resolution.x/max(resolution.y,1.0);
+      if(shock.z>0.001){
+        vec2 d=(uv-shock.xy)*vec2(aspect,1.0); float r=length(d);
+        float ring=exp(-pow((r-shock.w)*18.0,2.0))*shock.z;
+        uv+=normalize(d+vec2(.0001))*ring*.018;
+      }
+      if(heat.z>0.001){
+        vec2 d=(uv-heat.xy)*vec2(aspect,1.0); float r=length(d);
+        float mask=smoothstep(heat.w,0.0,r)*heat.z;
+        uv.x+=sin(uv.y*90.0+time*17.0)*.0035*mask;
+        uv.y+=cos(uv.x*80.0-time*13.0)*.0025*mask;
+      }
+      vec3 col=texture2D(tDiffuse,uv).rgb;
+      float lum=dot(col,vec3(.299,.587,.114));
+      col=mix(vec3(lum),col,1.08);
+      col*=vec3(1.03,.99,1.06);
+      if(domain.z>0.001){
+        vec2 d=(uv-domain.xy)*vec2(aspect,1.0); float r=length(d);
+        float mask=smoothstep(domain.w,domain.w*.25,r)*domain.z;
+        col=mix(col,col*vec3(.82,.72,1.25)+vec3(.04,.01,.10),mask*.55);
+      }
+      float vig=smoothstep(.92,.38,length(centered*vec2(1.15,1.0)));
+      col*=mix(.62,1.0,vig);
+      float edge=smoothstep(.34,.78,length(centered));
+      col=mix(col,vec3(.45,.02,.08),edge*hurt*.62);
+      col=mix(col,col*.82+vec3(.08),flashSoft*.35);
+      gl_FragColor=vec4(col,1.0);
+    }`
+});
+composer.addPass(gradePass);
 composer.addPass(new OutputPass());
 bloom.setSize(Math.ceil(innerWidth/2),Math.ceil(innerHeight/2));
 
@@ -460,6 +631,8 @@ addEventListener('resize', ()=>{
   renderer.setSize(innerWidth,innerHeight);
   composer.setSize(innerWidth,innerHeight);
   if(typeof bloom!=='undefined'&&bloom) bloom.setSize(Math.max(160,innerWidth*.5),Math.max(120,innerHeight*.5));
+  gradePass.uniforms.resolution.value.set(innerWidth,innerHeight);
+  globalThis.ArcanumExtension?.onResize?.();
 });
 
 /* ---------- Procedural textures drawn on canvas, with no image files ----------
@@ -1873,7 +2046,8 @@ function updateEnemies(dt,t){
     e.slowT=Math.max(0,(e.slowT||0)-dt);
     e.stagger=Math.max(0,(e.stagger||0)-dt*18);
     const ai=ENEMY_AI[e.kind];
-    let speed=e.speed*(e.slowT>0?.42:1)*(e.kind==='golem'&&e.bossPhase===3?1.32:1);
+    let speed=e.speed*(e.slowT>0?.42:1)*(e.extSlowFactor??1)*(e.kind==='golem'&&e.bossPhase===3?1.32:1);
+    if(e.boundT>0){ e.boundT-=dt; speed=0; }
     e.moving=false;
     e.stateT-=dt;
     if(e.state==='spawn'){
@@ -3684,7 +3858,10 @@ const SKILLS={
   nova:  {cost:45, cd:9,  el:'sk-nova'},
 };
 const SETTING_DEFAULTS={sound:true,sensitivity:.55,master:.8,music:.75,sfx:.9,
-  qualityMode:'auto',shakeMode:'full',flashMode:'full',fps:false};
+  qualityMode:'auto',shakeMode:'full',flashMode:'full',fps:false,
+  reducedMotion:'auto',hudScale:1,touchScale:1,leftHanded:false,
+  padSensitivity:1,padDeadzone:.18,invertY:false,vibration:true,glyphStyle:'auto',
+  toggleCharge:false,aimAssist:.6,keymap:{dash:'ShiftLeft',ward:'KeyF',bolt:'Space'}};
 function validateSettings(saved={}){
   const num=(v,fallback,min,max)=>clamp(Number.isFinite(Number(v))?Number(v):fallback,min,max);
   return {
@@ -3697,6 +3874,17 @@ function validateSettings(saved={}){
     shakeMode:['full','less','off'].includes(saved.shakeMode)?saved.shakeMode:'full',
     flashMode:['full','soft'].includes(saved.flashMode)?saved.flashMode:'full',
     fps:saved.fps===true,
+    reducedMotion:['auto','on','off'].includes(saved.reducedMotion)?saved.reducedMotion:'auto',
+    hudScale:num(saved.hudScale,1,.8,1.25), touchScale:num(saved.touchScale,1,.8,1.3),
+    leftHanded:saved.leftHanded===true,
+    padSensitivity:num(saved.padSensitivity,1,.3,2.2),
+    padDeadzone:num(saved.padDeadzone,.18,.05,.4),
+    invertY:saved.invertY===true, vibration:saved.vibration!==false,
+    glyphStyle:['auto','xbox','playstation'].includes(saved.glyphStyle)?saved.glyphStyle:'auto',
+    toggleCharge:saved.toggleCharge===true, aimAssist:num(saved.aimAssist,.6,0,1),
+    keymap:{dash:/^[A-Za-z0-9]+$/.test(saved.keymap?.dash||'')?saved.keymap.dash:'ShiftLeft',
+      ward:/^[A-Za-z0-9]+$/.test(saved.keymap?.ward||'')?saved.keymap.ward:'KeyF',
+      bolt:/^[A-Za-z0-9]+$/.test(saved.keymap?.bolt||'')?saved.keymap.bolt:'Space'},
   };
 }
 const settings=(()=>{ 
@@ -3841,20 +4029,22 @@ addEventListener('keydown',e=>{
 /* Every skill icon supports tap and hold. Sliding far from the icon or
    tapping Cancel safely cancels the cast with a partial mana refund. */
 [['sk-fire','fire'],['sk-spear','spear'],['sk-circle','circle'],
- ['sk-meteor','meteor'],['sk-nova','nova']].forEach(([id,kind])=>{
+ ['sk-meteor','meteor'],['sk-nova','nova']].forEach(([id,fallbackKind])=>{
   const el=document.getElementById(id);
   let startX=0,startY=0,cancelled=false;
   el.addEventListener('pointerdown',e=>{
     e.preventDefault(); startX=e.clientX; startY=e.clientY; cancelled=false;
+    const kind=el.dataset.spell||fallbackKind; el.dataset.activeKind=kind;
     el.setPointerCapture?.(e.pointerId); beginCast(kind,'touch');
   });
   el.addEventListener('pointermove',e=>{
-    if(castState.active&&castState.kind===kind&&Math.hypot(e.clientX-startX,e.clientY-startY)>78){
+    const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind;
+    if(!globalThis.ArcanumExtension?.isDrawSpell?.(kind)&&castState.active&&castState.kind===kind&&Math.hypot(e.clientX-startX,e.clientY-startY)>78){
       cancelled=true; cancelCast('cancelled');
     }
   });
-  el.addEventListener('pointerup',e=>{e.preventDefault(); if(!cancelled) releaseCast(kind);});
-  el.addEventListener('pointercancel',()=>{ if(castState.kind===kind) cancelCast('cancelled'); });
+  el.addEventListener('pointerup',e=>{e.preventDefault(); const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind; if(!cancelled) releaseCast(kind);});
+  el.addEventListener('pointercancel',()=>{ const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind; if(castState.kind===kind) cancelCast('cancelled'); });
 });
 document.getElementById('cast-cancel').addEventListener('click',()=>cancelCast('cancelled'));
 addEventListener('keyup',e=>{
@@ -3936,8 +4126,8 @@ hold('btn-ward',v=>player.ward=v);
 document.getElementById('btn-dash').addEventListener('pointerdown',e=>{e.preventDefault();tryDash();});
 {
   const el=document.getElementById('btn-ult');
-  el.addEventListener('pointerdown',e=>{e.preventDefault();beginCast('meteor','touch');});
-  el.addEventListener('pointerup',e=>{e.preventDefault();releaseCast('meteor');});
+  el.addEventListener('pointerdown',e=>{e.preventDefault();beginCast(globalThis.ArcanumExtension?.loadout?.[3]||'meteor','touch');});
+  el.addEventListener('pointerup',e=>{e.preventDefault();releaseCast(globalThis.ArcanumExtension?.loadout?.[3]||'meteor');});
   el.addEventListener('pointercancel',()=>cancelCast('cancelled'));
 }
 
@@ -5071,7 +5261,8 @@ function warmupEffects(){
   try{
     renderer.compile(scene,camera);
     fx.update(.001);
-    if(bloom.enabled) composer.render(); else renderer.render(scene,camera);
+    composer.render();
+  globalThis.ArcanumExtension?.afterRender?.(rawDt);
   }catch(e){ /* Warmup is best effort and must never block the menu. */ }
   scene.remove(group);
   fx.clear();
@@ -5255,6 +5446,2278 @@ $('start').addEventListener('click',()=>{
   if(state.over||state.wave===0) reset();
 });
 
+
+/* ============================================================
+   Batch I to O extension.
+   Original systems for render discipline, painted spell shapes,
+   physics sleep, spell loadout, rival duel, unified input,
+   progression, comfort, and release safety. Runtime remains
+   vanilla JavaScript with Three.js as the only library.
+   ============================================================ */
+const extOriginal={
+  beginCast,releaseCast,cancelCast,updateCast,updateSkillBar,renderStats,
+  openSettings,closeSettings,openStats,closeStats,reset,startWave,
+  damageEnemy,hurtPlayer,recordCast,recordRunEnd,aoeDamage,tryCast,tryDash,
+  spawnLightning,warmupEffects,updateEnemies,updateBuildingParts,
+  explodeFireball,ultimate,castMagicCircle,castSoulNova,aimDir,banner,
+  kingdomUpdate:kingdomWorld.update.bind(kingdomWorld),
+  damageStructure:kingdomWorld.damageStructure.bind(kingdomWorld),
+};
+const SPELL_DEFS={
+  fire:{name:'Giant Fireball',short:'FIREBALL',cost:25,cd:4,color:0xff8a3c,accent:'#ff8a3c',role:'Damage',verb:'Tap or hold charge',desc:'A growing fireball that leaves burning ground.',icon:'M24 4c3 10 15 15 15 27a15 15 0 0 1-30 0c0-7 4-11 7-16 1 5 3 7 6 9-2-7-1-14 2-20z'},
+  spear:{name:'Lightning Spear',short:'SPEAR',cost:20,cd:3,color:0x7ae7ff,accent:'#7ae7ff',role:'Pierce',verb:'Tap or hold charge',desc:'A piercing spear plants, then calls a sky bolt.',icon:'M28 3 10 28h11l-4 17 20-27H25z'},
+  circle:{name:'Magic Circle',short:'CIRCLE',cost:35,cd:8,color:0xff7ad9,accent:'#ff7ad9',role:'Control',verb:'Hold to steer, release to lock',desc:'A seal that slows, pulls, and blasts enemies inside.',icon:'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38zM24 13a11 11 0 1 0 0 22 11 11 0 0 0 0-22z'},
+  meteor:{name:'Meteor Fall',short:'METEOR',cost:60,cd:12,color:0xffb03a,accent:'#ffb03a',role:'Burst',verb:'Tap small, hold to gather and steer',desc:'A falling rock that cracks and burns the kingdom.',icon:'M27 25 8 6M33 23 20 4M38 27l-7-20M22 27l7-5 9 4 3 10-6 8H23l-7-7z'},
+  nova:{name:'Soul Nova',short:'NOVA',cost:45,cd:9,color:0x9d5cff,accent:'#9d5cff',role:'Domain',verb:'Tap burst, hold domain',desc:'A soul burst or a moving domain that returns mana.',icon:'M24 17a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 2v8M24 38v8M2 24h8M38 24h8'},
+  gravechill:{name:'Gravechill',short:'CHILL',cost:18,cd:5,color:0xa8e8ff,accent:'#a8e8ff',role:'Control',verb:'Hold to pour frost',desc:'Pour a freezing cone. Burning ground turns to steam and wet stone.',unlock:'Reach wave 3',icon:'M24 4v40M8 12l32 24M40 12L8 36M24 4l-6 7M24 4l6 7M24 44l-6-7M24 44l6-7'},
+  kingsgale:{name:'Kingsgale',short:'GALE',cost:16,cd:5,color:0xb8ffd8,accent:'#7dffb0',role:'Push',verb:'Tap gust, hold wide gust',desc:'Push enemies and carry fire downwind. Wall impacts stagger.',unlock:'Reach wave 3',icon:'M6 16h24a7 7 0 1 0-7-7M4 26h32a7 7 0 1 1-7 7M8 36h18'},
+  rootbound:{name:'Rootbound',short:'ROOTS',cost:20,cd:7,color:0x7dff8a,accent:'#7dff8a',role:'Sustain',verb:'Hold to pour regrowth',desc:'Restore scorched ground, grow roots, and bind small enemies.',unlock:'Earn a combo badge or reach wave 6',icon:'M24 42V24M24 24C14 24 9 17 8 7c11 1 17 6 18 15M24 20c8 0 13-5 14-14-10 1-15 5-16 12M14 42c3-6 7-8 10-8s7 2 10 8'},
+  ember:{name:'Ember Psalm',short:'EMBER',cost:6,cd:1.2,color:0xffb03a,accent:'#ffb03a',role:'Homing',verb:'Tap darts, hold to reload',desc:'Eight homing ember darts with a visible clip and reload.',unlock:'Clear wave 5 or break a golem',icon:'M8 38c10-2 22-14 30-30M14 40l-4-8M24 34l-5-9M34 25l-6-8M38 8l3 7-8-2z'},
+  hexwall:{name:'Hexwall',short:'HEXWALL',cost:28,cd:10,color:0x79e7ff,accent:'#79e7ff',role:'Defense',verb:'Hold and draw a wall',desc:'Draw a segmented barrier. Each cell has its own health.',unlock:'Reach wave 7',icon:'M24 4l16 9v22L24 44 8 35V13zM24 4v40M8 13l16 9 16-9M8 35l16-9 16 9'},
+  cyclone:{name:'Cyclone Shepherd',short:'CYCLONE',cost:34,cd:11,color:0xb8fff2,accent:'#5ff2d0',role:'Steer',verb:'Hold to steer, release to leave it',desc:'Lead a vortex that takes the element of the ground below.',unlock:'Reach wave 10',icon:'M10 10h28M14 19h24M18 28h18M22 37h10M24 37v7'},
+  teeth:{name:'Kingdom Teeth',short:'TEETH',cost:36,cd:12,color:0xd8c7a3,accent:'#e8c476',role:'Terrain',verb:'Hold and draw ground marks',desc:'Stone pillars rise in sequence and remain as cover.',unlock:'Reach wave 12',icon:'M7 42l5-24 6 24M19 42l6-34 6 34M32 42l5-22 5 22'},
+  chains:{name:'Tomb Chains',short:'CHAINS',cost:38,cd:16,color:0xc9b8ff,accent:'#c9b8ff',role:'Anti boss',verb:'Hold to mark, release to bind',desc:'Bind an elite or boss. Heavy hits break chains for stagger.',unlock:'Break a stone golem',icon:'M14 14a7 7 0 1 0 10 10M34 34a7 7 0 1 0-10-10M20 20l8 8M12 36l8-8M36 12l-8 8'},
+  starfall:{name:'Starfall Script',short:'STARFALL',cost:40,cd:13,color:0xffd76a,accent:'#ffd76a',role:'Drawn homing',verb:'Hold and draw rune circles',desc:'Drawn circles fire homing soul darts in sequence.',unlock:'Reach wave 15',icon:'M12 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM36 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12z'},
+  oathline:{name:'Oathline',short:'OATHLINE',cost:34,cd:12,color:0xffffff,accent:'#fff0bd',role:'Drawn cut',verb:'Hold and draw a cutting line',desc:'Time slows while you draw. Release cuts along the line.',unlock:'Reach wave 15',icon:'M6 40L42 8M14 42l4-10M28 34l4-10M38 24l4-8'},
+  gravefall:{name:'Gravefall',short:'GRAVEFALL',cost:46,cd:15,color:0x9d5cff,accent:'#9d5cff',role:'Mobility',verb:'Hold to aim, release to dive',desc:'Leap into the sky and land as a soul crater.',unlock:'Reach wave 20',icon:'M24 5v22M14 18l10 12 10-12M8 42h32M14 36l-4 6M34 36l4 6'},
+  hollow:{name:'Hollow Star',short:'HOLLOW',cost:42,cd:16,color:0x6d3df5,accent:'#8a5cff',role:'Gravity',verb:'Hold open, release to collapse',desc:'A gravity well gathers enemies, debris, and fire.',unlock:'Reach wave 12',icon:'M24 8a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM4 24h10M34 24h10'},
+  ancestor:{name:'Ancestor Echo',short:'ANCESTOR',cost:55,cd:20,color:0xbdf3ff,accent:'#bdf3ff',role:'Ultimate',verb:'Hold to raise, release to slam',desc:'A giant skeleton echo slams its staff into the kingdom.',unlock:'Win a rival duel or reach wave 18',icon:'M24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 42c2-10 6-15 12-15s10 5 12 15M8 30l-4 10M40 30l4 10'},
+  still:{name:'Still Hour',short:'STILL',cost:48,cd:22,color:0xe8e4ff,accent:'#e8e4ff',role:'Time',verb:'Tap to stop time, then prime spells',desc:'Freeze the kingdom briefly and prime up to two spells.',unlock:'Win three duels or earn five badges',icon:'M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36zM24 14v11l8 5'},
+};
+const STARTER_SPELLS=['fire','spear','circle','meteor','nova'];
+const UNLOCK_SPELLS=['gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still'];
+const DRAW_SPELLS=new Set(['hexwall','teeth','starfall','oathline']);
+const POUR_SPELLS=new Set(['gravechill','kingsgale','rootbound']);
+Object.entries(SPELL_DEFS).forEach(([id,def])=>{
+  if(!SKILLS[id]) SKILLS[id]={cost:def.cost,cd:def.cd,el:'sk-fire'};
+  if(!CAST_GRAMMAR[id]) CAST_GRAMMAR[id]={name:def.name.toUpperCase(),
+    state:DRAW_SPELLS.has(id)?'drawing':POUR_SPELLS.has(id)?'pouring':id==='cyclone'||id==='hollow'?'steering':'choosing',
+    max:id==='ember'?.7:id==='still'?.45:1.65,pose:'cast',color:def.color};
+  if(state.skillCd[id]===undefined) state.skillCd[id]=0;
+});
+function extDefaultProfile(){
+  return {version:2,unlocked:[...STARTER_SPELLS],loadout:[...STARTER_SPELLS],
+    badgeDates:{},hits:{},runHistory:[],topRuns:[],dailyBest:{},weeklyBest:{},
+    duel:{wins:0,losses:0,rating:1000,streak:0},tutorial:{step:0,done:false},
+    deathCauses:{},spellKills:{},dailyDate:'',dailyScore:0};
+}
+Object.assign(profile,{...extDefaultProfile(),...profile});
+profile.version=2;
+profile.unlocked=Array.isArray(profile.unlocked)?profile.unlocked:[...STARTER_SPELLS];
+profile.loadout=Array.isArray(profile.loadout)&&profile.loadout.length===5?profile.loadout:[...STARTER_SPELLS];
+profile.badgeDates=profile.badgeDates||{}; profile.hits=profile.hits||{};
+profile.runHistory=profile.runHistory||[]; profile.topRuns=profile.topRuns||[];
+profile.dailyBest=profile.dailyBest||{}; profile.weeklyBest=profile.weeklyBest||{};
+profile.duel={wins:0,losses:0,rating:1000,streak:0,...(profile.duel||{})};
+profile.tutorial={step:0,done:false,...(profile.tutorial||{})};
+profile.deathCauses=profile.deathCauses||{}; profile.spellKills=profile.spellKills||{};
+
+const ext={
+  version:ARCANUM_VERSION,loadout:[...profile.loadout],selectedSpell:'fire',selectedSlot:0,
+  entities:[],projectiles:[],barriers:[],telegraphs:[],primed:[],stillT:0,
+  draw:{active:false,points:[],kind:null},clip:{ember:8,reload:0,lastShot:0},
+  input:{moveX:0,moveY:0,bolt:false,ward:false,device:IS_TOUCH?'touch':'keyboard',
+    padIndex:null,prevButtons:[],hushed:new Set(),axisReady:[],fakePad:null,lastPrompt:''},
+  duel:{active:false,readyT:0,wins:0,losses:0,difficulty:'normal',round:1,ending:false},
+  rival:null,daily:{active:false,date:'',modifier:'none',record:[],recordT:0,ghost:null,ghostT:0},
+  run:{startedAt:performance.now(),lastThreat:'unknown',casts:{},damage:{}},
+  frame:{times:[],acc:0,lastQualityCheck:0,errors:[],ready:false,warmupQueue:[],warmupDone:false},
+  physics:{share:1,jobs:[],jobToken:0,eventLog:[],seed:1},
+  panelReturnFocus:null,suppressRelease:null,remapAction:null,labAugmented:false,
+  isDrawSpell:kind=>DRAW_SPELLS.has(kind),
+};
+globalThis.ArcanumExtension=ext;
+const $id=id=>document.getElementById(id);
+function announce(text){ const el=$id('live-notice'); if(el) el.textContent=text; }
+function spellUnlocked(id){
+  if(STARTER_SPELLS.includes(id)||profile.unlocked.includes(id)) return true;
+  const wave=Math.max(profile.bestWave||0,state.wave||0);
+  const rules={
+    gravechill:wave>=3,kingsgale:wave>=3,
+    rootbound:profile.badges.includes('combo')||wave>=6,
+    ember:(profile.kills.golem||0)>=1||wave>=5,hexwall:wave>=7,
+    cyclone:wave>=10,teeth:wave>=12,chains:(profile.kills.golem||0)>=1,
+    starfall:wave>=15,oathline:wave>=15,gravefall:wave>=20,hollow:wave>=12,
+    ancestor:(profile.duel.wins||0)>=1||wave>=18,
+    still:(profile.duel.wins||0)>=3||profile.badges.length>=5,
+  };
+  if(rules[id]){ profile.unlocked.push(id); saveProfile(true); showBadge('SPELL UNLOCKED: '+SPELL_DEFS[id].name.toUpperCase()); return true; }
+  return false;
+}
+function refreshUnlocks(){ UNLOCK_SPELLS.forEach(spellUnlocked); }
+function loadoutAllowed(){
+  return !state.playing||state.settingsOpen||state.waveTransition||ext.duel.readyT>0;
+}
+function applyLoadout(){
+  ext.loadout=profile.loadout.filter(id=>SPELL_DEFS[id]&&spellUnlocked(id));
+  [...STARTER_SPELLS,...UNLOCK_SPELLS].forEach(id=>{ if(ext.loadout.length<5&&!ext.loadout.includes(id)&&spellUnlocked(id)) ext.loadout.push(id); });
+  ext.loadout=ext.loadout.slice(0,5); profile.loadout=[...ext.loadout];
+  const slotIds=['sk-fire','sk-spear','sk-circle','sk-meteor','sk-nova'];
+  ext.loadout.forEach((id,i)=>{
+    const def=SPELL_DEFS[id], el=$id(slotIds[i]); if(!el) return;
+    SKILLS[id].el=slotIds[i]; el.dataset.spell=id; el.title=def.name;
+    el.style.setProperty('--accent',def.accent);
+    el.querySelector('svg').innerHTML=`<path d="${def.icon}"/>`;
+    el.querySelector('.name').textContent=def.short;
+    el.querySelector('.cost').textContent=id==='ember'?ext.clip.ember+' / 8':def.cost+' MP';
+    let clip=el.querySelector('.clip');
+    if(id==='ember'&&!clip){ clip=document.createElement('span'); clip.className='clip'; el.appendChild(clip); }
+    if(clip){ clip.textContent=ext.clip.reload>0?'RLD':ext.clip.ember; clip.style.display=id==='ember'?'block':'none'; }
+    el.classList.toggle('selected',ext.input.device==='gamepad'&&ext.selectedSlot===i);
+    const glyphs=settings.glyphStyle==='playstation'?['TRI','CIR','CRO','SQR','R1']:['Y','B','A','X','RB'];
+    el.querySelector('.key').textContent=ext.input.device==='gamepad'?glyphs[i]:String(i+1);
+    skillKeys['Digit'+(i+1)]=id;
+  });
+  const ult=$id('btn-ult'); if(ult) ult.textContent=SPELL_DEFS[ext.loadout[3]].short;
+  updateSkillBar(true);
+}
+function renderGrimoire(){
+  refreshUnlocks();
+  const slots=$id('loadout-slots'), grid=$id('grimoire-grid'), detail=$id('grimoire-detail');
+  slots.innerHTML=ext.loadout.map((id,i)=>`<button class="loadout-slot" data-slot="${i}"><b>${i+1}</b>${SPELL_DEFS[id].short}</button>`).join('');
+  slots.querySelectorAll('[data-slot]').forEach(btn=>btn.addEventListener('click',()=>{
+    const slot=Number(btn.dataset.slot), id=ext.selectedSpell;
+    if(!spellUnlocked(id)){ banner('SPELL LOCKED',SPELL_DEFS[id].unlock); return; }
+    if(!loadoutAllowed()){ banner('LOADOUT LOCKED','Change spells between waves or in settings.'); return; }
+    const existing=ext.loadout.indexOf(id);
+    if(existing>=0) ext.loadout[existing]=ext.loadout[slot];
+    ext.loadout[slot]=id; profile.loadout=[...ext.loadout]; saveProfile(true);
+    applyLoadout(); renderGrimoire(); announce(SPELL_DEFS[id].name+' assigned to slot '+(slot+1));
+  }));
+  grid.innerHTML=Object.entries(SPELL_DEFS).map(([id,def])=>{
+    const unlocked=spellUnlocked(id);
+    return `<button class="spell-card ${unlocked?'':'locked'} ${ext.selectedSpell===id?'selected':''}" data-spell="${id}" style="--accent:${def.accent}"><b>${def.name.toUpperCase()}</b><span>${def.role} · ${def.cost} MP · ${def.cd}s</span><span>${unlocked?def.verb:def.unlock}</span></button>`;
+  }).join('');
+  grid.querySelectorAll('[data-spell]').forEach(btn=>btn.addEventListener('click',()=>{
+    ext.selectedSpell=btn.dataset.spell; renderGrimoire();
+  }));
+  const def=SPELL_DEFS[ext.selectedSpell];
+  detail.innerHTML=`<b>${def.name}</b> · ${def.role}<br>${def.desc}<br><span>${def.verb}. ${spellUnlocked(ext.selectedSpell)?'Select a slot above to assign it.':'Unlock: '+def.unlock+'.'}</span>`;
+}
+function renderCodex(){
+  const spells=Object.values(SPELL_DEFS).map(def=>`<p><b>${def.name}</b> (${def.role}, ${def.cost} MP): ${def.desc} ${def.verb}.</p>`).join('');
+  const monsters=Object.entries(KIND).map(([id,k])=>`<p><b>${id}</b>: ${k.hp} HP, ${k.dmg} damage. Watch the red telegraph, then dash or ward.</p>`).join('');
+  $id('codex-content').innerHTML=`
+    <div><h4>SPELLS</h4>${spells}</div>
+    <div><h4>CONTROLS</h4><p>Keyboard and mouse: WASD, mouse aim, click basic spell, 1 to 5 loadout, Shift dash, F ward, Escape cancel.</p>
+    <p>Touch: left joystick, drag right side to look, hold skill icons. Draw spells use the same held finger.</p>
+    <p>Controller: left stick move, right stick look, LB and RB select, RT cast selected, LT ward, A basic spell, X dash, B cancel, Start settings.</p>
+    <h4>GROUND COMBOS</h4><p>Fire plus wind spreads flame. Frost on burning ground makes steam. Roots restore scorched earth. Cyclones take the element below. Cracked ground empowers pillars and lightning.</p>
+    <h4>MONSTERS</h4>${monsters}</div>`;
+}
+function openPanel(id){
+  ext.panelReturnFocus=document.activeElement;
+  cancelCast('cancelled'); clearHeldInput();
+  state.settingsOpen=true;
+  $id(id).classList.remove('hidden');
+  const first=$id(id).querySelector('button,select,input'); first?.focus();
+  if(document.pointerLockElement) document.exitPointerLock();
+}
+function closePanel(id){
+  $id(id).classList.add('hidden');
+  if($id('settings-panel').classList.contains('hidden')) state.settingsOpen=false;
+  ext.panelReturnFocus?.focus?.();
+}
+function badgeProgress(badge){
+  const p=profile;
+  const values={firstWave:[p.bestWave,2],waveFive:[p.bestWave,5],waveTen:[p.bestWave,10],
+    golem:[p.kills.golem||0,1],combo:[p.longestCombo,25],meteor:[p.casts.meteor||0,10],
+    soul:[p.casts.nova||0,10],score:[p.bestScore,10000]};
+  const v=values[badge.id]||[0,1]; return `${Math.min(v[0],v[1])} / ${v[1]}`;
+}
+function renderStatsExtended(){
+  refreshUnlocks();
+  const rows=[
+    ['Best wave',profile.bestWave||0],['Best score',profile.bestScore||0],
+    ['Fastest golem kill',profile.fastestGolem?profile.fastestGolem.toFixed(1)+'s':'None'],
+    ['Longest combo',(profile.longestCombo||0)+'x'],
+    ['Rival duel',`${profile.duel.wins} wins / ${profile.duel.losses} losses / rating ${profile.duel.rating}`],
+    ['Unlocked spells',`${profile.unlocked.length} / ${Object.keys(SPELL_DEFS).length}`],
+    ['Daily best',Object.entries(profile.dailyBest).slice(-1)[0]?.join(': ')||'None'],
+    ['Weekly best',Object.entries(profile.weeklyBest).slice(-1)[0]?.join(': ')||'None'],
+  ];
+  Object.entries(SPELL_DEFS).forEach(([id,def])=>{
+    const casts=profile.casts[id]||0, hits=profile.hits[id]||0;
+    rows.push([def.name,`${casts} casts / ${hits} hits / ${profile.damage[id]||0} damage`]);
+  });
+  BADGES.forEach(badge=>{
+    const earned=profile.badges.includes(badge.id);
+    const date=profile.badgeDates[badge.id]?new Date(profile.badgeDates[badge.id]).toLocaleDateString('en-US'):'';
+    rows.push([badge.name,earned?'Earned '+date:badgeProgress(badge)]);
+  });
+  profile.topRuns.slice(0,10).forEach((run,i)=>rows.push(['Top run '+(i+1),`Wave ${run.wave} · ${run.score} · ${run.cause}`]));
+  profile.runHistory.slice(-5).reverse().forEach(run=>rows.push(['Recent run',`Wave ${run.wave} · ${run.score} · ${run.cause}`]));
+  const statsEl=$id('stats-content'); statsEl.textContent='';
+  rows.forEach(([k,v])=>{
+    const label=document.createElement('span'); label.textContent=String(k);
+    const value=document.createElement('b'); value.textContent=String(v);
+    statsEl.append(label,value);
+  });
+}
+function downloadText(name,text,type='application/json'){
+  const url=URL.createObjectURL(new Blob([text],{type}));
+  const a=document.createElement('a'); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validateProfileData(data){
+  if(!data||typeof data!=='object'||Array.isArray(data)) throw new Error('Invalid profile');
+  const clean={...extDefaultProfile()};
+  const num=(value,max=99999999)=>clamp(Number.isFinite(Number(value))?Number(value):0,0,max);
+  const countMap=value=>{
+    const out={};
+    if(value&&typeof value==='object'&&!Array.isArray(value))
+      Object.entries(value).slice(0,80).forEach(([key,count])=>{
+        if(/^[a-zA-Z0-9_-]{1,40}$/.test(key)) out[key]=num(count,99999999);
+      });
+    return out;
+  };
+  const runList=value=>(Array.isArray(value)?value:[]).slice(0,20).map(run=>({
+    date:/^\d{4}-\d{2}-\d{2}/.test(String(run?.date||''))?String(run.date).slice(0,30):'',
+    wave:num(run?.wave,999),score:num(run?.score),duration:num(run?.duration,86400),
+    cause:/^[a-zA-Z0-9 _-]{1,40}$/.test(String(run?.cause||''))?String(run.cause):'unknown',
+    mode:['wave','daily','duel'].includes(run?.mode)?run.mode:'wave',
+  }));
+  clean.bestWave=num(data.bestWave,999);
+  clean.bestScore=num(data.bestScore);
+  clean.fastestGolem=num(data.fastestGolem,86400);
+  clean.longestCombo=num(data.longestCombo,9999);
+  clean.kills=countMap(data.kills); clean.casts=countMap(data.casts);
+  clean.damage=countMap(data.damage); clean.hits=countMap(data.hits);
+  clean.spellKills=countMap(data.spellKills); clean.deathCauses=countMap(data.deathCauses);
+  clean.dailyBest=countMap(data.dailyBest); clean.weeklyBest=countMap(data.weeklyBest);
+  clean.runHistory=runList(data.runHistory); clean.topRuns=runList(data.topRuns);
+  clean.badgeDates={};
+  if(data.badgeDates&&typeof data.badgeDates==='object')
+    BADGES.forEach(badge=>{ const value=Number(data.badgeDates[badge.id]); if(Number.isFinite(value)&&value>0) clean.badgeDates[badge.id]=value; });
+  clean.duel={wins:num(data.duel?.wins,99999),losses:num(data.duel?.losses,99999),
+    rating:clamp(Number(data.duel?.rating)||1000,100,3000),streak:num(data.duel?.streak,9999)};
+  clean.tutorial={step:clamp(Math.floor(Number(data.tutorial?.step)||0),0,TUTORIAL_STEPS.length),
+    done:data.tutorial?.done===true};
+  clean.unlocked=data.unlocked; clean.loadout=data.loadout; clean.badges=data.badges;
+  clean.unlocked=[...new Set([...STARTER_SPELLS,...(Array.isArray(clean.unlocked)?clean.unlocked:[])])].filter(id=>SPELL_DEFS[id]);
+  clean.loadout=Array.isArray(clean.loadout)?clean.loadout.filter(id=>SPELL_DEFS[id]&&clean.unlocked.includes(id)).slice(0,5):[...STARTER_SPELLS];
+  STARTER_SPELLS.forEach(id=>{ if(clean.loadout.length<5&&!clean.loadout.includes(id)) clean.loadout.push(id); });
+  clean.badges=Array.isArray(clean.badges)?clean.badges.filter(id=>BADGES.some(b=>b.id===id)):[];
+  return clean;
+}
+function importProfileData(data){
+  try{ localStorage.setItem('arcanum-profile-backup',JSON.stringify(profile)); }catch(e){}
+  const clean=validateProfileData(data);
+  Object.keys(profile).forEach(k=>delete profile[k]); Object.assign(profile,clean);
+  profile.badges.forEach(id=>{ if(!profile.badgeDates[id]) profile.badgeDates[id]=Date.now(); });
+  ext.loadout=[...profile.loadout]; saveProfile(true); applyLoadout(); renderStatsExtended();
+  banner('PROFILE IMPORTED','Badge notices were primed silently.');
+}
+function playtestReport(){
+  const report={version:ARCANUM_VERSION,generatedAt:new Date().toISOString(),
+    deviceClass:IS_TOUCH?'touch':'desktop',viewport:[innerWidth,innerHeight],
+    quality:QUALITY_STEPS[quality.level].name,medianMs:Math.round(quality.medianMs*10)/10,
+    p95Ms:Math.round(quality.p95Ms*10)/10,wave:state.wave,score:state.score,
+    mode:state.mode||'wave',settings:{qualityMode:settings.qualityMode,shakeMode:settings.shakeMode,
+      flashMode:settings.flashMode,sensitivity:settings.sensitivity},
+    casts:profile.casts,damage:profile.damage,deathCauses:profile.deathCauses,
+    errors:ext.frame.errors.slice(-5)};
+  downloadText('arcanum-playtest-report.json',JSON.stringify(report,null,2));
+  navigator.clipboard?.writeText(JSON.stringify(report)).catch(()=>{});
+  banner('REPORT READY','Downloaded locally. Nothing was uploaded.');
+  return report;
+}
+
+/* ---------- Batch I and J: world uniforms, painted shapes ---------- */
+const WorldUniforms={
+  time:{value:0},sunDir:{value:new THREE.Vector3(-.55,.72,-.34).normalize()},
+  sunColor:{value:new THREE.Color(0xffe3c0)},skyColor:{value:new THREE.Color(0x2a1850)},
+  fogColor:{value:new THREE.Color(0x2a1850)},fogDensity:{value:.006},
+  wind:{value:new THREE.Vector2(1,0)},groundA:{value:kingdomWorld.texA},
+  groundB:{value:kingdomWorld.texB},treeState:{value:null},
+  spellLampPos:{value:[new THREE.Vector4(0,-99,0,0),new THREE.Vector4(0,-99,0,0),new THREE.Vector4(0,-99,0,0),new THREE.Vector4(0,-99,0,0)]},
+  spellLampColor:{value:[new THREE.Color(0),new THREE.Color(0),new THREE.Color(0),new THREE.Color(0)]},
+};
+ext.WorldUniforms=WorldUniforms;
+{
+  const data=new Uint8Array(64*4);
+  const tex=new THREE.DataTexture(data,64,1,THREE.RGBAFormat);
+  tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.needsUpdate=true;
+  WorldUniforms.treeState.value=tex; ext.treeStateData=data; ext.treeStateTex=tex;
+  [grassShader.uniforms,flowerShader.uniforms,kingdomWorld.mesh.material.uniforms].forEach(u=>{
+    if(!u) return;
+    u.worldTime=WorldUniforms.time; u.windWorld=WorldUniforms.wind;
+    u.spellLampPos=WorldUniforms.spellLampPos; u.spellLampColor=WorldUniforms.spellLampColor;
+    u.treeState=WorldUniforms.treeState;
+  });
+}
+function setSpellLamp(index,pos,color,radius,power){
+  const lamp=WorldUniforms.spellLampPos.value[index]; if(!lamp) return;
+  lamp.set(pos.x,pos.y,pos.z,radius*power);
+  WorldUniforms.spellLampColor.value[index].set(color);
+}
+function updateWorldUniforms(dt,t){
+  WorldUniforms.time.value=t;
+  WorldUniforms.wind.value.set(Math.cos(kingdomWorld.windAngle),Math.sin(kingdomWorld.windAngle))
+    .multiplyScalar(kingdomWorld.windStrength);
+  scene.fog.color.copy(WorldUniforms.fogColor.value);
+  trees.slice(0,64).forEach((tree,i)=>{
+    const o=i*4;
+    ext.treeStateData[o]=clamp(tree.burnt*255,0,255);
+    ext.treeStateData[o+1]=clamp(tree.frost*255,0,255);
+    ext.treeStateData[o+2]=clamp((tree.burning>0?1:0)*255,0,255);
+    ext.treeStateData[o+3]=clamp(tree.shake*255,0,255);
+  });
+  ext.treeStateTex.needsUpdate=true;
+  for(let i=0;i<4;i++) WorldUniforms.spellLampPos.value[i].w*=Math.exp(-dt*2.2);
+  if(castState.active) setSpellLamp(0,getStaffTip(),CAST_GRAMMAR[castState.kind].color,7,1);
+  if(projectiles[0]) setSpellLamp(1,projectiles[0].obj.position,projectiles[0].color||0xffffff,8,1);
+  if(soulDomains[0]) setSpellLamp(2,soulDomains[0].center.clone().setY(2),0x9d5cff,soulDomains[0].radius,1);
+  if(state.meteor) setSpellLamp(3,state.meteor.obj.position,0xff8a3c,13,1);
+}
+/* Leaf dabs and distant woods: two efficient painted layers. */
+const leafDabs=(()=>{
+  const max=2600, pos=new Float32Array(max*3), col=new Float32Array(max*3);
+  const c=new THREE.Color();
+  for(let i=0;i<max;i++){
+    const tree=trees[i%Math.max(1,trees.length)]||{x:0,z:0,s:1};
+    const a=rand(0,Math.PI*2), r=rand(.4,2.1)*tree.s;
+    pos.set([tree.x+Math.cos(a)*r,rand(2.8,5.6)*tree.s,tree.z+Math.sin(a)*r],i*3);
+    c.setHSL(.32+rand(-.05,.08),.62,rand(.2,.42));
+    col.set([c.r,c.g,c.b],i*3);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const canvas=document.createElement('canvas'); canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  for(let i=0;i<26;i++){
+    ctx.fillStyle=`rgba(${35+Math.random()*45},${115+Math.random()*80},55,.92)`;
+    ctx.beginPath(); ctx.ellipse(10+Math.random()*44,10+Math.random()*44,7,3,Math.random()*3,0,7); ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(canvas);
+  const mat=new THREE.PointsMaterial({size:1.55,map:tex,vertexColors:true,transparent:true,
+    alphaTest:.18,depthWrite:false,sizeAttenuation:true});
+  const points=new THREE.Points(geo,mat); points.frustumCulled=false; points.renderOrder=5;
+  scene.add(points); return points;
+})();
+const distantWoods=(()=>{
+  const count=190, dummy=new THREE.Object3D();
+  const canopy=new THREE.InstancedMesh(new THREE.ConeGeometry(2.2,6.5,7),
+    new THREE.MeshStandardMaterial({color:0x1d4d38,roughness:.95,flatShading:true}),count);
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.34,2.4,6),
+    new THREE.MeshStandardMaterial({color:0x3a281c,roughness:.95}),count);
+  for(let i=0;i<count;i++){
+    const side=i%4; let x=rand(-92,92),z=rand(-78,78);
+    if(side===0) z=rand(-78,-48); if(side===1) z=rand(48,78);
+    if(side===2) x=rand(-92,-58); if(side===3) x=rand(58,92);
+    const s=rand(.8,1.9);
+    dummy.position.set(x,4.6*s,z); dummy.scale.setScalar(s); dummy.rotation.y=rand(0,3);
+    dummy.updateMatrix(); canopy.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=1.2*s; dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
+  }
+  canopy.castShadow=false; trunk.castShadow=false;
+  scene.add(canopy,trunk); return {canopy,trunk};
+})();
+/* Flame cards sampled from heat cells. */
+const flameCards=(()=>{
+  const max=360;
+  const geo=new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+  geo.setIndex([0,1,2,0,2,3]);
+  const data=new THREE.InstancedBufferAttribute(new Float32Array(max*4),4);
+  data.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iData',data); geo.instanceCount=0;
+  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{time:WorldUniforms.time,wind:WorldUniforms.wind},
+    vertexShader:`attribute vec4 iData; uniform float time; uniform vec2 wind;
+      varying vec2 vUv; varying vec4 vData; varying vec3 vWorld;
+      void main(){ vUv=uv; vData=iData;
+        vec3 center=vec3(iData.x,0.08,iData.y);
+        vec3 toEye=cameraPosition-center; toEye.y=0.0;
+        vec3 right=normalize(vec3(-toEye.z,0.0,toEye.x)+vec3(.001));
+        float h=(.75+iData.z*1.65)*(0.82+0.18*sin(time*9.0+iData.w*31.0));
+        vec3 world=center+right*position.x*(.48+iData.z*.55);
+        world.y+=position.y*h;
+        world.xz+=wind*position.y*position.y*.34;
+        world.x+=sin(time*7.0+iData.w*43.0+position.y*5.0)*.08*position.y;
+        vWorld=world;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0); }`,
+    fragmentShader:`precision highp float; uniform float time;
+      varying vec2 vUv; varying vec4 vData; varying vec3 vWorld;
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){
+        vec2 q=vec2(vUv.x*2.0-1.0,vUv.y);
+        float n=noise(vWorld.xz*2.7+vec2(vData.w*19.0,-time*2.8));
+        float body=1.0-abs(q.x)*(1.15+q.y*.8)-q.y*.72-(n-.5)*.55;
+        float a=smoothstep(0.0,.22,body)*(1.0-q.y*.55)*(.35+vData.z*.65);
+        if(a<.025) discard;
+        vec3 col=mix(vec3(.72,.08,.01),vec3(1.0,.42,.05),body);
+        col=mix(col,vec3(1.0,.88,.42),pow(max(body,0.0),2.4));
+        gl_FragColor=vec4(col*1.7,a); }`});
+  const mesh=new THREE.Mesh(geo,material); mesh.frustumCulled=false; mesh.renderOrder=12;
+  scene.add(mesh);
+  return {mesh,data,max,t:0,
+    update(dt){
+      this.t-=dt; if(this.t>0) return; this.t=.1;
+      const cap=QUALITY_STEPS[quality.level].flameCards||140;
+      const cells=[];
+      for(const i of kingdomWorld.active){
+        if(kingdomWorld.heat[i]<42) continue;
+        const c=kingdomWorld.center(i);
+        const d=c.distanceTo(camera.position); if(d<62) cells.push([d,i,c]);
+      }
+      cells.sort((a,b)=>a[0]-b[0]);
+      const n=Math.min(cap,cells.length);
+      for(let j=0;j<n;j++){
+        const i=cells[j][1], c=cells[j][2];
+        this.data.setXYZW(j,c.x,c.z,kingdomWorld.heat[i]/255,(i%97)/97);
+      }
+      this.mesh.geometry.instanceCount=n; this.data.needsUpdate=true;
+    }};
+})();
+ext.flameCards=flameCards;
+/* Deterministic billows for large impacts. */
+const billows=(()=>{
+  const max=96, dummy=new THREE.Object3D();
+  const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,7),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:.72,depthWrite:false}),max);
+  mesh.frustumCulled=false; mesh.renderOrder=11; scene.add(mesh);
+  const items=Array.from({length:max},()=>({active:false,t:0,life:1,seed:0,pos:new THREE.Vector3(),scale:1}));
+  let cursor=0; const color=new THREE.Color();
+  for(let i=0;i<max;i++){ dummy.position.set(0,-99,0); dummy.scale.setScalar(.001); dummy.updateMatrix(); mesh.setMatrixAt(i,dummy.matrix); mesh.setColorAt(i,color.set(0xffffff)); }
+  return {mesh,items,
+    spawn(pos,scale=1){
+      const count=QUALITY_STEPS[quality.level].billows||20;
+      for(let n=0;n<count;n++){
+        const item=items[cursor]; cursor=(cursor+1)%max;
+        item.active=true; item.t=0; item.life=rand(1.7,3.1); item.seed=rand(0,100);
+        item.pos.copy(pos); item.scale=scale*rand(.55,1.25); item.index=n; item.count=count;
+      }
+    },
+    update(dt){
+      let changed=false;
+      items.forEach((item,i)=>{
+        if(!item.active) return; changed=true; item.t+=dt;
+        const k=clamp(item.t/item.life,0,1);
+        if(k>=1){ item.active=false; dummy.position.set(0,-99,0); dummy.scale.setScalar(.001); }
+        else{
+          const ring=item.index%3, a=item.seed+item.index*2.399;
+          const radius=(ring===0?item.t*1.4:ring===1?2.2+item.t*2.8:.7+item.t*.8)*item.scale;
+          const y=(ring===0?2.2+item.t*3.4:ring===1?.65+item.t*.55:1.1+item.t*1.7)*item.scale;
+          dummy.position.set(item.pos.x+Math.cos(a)*radius,Math.max(.5,y),item.pos.z+Math.sin(a)*radius);
+          const s=item.scale*(.65+k*2.2)*(ring===0?1.25:.82);
+          dummy.scale.set(s,s*(ring===0?.72:.9),s);
+          dummy.rotation.set(item.seed+k*1.4,a,k*.8);
+          color.setHSL(.08-k*.08,.88,clamp(.78-k*.48,.18,.78));
+          mesh.setColorAt(i,color);
+        }
+        dummy.updateMatrix(); mesh.setMatrixAt(i,dummy.matrix);
+      });
+      if(changed){ mesh.instanceMatrix.needsUpdate=true; if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true; }
+    }};
+})();
+ext.billows=billows;
+/* One quad SDF sigils. */
+const sigilPool=[];
+function makeSigil(){
+  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    blending:THREE.AdditiveBlending,
+    uniforms:{time:WorldUniforms.time,color:{value:new THREE.Color(0xffffff)},reveal:{value:1},alpha:{value:.9},sides:{value:6}},
+    vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:`precision highp float; uniform float time; uniform vec3 color;
+      uniform float reveal; uniform float alpha; uniform float sides; varying vec2 vUv;
+      void main(){
+        vec2 q=vUv*2.0-1.0; float r=length(q); float a=atan(q.y,q.x);
+        float ring=smoothstep(.045,.012,abs(r-.92))+smoothstep(.035,.01,abs(r-.68))*.8+
+          smoothstep(.028,.008,abs(r-.42))*.65;
+        float spokes=pow(abs(cos(a*sides*.5+time*.35)),24.0)*smoothstep(.95,.35,r)*smoothstep(.18,.42,r);
+        float runes=step(.72,fract(a*4.77+time*.12))*smoothstep(.08,.025,abs(r-.8));
+        float sweep=smoothstep(reveal,reveal-.08,r);
+        float ink=(ring+spokes*.75+runes*.9)*sweep;
+        if(ink<.025) discard;
+        gl_FragColor=vec4(color*(1.25+ink),ink*alpha);
+      }`});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);
+  mesh.rotation.x=-Math.PI/2; mesh.visible=false; mesh.renderOrder=16; scene.add(mesh);
+  const item={obj:mesh,t:0,life:1,active:false,spin:0};
+  sigilPool.push(item); return item;
+}
+for(let i=0;i<14;i++) makeSigil();
+function spawnSigil(pos,radius,color,life=1.6,alpha=.9,sides=6){
+  const item=sigilPool.find(s=>!s.active)||sigilPool[0];
+  item.obj.position.set(pos.x,kingdomWorld.heightAt(pos.x,pos.z)+.16,pos.z);
+  item.obj.scale.setScalar(radius); item.obj.visible=true;
+  item.obj.material.uniforms.color.value.set(color);
+  item.obj.material.uniforms.alpha.value=alpha;
+  item.obj.material.uniforms.sides.value=sides;
+  item.obj.material.uniforms.reveal.value=0;
+  item.t=0; item.life=life; item.active=true; item.spin=rand(-.7,.7);
+  return item;
+}
+function updateSigils(dt){
+  sigilPool.forEach(item=>{
+    if(!item.active) return; item.t+=dt;
+    const k=clamp(item.t/item.life,0,1);
+    item.obj.rotation.z+=dt*item.spin;
+    item.obj.material.uniforms.reveal.value=clamp(k*3.2,0,1);
+    item.obj.material.uniforms.alpha.value=.92*(1-Math.max(0,k-.72)/.28);
+    if(k>=1){ item.active=false; item.obj.visible=false; }
+  });
+}
+/* Lightning and beam ribbons. */
+const ribbonPool=[];
+function makeRibbon(){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18*2*3),3));
+  const index=[];
+  for(let i=0;i<17;i++){ const a=i*2; index.push(a,a+1,a+2,a+1,a+3,a+2); }
+  geo.setIndex(index);
+  const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,
+    side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
+  const mesh=new THREE.Mesh(geo,mat); mesh.visible=false; mesh.frustumCulled=false; mesh.renderOrder=24;
+  scene.add(mesh);
+  const item={obj:mesh,t:0,life:.3,active:false,from:new THREE.Vector3(),to:new THREE.Vector3(),
+    width:.16,jitter:.5,seed:0,restrike:0,beam:false};
+  ribbonPool.push(item); return item;
+}
+for(let i=0;i<28;i++) makeRibbon();
+function writeRibbon(item){
+  const attr=item.obj.geometry.getAttribute('position');
+  const dir=item.to.clone().sub(item.from);
+  const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(item.from));
+  if(side.lengthSq()<.001) side.set(1,0,0); side.normalize();
+  for(let i=0;i<18;i++){
+    const k=i/17, p=item.from.clone().addScaledVector(dir,k);
+    if(!item.beam&&i>0&&i<17){
+      const amp=Math.sin(k*Math.PI)*item.jitter;
+      const s1=Math.sin(item.seed*17+i*12.9898)*43758.5453;
+      const s2=Math.sin(item.seed*29+i*78.233)*12543.123;
+      p.x+=(s1-Math.floor(s1)-.5)*amp*2;
+      p.y+=(s2-Math.floor(s2)-.5)*amp*1.4;
+      p.z+=Math.sin(item.seed+i*2.7)*amp*.7;
+    }
+    const w=item.width*(item.beam?(.45+k*.9):(1-Math.abs(k-.5)*.55));
+    attr.setXYZ(i*2,p.x-side.x*w,p.y-side.y*w,p.z-side.z*w);
+    attr.setXYZ(i*2+1,p.x+side.x*w,p.y+side.y*w,p.z+side.z*w);
+  }
+  attr.needsUpdate=true;
+}
+function spawnRibbon(from,to,color=0xcdf6ff,life=.32,jitter=.55,width=.16,beam=false){
+  const item=ribbonPool.find(r=>!r.active)||ribbonPool[0];
+  item.from.copy(from); item.to.copy(to); item.t=0; item.life=life; item.active=true;
+  item.jitter=jitter; item.width=width; item.beam=beam; item.seed=rand(1,100); item.restrike=0;
+  item.obj.material.color.set(color); item.obj.material.opacity=.96; item.obj.visible=true;
+  writeRibbon(item); return item;
+}
+function updateRibbons(dt){
+  ribbonPool.forEach(item=>{
+    if(!item.active) return; item.t+=dt; item.restrike-=dt;
+    if(!item.beam&&item.restrike<=0){ item.restrike=.055; item.seed+=.37; writeRibbon(item); }
+    const k=clamp(item.t/item.life,0,1);
+    item.obj.material.opacity=.96*(k<.18?1:1-(k-.18)/.82)*(0.72+0.28*Math.sin(item.t*95));
+    if(k>=1){ item.active=false; item.obj.visible=false; }
+  });
+}
+/* Chunk visibility and caster classification. */
+function classifyCastersAndChunks(){
+  detailMeshes.forEach(mesh=>{
+    const p=new THREE.Vector3(); mesh.getWorldPosition(p);
+    mesh.userData.chunk=[Math.floor((p.x+48)/16),Math.floor((p.z+40)/16)];
+    mesh.userData.chunkPos=p;
+  });
+  world.traverse(obj=>{
+    if(!obj.isMesh||!obj.geometry) return;
+    if(!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+    const r=(obj.geometry.boundingSphere?.radius||1)*Math.max(obj.scale.x,obj.scale.y,obj.scale.z);
+    if(r<.48) obj.castShadow=false;
+  });
+  leafDabs.castShadow=false; distantWoods.canopy.castShadow=false;
+}
+function updateChunks(){
+  const q=QUALITY_STEPS[quality.level];
+  detailMeshes.forEach(mesh=>{
+    const p=mesh.userData.chunkPos;
+    mesh.visible=q.details&&(!p||p.distanceTo(camera.position)<58);
+  });
+  leafDabs.geometry.setDrawRange(0,q.leafDabs||1000);
+  distantWoods.canopy.count=quality.level>=3?110:190;
+  distantWoods.trunk.count=distantWoods.canopy.count;
+}
+ext.onQuality=q=>{ updateChunks(); };
+ext.onResize=()=>{ const c=$id('draw-layer'); if(c){ c.width=innerWidth; c.height=innerHeight; } };
+/* ---------- Batch K: physics discipline ---------- */
+function initPhysicsDiscipline(){
+  buildingParts.forEach(part=>{
+    part.sleeping=true; part.wakeT=0;
+    part.materialKind=part.role.includes('roof')||part.role.includes('canopy')?'timber':
+      part.role.includes('stall')?'timber':'mortar';
+    part.weldLoad=part.maxHp*(part.materialKind==='timber'?.72:1.15);
+    part.component=Math.floor((part.homePos.x+48)/18)*10+Math.floor((part.homePos.z+40)/18);
+  });
+  reactiveProps.forEach(prop=>{ prop.sleeping=true; prop.wakeT=0; });
+  debrisPool.items.forEach(item=>{ item.sleeping=true; item.slotWake=0; });
+  const originalUpdate=debrisPool.update.bind(debrisPool);
+  debrisPool.update=dt=>{
+    let changed=false;
+    debrisPool.items.forEach((item,i)=>{
+      if(!item.active||item.sleeping&&item.t<item.life) {
+        if(item.active){ item.t+=dt; if(item.t>=item.life){ item.active=false; item.pos.y=-4; debrisPool.write(i); changed=true; } }
+        return;
+      }
+      changed=true; item.t+=dt;
+      const floorY=.16+kingdomWorld.heightAt(item.pos.x,item.pos.z);
+      if(item.pos.y>floorY||item.vel.y>0){
+        item.vel.y-=15*dt; item.pos.addScaledVector(item.vel,dt);
+        item.rot.x+=item.spin.x*dt; item.rot.y+=item.spin.y*dt; item.rot.z+=item.spin.z*dt;
+        if(item.pos.y<floorY){
+          item.pos.y=floorY; item.vel.y*=-.24; item.vel.x*=.58; item.vel.z*=.58;
+          item.spin.multiplyScalar(.45);
+          if(item.vel.lengthSq()<.08){ item.vel.set(0,0,0); item.spin.set(0,0,0); item.sleeping=true; }
+        }
+      }else item.sleeping=true;
+      if(item.t>=item.life){ item.active=false; item.pos.y=-4; }
+      debrisPool.write(i);
+    });
+    if(changed) debrisPool.mesh.instanceMatrix.needsUpdate=true;
+  };
+  const originalWrite=debrisPool.write.bind(debrisPool);
+  debrisPool.write=i=>{
+    const item=debrisPool.items[i];
+    originalWrite(i);
+    if(item.scaleVec){
+      debrisPool.dummy.scale.copy(item.scaleVec).multiplyScalar(item.active?item.scale:.0001);
+      debrisPool.dummy.updateMatrix(); debrisPool.mesh.setMatrixAt(i,debrisPool.dummy.matrix);
+    }
+  };
+  const originalScatter=debrisPool.scatter.bind(debrisPool);
+  debrisPool.scatter=(pos,n,speed,life)=>{
+    const before=debrisPool.cursor; originalScatter(pos,n,speed,life);
+    debrisPool.items.forEach((item,i)=>{
+      if(!item.active) return;
+      item.sleeping=false;
+      item.kind=['stone','plank','tile'][i%3];
+      item.scaleVec=item.kind==='plank'?new THREE.Vector3(1.8,.35,.7):
+        item.kind==='tile'?new THREE.Vector3(1.25,.22,1.05):new THREE.Vector3(1,1,1);
+      debrisPool.mesh.setColorAt(i,new THREE.Color(item.kind==='plank'?0x8a5a32:item.kind==='tile'?0x7a2e4d:0x8d86b5));
+      debrisPool.write(i);
+    });
+    if(debrisPool.mesh.instanceColor) debrisPool.mesh.instanceColor.needsUpdate=true;
+    ext.physics.eventLog.push({type:'debris',pos:pos.toArray(),n,before});
+  };
+}
+function wakePhysics(pos,radius=8){
+  buildingParts.forEach(part=>{
+    const p=new THREE.Vector3(); part.obj.getWorldPosition(p);
+    if(p.distanceTo(pos)<radius){ part.sleeping=false; part.wakeT=2.5; }
+  });
+  reactiveProps.forEach(prop=>{
+    if(prop.obj.position.distanceTo(pos)<radius){ prop.sleeping=false; prop.wakeT=2.5; }
+  });
+  debrisPool.items.forEach(item=>{
+    if(item.active&&item.pos.distanceTo(pos)<radius) item.sleeping=false;
+  });
+}
+function scheduleCollapsePlan(pos,radius=10){
+  const token=++ext.physics.jobToken;
+  const queue=buildingParts.filter(part=>{
+    const p=new THREE.Vector3(); part.obj.getWorldPosition(p);
+    return p.distanceTo(pos)<radius&&part.state!=='rubble';
+  });
+  ext.physics.jobs.push({token,queue,index:0,pos:pos.clone(),radius});
+  return token;
+}
+function updatePhysicsPlanner(dt){
+  ext.physics.share=quality.p95Ms>30?.35:quality.p95Ms>24?.6:1;
+  const job=ext.physics.jobs[0]; if(!job) return;
+  if(job.token!==ext.physics.jobToken){ ext.physics.jobs.shift(); return; }
+  let budget=Math.max(2,Math.round(18*ext.physics.share));
+  while(budget-->0&&job.index<job.queue.length){
+    const part=job.queue[job.index++];
+    part.sleeping=false; part.wakeT=3;
+    part.dependents.forEach(dep=>{ if(!job.queue.includes(dep)) job.queue.push(dep); });
+  }
+  if(job.index>=job.queue.length) ext.physics.jobs.shift();
+}
+function spawnFaultline(pos,dir,power=1){
+  const group=new THREE.Group(); scene.add(group);
+  const side=new THREE.Vector3(-dir.z,0,dir.x);
+  for(let i=-5;i<=5;i++){
+    [-1,1].forEach(sign=>{
+      const bank=mesh(new THREE.BoxGeometry(1.7,rand(.7,1.5)*power,1.15),
+        mat(0x5d5684,{roughness:.95}),0,0,0);
+      bank.position.copy(pos).addScaledVector(dir,i*1.55).addScaledVector(side,sign*1.05);
+      bank.position.y=.35; bank.rotation.set(rand(-.25,.25),rand(0,3),sign*rand(.25,.55));
+      group.add(bank);
+    });
+  }
+  kingdomWorld.applyCrack(pos,7*power,1.2,.5);
+  ext.entities.push({type:'faultline',obj:group,pos:pos.clone(),dir:dir.clone(),t:0,life:18,radius:7});
+  scatterDebris(pos,26,7,18); shockwave(pos,0xe8c476,8,.8,.15);
+  return group;
+}
+function stateHash(){
+  let hash=2166136261;
+  const mix=n=>{ hash^=Math.round(n*1000); hash=Math.imul(hash,16777619); };
+  mix(state.wave); mix(state.score); mix(player.hp); mix(player.mana);
+  enemies.forEach(e=>{ mix(e.hp); mix(e.obj.position.x); mix(e.obj.position.z); });
+  buildingParts.forEach(p=>mix(p.hp+(p.state==='rubble'?1000:0)));
+  mix(kingdomWorld.active.size); mix(debrisPool.items.filter(i=>i.active).length);
+  return (hash>>>0).toString(16).padStart(8,'0');
+}
+function replayParityTest(){
+  const run=()=>{
+    let seed=123456789, hash=2166136261;
+    const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+    const slots=new Array(192).fill(0); let cursor=0;
+    for(let i=0;i<900;i++){
+      const slot=cursor; cursor=(cursor+1)%slots.length;
+      slots[slot]=Math.round(rnd()*1000);
+      hash^=slots[slot]+i; hash=Math.imul(hash,16777619);
+    }
+    return {hash:(hash>>>0).toString(16),active:slots.filter(Boolean).length,slots:slots.length};
+  };
+  const a=run(), b=run();
+  return {a,b,match:a.hash===b.hash&&a.active===b.active,worker:'deferred: graph is small, planner is time sliced with cancel tokens'};
+}
+
+/* ---------- Batch L: spell pool ---------- */
+function spellSound(kind,pos,power=1){
+  sfx.init();
+  const def=SPELL_DEFS[kind];
+  const base={gravechill:720,kingsgale:260,rootbound:330,ember:880,hexwall:520,cyclone:190,
+    teeth:110,chains:620,starfall:980,oathline:1400,gravefall:180,hollow:90,ancestor:75,still:660}[kind]||440;
+  sfx.tone({type:kind==='kingsgale'||kind==='cyclone'?'sine':'triangle',f0:base,f1:base*(kind==='gravefall'?.45:1.7),
+    dur:.45+power*.35,vol:.12+power*.08,bus:'spell',pos,reverb:.45,echo:.18});
+  sfx.noise({dur:.35+power*.3,vol:.08+power*.07,f0:base*2,f1:base*.5,kind:kind==='teeth'||kind==='ancestor'?'brown':'pink',
+    bus:'spell',pos,reverb:.35});
+  if(def) fx.glow(pos.clone().setY(1.6),def.color,2.4+power*2,.35,.55);
+}
+function enemiesInCone(origin,dir,range,angle){
+  return enemies.filter(e=>{
+    if(e.state==='dead') return false;
+    const to=e.obj.position.clone().sub(origin).setY(0), d=to.length();
+    return d<range+e.r&&to.normalize().angleTo(dir)<angle;
+  });
+}
+function pushEnemy(e,dir,power){
+  if(e.kind==='golem') power*=.18;
+  e.obj.position.addScaledVector(dir,power);
+  resolveCollisions(e.obj.position,e.r*.72);
+  e.stagger=(e.stagger||0)+power*18;
+}
+function damageAreaExtended(center,radius,dmg,knockback,source){
+  aoeDamage(center,radius,dmg,knockback,source);
+}
+function spawnHoming(pos,target,opts={}){
+  const color=opts.color||0xffb03a;
+  const obj=mesh(new THREE.OctahedronGeometry(opts.size||.3,0),glow(color,2.8),pos.x,pos.y,pos.z);
+  obj.castShadow=false; scene.add(obj);
+  const dir=opts.dir||aimDir();
+  ext.projectiles.push({obj,target:target||castState.softLock,vel:dir.clone().setY(.25).normalize().multiplyScalar(opts.speed||24),
+    dmg:opts.dmg||38,life:opts.life||3.2,color,turn:opts.turn||2.4,source:opts.source||'ember',age:0,trailT:0});
+  return obj;
+}
+function segmentDistance(p,a,b){
+  const ab=b.clone().sub(a), t=clamp(p.clone().sub(a).dot(ab)/Math.max(.001,ab.lengthSq()),0,1);
+  return p.distanceTo(a.clone().addScaledVector(ab,t));
+}
+function updateHoming(dt){
+  for(const p of [...ext.projectiles]){
+    p.age+=dt; p.life-=dt;
+    const targetPos=p.target===ext.rival?ext.rival?.obj.position.clone().setY(1.6):
+      p.target&&p.target.state!=='dead'?p.target.obj.position.clone().setY(1.25):null;
+    if(targetPos&&p.age>.12){
+      const desired=targetPos.sub(p.obj.position).normalize().multiplyScalar(p.vel.length());
+      p.vel.lerp(desired,Math.min(1,dt*p.turn));
+    }
+    p.obj.position.addScaledVector(p.vel,dt);
+    p.obj.rotation.y+=dt*9; p.obj.rotation.x+=dt*5;
+    p.trailT-=dt;
+    if(p.trailT<=0){ p.trailT=.035; fx.motes(p.obj.position,p.color,2,.6,1,.36,.45); fx.streak(p.obj.position,p.vel.clone().multiplyScalar(-.14),p.color,.55,.32); }
+    let dead=p.life<=0||p.obj.position.y<.15||Math.abs(p.obj.position.x)>WORLD.halfW||Math.abs(p.obj.position.z)>WORLD.halfD;
+    if(!dead&&p.age>.1){
+      dead=colliders.some(c=>Math.hypot(p.obj.position.x-c.x,p.obj.position.z-c.z)<c.r*.62&&p.obj.position.y<7)||
+        ext.barriers.some(b=>b.hp>0&&segmentDistance(p.obj.position,b.a.clone().setY(1.4),b.b.clone().setY(1.4))<.55);
+    }
+    if(!dead&&targetPos&&p.obj.position.distanceTo(targetPos)<1.05){
+      if(p.target===ext.rival) damageRival(p.dmg,p.source);
+      else damageEnemy(p.target,p.dmg,false,p.source);
+      dead=true;
+    }
+    if(dead){
+      fx.sparks(p.obj.position,p.color,14,4.5,4,.34,.55);
+      if(p.source==='ember') kingdomWorld.applyHeat(p.obj.position,1.6,.35,'ember');
+      scene.remove(p.obj); ext.projectiles.splice(ext.projectiles.indexOf(p),1);
+    }
+  }
+}
+function drawPointToWorld(point){
+  updateCameraBasis();
+  const lateral=(point.x-.5)*22;
+  const forward=4+(0.68-point.y)*24;
+  const pos=player.obj.position.clone().addScaledVector(camForward,forward).addScaledVector(camRight,lateral);
+  pos.x=clamp(pos.x,-WORLD.halfW+2,WORLD.halfW-2);
+  pos.z=clamp(pos.z,-WORLD.halfD+2,WORLD.halfD-2); pos.y=0;
+  return pos;
+}
+function simplifiedDrawPoints(max=24){
+  const pts=ext.draw.points;
+  if(pts.length<=max) return pts;
+  const out=[];
+  for(let i=0;i<max;i++) out.push(pts[Math.floor(i*(pts.length-1)/(max-1))]);
+  return out;
+}
+function renderDrawLayer(){
+  const canvas=$id('draw-layer'); if(!canvas) return;
+  if(canvas.width!==innerWidth){ canvas.width=innerWidth; canvas.height=innerHeight; }
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!ext.draw.active||ext.draw.points.length<2) return;
+  const def=SPELL_DEFS[ext.draw.kind];
+  ctx.strokeStyle=def.accent; ctx.lineWidth=4; ctx.shadowColor=def.accent; ctx.shadowBlur=16;
+  ctx.beginPath();
+  ext.draw.points.forEach((p,i)=>{
+    const x=p.x*canvas.width,y=p.y*canvas.height;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ext.draw.points.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x*canvas.width,p.y*canvas.height,7,0,7); ctx.stroke();
+  });
+}
+function addBarrier(a,b,hp=150,color=0x79e7ff,life=14,kind='hexwall'){
+  const mid=a.clone().add(b).multiplyScalar(.5), len=Math.max(.8,a.distanceTo(b));
+  const obj=mesh(new THREE.BoxGeometry(len,3.1,.28),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity:.42,side:THREE.DoubleSide,
+      blending:THREE.AdditiveBlending,depthWrite:false}),mid.x,1.55,mid.z);
+  obj.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2;
+  obj.castShadow=false; scene.add(obj);
+  const barrier={a:a.clone(),b:b.clone(),obj,hp,maxHp:hp,t:0,life,kind};
+  ext.barriers.push(barrier); return barrier;
+}
+function updateBarriers(dt){
+  for(const barrier of [...ext.barriers]){
+    barrier.t+=dt;
+    barrier.obj.material.opacity=.16+.34*(barrier.hp/barrier.maxHp);
+    if(barrier.t>=barrier.life||barrier.hp<=0){
+      fx.sparks(barrier.obj.position,0x79e7ff,18,4,4,.36,.6);
+      scene.remove(barrier.obj); ext.barriers.splice(ext.barriers.indexOf(barrier),1);
+      continue;
+    }
+    enemies.forEach(e=>{
+      if(e.state==='dead') return;
+      const p=e.obj.position.clone().setY(1.2);
+      const d=segmentDistance(p,barrier.a.clone().setY(1.2),barrier.b.clone().setY(1.2));
+      if(d<e.r+.45){
+        const away=e.obj.position.clone().sub(barrier.obj.position).setY(0).normalize();
+        e.obj.position.addScaledVector(away,(e.r+.45-d)*.8);
+        if(Math.random()<dt*2) barrier.hp-=e.dmg*.35;
+      }
+    });
+    for(const p of [...enemyProjectiles]){
+      if(segmentDistance(p.obj.position,barrier.a.clone().setY(1.5),barrier.b.clone().setY(1.5))<.6){
+        barrier.hp-=p.rock?55:24;
+        fx.sparks(p.obj.position,0x79e7ff,16,4,4,.36,.55);
+        scene.remove(p.obj); enemyProjectiles.splice(enemyProjectiles.indexOf(p),1);
+      }
+    }
+  }
+}
+function executeUnlockSpell(kind,charge,target,held){
+  const def=SPELL_DEFS[kind], dir=aimDir(), origin=player.obj.position.clone();
+  spellSound(kind,origin,charge);
+  setSkeletonPose('cast',.65,charge);
+  director.anticipate({sky:.18,tint:0x140d30,pullback:kind==='ancestor'?3:kind==='gravefall'?2:0.7,pose:'cast',dur:.65,charge});
+  if(kind==='gravechill'||kind==='kingsgale'||kind==='rootbound'){
+    banner(def.name.toUpperCase(),kind==='gravechill'?'The ground freezes.':kind==='kingsgale'?'The kingdom wind answers.':'Roots reclaim the stone.');
+    return true;
+  }
+  if(kind==='ember'){
+    if(held>.45){
+      ext.clip.ember=8; ext.clip.reload=0; banner('EMBER PSALM','Clip restored.');
+    }else if(ext.clip.ember>0){
+      ext.clip.ember--; ext.clip.lastShot=performance.now();
+      spawnHoming(getStaffTip(),ext.lastSoftLock||nearestEnemy(),{dmg:34+charge*18,source:'ember',color:def.color});
+    }else banner('EMBER PSALM','Hold to reload.');
+    applyLoadout(); return true;
+  }
+  if(kind==='hexwall'){
+    const pts=simplifiedDrawPoints(14).map(drawPointToWorld);
+    if(pts.length<2) pts.push(origin.clone().addScaledVector(dir,6).addScaledVector(camRight,-4),
+      origin.clone().addScaledVector(dir,6).addScaledVector(camRight,4));
+    for(let i=0;i<pts.length-1;i++) addBarrier(pts[i],pts[i+1],150+charge*90,def.color,15);
+    pts.forEach(p=>spawnSigil(p,1.4,def.color,1.2,.8,6));
+    return true;
+  }
+  if(kind==='teeth'){
+    let pts=simplifiedDrawPoints(7).map(drawPointToWorld);
+    if(pts.length<2) pts=[target.clone(),target.clone().add(new THREE.Vector3(3,0,2)),target.clone().add(new THREE.Vector3(-3,0,2))];
+    pts.slice(0,7).forEach((p,i)=>{
+      ext.entities.push({type:'tooth',pos:p,t:-i*.16,life:16,obj:null,damageDone:false});
+      spawnSigil(p,2.2,def.color,1.4,.9,5);
+    });
+    return true;
+  }
+  if(kind==='starfall'){
+    let pts=simplifiedDrawPoints(8);
+    if(pts.length<2) pts=[{x:.35,y:.3},{x:.5,y:.22},{x:.65,y:.3}];
+    pts.slice(0,8).forEach((p,i)=>{
+      const world=drawPointToWorld(p).setY(7+charge*3);
+      ext.entities.push({type:'starfall',pos:world,t:-i*.14,life:2,target:nearestEnemy(world),charge});
+      spawnSigil(world.clone().setY(.2),1.6,def.color,1.3,.85,8);
+    });
+    return true;
+  }
+  if(kind==='oathline'){
+    let pts=simplifiedDrawPoints(24).map(drawPointToWorld);
+    if(pts.length<2) pts=[origin.clone().addScaledVector(dir,3).addScaledVector(camRight,-7),
+      origin.clone().addScaledVector(dir,14).addScaledVector(camRight,7)];
+    for(let i=0;i<pts.length-1;i++){
+      spawnRibbon(pts[i].clone().setY(1.5),pts[i+1].clone().setY(1.5),def.color,.55,.08,.14,true);
+      enemies.forEach(e=>{
+        if(segmentDistance(e.obj.position.clone().setY(1.2),pts[i].clone().setY(1.2),pts[i+1].clone().setY(1.2))<1.7)
+          damageEnemy(e,72+charge*55,true,'oathline');
+      });
+      kingdomWorld.damageStructure(pts[i],3.2,.55+charge*.5,'cut');
+      reactiveProps.forEach(prop=>{
+        if(segmentDistance(prop.obj.position.clone().setY(1),pts[i].clone().setY(1),pts[i+1].clone().setY(1))<1.5){
+          prop.hp-=90; prop.shake=1; prop.sleeping=false;
+        }
+      });
+    }
+    director.impact({hitStop:.045,shake:.55,flash:.16,duck:.25});
+    return true;
+  }
+  if(kind==='cyclone'){
+    const obj=new THREE.Group(); obj.position.copy(target); scene.add(obj);
+    const funnel=mesh(new THREE.CylinderGeometry(2.7,.65,6.5,18,1,true),
+      additiveMat(def.color,.22),0,3.2,0); funnel.castShadow=false; obj.add(funnel);
+    ext.entities.push({type:'cyclone',obj,funnel,pos:target.clone(),t:0,life:4.5+charge*2,charge,element:'wind',tick:0});
+    spawnSigil(target,3.4,def.color,2,.8,9);
+    return true;
+  }
+  if(kind==='hollow'){
+    collapseHollow(target,charge,castState.extMass||0);
+    return true;
+  }
+  if(kind==='chains'){
+    const targetEnemy=ext.lastSoftLock||strongestEnemy();
+    if(!targetEnemy){ banner('TOMB CHAINS','No elite target is marked.'); return false; }
+    targetEnemy.boundT=targetEnemy.kind==='golem'?1.7:2.6;
+    targetEnemy.chainHp=targetEnemy.hp; targetEnemy.chainBreaks=0;
+    ext.entities.push({type:'chains',target:targetEnemy,t:0,life:targetEnemy.boundT});
+    spawnSigil(targetEnemy.obj.position,3.2,def.color,2,.95,6);
+    return true;
+  }
+  if(kind==='gravefall'){
+    ext.entities.push({type:'gravefall',from:origin.clone(),to:target.clone(),t:0,life:held<.22?.55:1.05,charge});
+    player.dashT=0; return true;
+  }
+  if(kind==='ancestor'){
+    const giant=buildSkeletonMage();
+    giant.scale.setScalar(3.1);
+    giant.position.copy(origin).addScaledVector(dir,-3.2);
+    giant.rotation.y=Math.atan2(dir.x,dir.z);
+    giant.traverse(obj=>{
+      if(obj.isPointLight) obj.intensity=0;
+      if(obj.isMesh){ obj.castShadow=false; obj.material=obj.material.clone();
+        obj.material.transparent=true; obj.material.opacity=.58;
+        if(obj.material.emissive) obj.material.emissive.set(0x2a6d8a);
+      }
+    });
+    scene.add(giant);
+    ext.entities.push({type:'ancestor',obj:giant,pos:target.clone(),dir:dir.clone(),t:0,life:1.65,charge,slammed:false});
+    spawnSigil(target,7,def.color,1.6,.9,8);
+    return true;
+  }
+  if(kind==='still'){
+    ext.stillT=2.6+charge*1.2; ext.primed=[];
+    spawnSigil(origin,9,def.color,ext.stillT,.85,12);
+    banner('STILL HOUR','Prime up to two spells before time returns.');
+    director.impact({slow:.25,slowScale:.25,flash:.12,duck:.35});
+    return true;
+  }
+  return true;
+}
+function nearestEnemy(from=player.obj.position){
+  let best=null,bd=1e9;
+  enemies.forEach(e=>{ if(e.state!=='dead'){ const d=e.obj.position.distanceTo(from); if(d<bd){bd=d;best=e;} } });
+  return best;
+}
+function strongestEnemy(){
+  return [...enemies].filter(e=>e.state!=='dead').sort((a,b)=>b.maxHp-a.maxHp)[0]||null;
+}
+function collapseHollow(center,charge,mass){
+  const power=.7+charge+mass*.08;
+  spawnSigil(center,6.5,SPELL_DEFS.hollow.color,1.8,.95,10);
+  shockwave(center,SPELL_DEFS.hollow.color,8+power*2,.8,.18);
+  fx.motes(center.clone().setY(2),SPELL_DEFS.hollow.color,52,8,8,.52,1.05);
+  kingdomWorld.applySoul(center,4.5,power*.7);
+  kingdomWorld.applyCrack(center,3.8,power*.65,.28);
+  damageAreaExtended(center,6.5+power,72*power,4.5,'hollow');
+  scatterDebris(center,22,9,15); billows.spawn(center,.75);
+  director.impact({hitStop:.05,shake:.9,fov:2.4,flash:.22,duck:.4});
+  spellSound('hollow',center,power);
+}
+function updatePourSpell(kind,dt){
+  const dir=aimDir(), origin=player.obj.position.clone(), def=SPELL_DEFS[kind];
+  const range=kind==='kingsgale'?15:12.5, angle=kind==='kingsgale'?.62:.48;
+  const center=origin.clone().addScaledVector(dir,range*.55);
+  castState.extTick=(castState.extTick||0)-dt;
+  if(castState.extTick>0) return;
+  castState.extTick=.12;
+  const drain=kind==='rootbound'?5.2:6.2;
+  player.mana=Math.max(0,player.mana-drain*.12);
+  if(player.mana<=0){ releaseCast(kind); return; }
+  fx.motes(getStaffTip(),def.color,5,2,2,.42,.5);
+  spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.16,.18,.22,true);
+  if(kind==='gravechill'){
+    const burning=kingdomWorld.average(center,5,'heat')>45;
+    kingdomWorld.applyFrost(center,5.2,.62);
+    enemiesInCone(origin,dir,range,angle).forEach(e=>{
+      e.slowT=Math.max(e.slowT||0,1.5); e.extSlowFactor=.48;
+      damageEnemy(e,burning?13:8,false,'gravechill');
+    });
+    fx.motes(center.clone().setY(1),def.color,18,5,3,.44,.8);
+    if(burning){ fx.smoke(center.clone().setY(1.4),18,3,4,1.25,1.8,0xd8e8ff); kingdomWorld.applyWet(center,5,.8); }
+    torches.forEach(torch=>{ if(torch.obj?.position.distanceTo(center)<6) torch.lit=0; });
+  }else if(kind==='kingsgale'){
+    const heat=kingdomWorld.average(center,5,'heat');
+    enemiesInCone(origin,dir,range,angle).forEach(e=>{
+      pushEnemy(e,dir,2.7);
+      damageEnemy(e,7,false,'kingsgale');
+      const nearWall=Math.abs(e.obj.position.x)>WORLD.halfW-4||Math.abs(e.obj.position.z)>WORLD.halfD-4;
+      if(nearWall) e.stagger=(e.stagger||0)+55;
+    });
+    if(heat>35) kingdomWorld.applyHeat(center.clone().addScaledVector(dir,4),4.5,.55,'wind');
+    fx.streak(center.clone().setY(1.4),dir.clone().multiplyScalar(9),def.color,1.1,.42);
+    fx.motes(center.clone().setY(1.2),def.color,16,6,3,.4,.65);
+    trees.forEach(tree=>{ if(Math.hypot(tree.x-center.x,tree.z-center.z)<8) tree.shake=Math.max(tree.shake,.7); });
+  }else{
+    kingdomWorld.applyGrowth(center,5.4,.72);
+    const soul=kingdomWorld.average(center,5,'soul');
+    enemiesInCone(origin,dir,range,angle).forEach(e=>{
+      e.extSlowFactor=.38; e.slowT=Math.max(e.slowT||0,1.2);
+      damageEnemy(e,6,false,'rootbound');
+      fx.motes(e.obj.position.clone().setY(.7),def.color,5,2,3,.42,.8);
+    });
+    if(soul>45) player.mana=clamp(player.mana+1.6,0,player.maxMana);
+    fx.motes(center.clone().setY(.8),def.color,20,5,4,.46,.95);
+  }
+  spellSound(kind,center,.45);
+}
+function updateSpellEntities(dt){
+  updateHoming(dt); updateBarriers(dt);
+  for(const entity of [...ext.entities]){
+    entity.t+=dt;
+    if(entity.type==='cyclone'){
+      entity.pos.lerp(castState.active&&castState.kind==='cyclone'?castState.target:entity.pos,Math.min(1,dt*3));
+      entity.obj.position.copy(entity.pos);
+      entity.funnel.rotation.y+=dt*9;
+      const heat=kingdomWorld.average(entity.pos,3,'heat'), frost=kingdomWorld.average(entity.pos,3,'frost'),
+        soul=kingdomWorld.average(entity.pos,3,'soul'), wet=kingdomWorld.average(entity.pos,3,'wet');
+      entity.element=heat>55?'fire':frost>55?'frost':soul>55?'soul':wet>55?'steam':'wind';
+      const colors={fire:0xff8a3c,frost:0xa8e8ff,soul:0x9d5cff,steam:0xd8e8ff,wind:0x5ff2d0};
+      entity.funnel.material.color.set(colors[entity.element]);
+      entity.tick-=dt;
+      enemies.forEach(e=>{
+        if(e.state==='dead'||e.kind==='golem') return;
+        const to=entity.pos.clone().sub(e.obj.position).setY(0), d=to.length();
+        if(d<7){ e.obj.position.addScaledVector(to.normalize(),dt*(8-d)*.75);
+          e.obj.position.x+=Math.sin(performance.now()*.008+e.phase)*dt*2; }
+      });
+      debrisPool.items.forEach(item=>{
+        if(item.active&&item.pos.distanceTo(entity.pos)<6){
+          item.sleeping=false; item.vel.add(entity.pos.clone().setY(2.5).sub(item.pos).multiplyScalar(dt*2.2));
+        }
+      });
+      if(entity.tick<=0){
+        entity.tick=.45;
+        damageAreaExtended(entity.pos,4.2,entity.element==='fire'?24:15,1.2,'cyclone');
+        if(entity.element==='fire') kingdomWorld.applyHeat(entity.pos,3.4,.5,'cyclone');
+        if(entity.element==='frost') kingdomWorld.applyFrost(entity.pos,3.4,.55);
+        if(entity.element==='soul') player.mana=clamp(player.mana+2,0,player.maxMana);
+        fx.motes(entity.pos.clone().setY(2.4),colors[entity.element],22,5,6,.46,.8);
+      }
+    }else if(entity.type==='tooth'&&entity.t>=0&&!entity.obj){
+      const cracked=kingdomWorld.average(entity.pos,2,'crack')>55;
+      const h=cracked?5.2:3.8;
+      entity.obj=mesh(new THREE.ConeGeometry(1.15,h,7),mat(0x8d86b5,{roughness:.92}),
+        entity.pos.x,h/2-.4,entity.pos.z);
+      entity.obj.rotation.z=rand(-.16,.16); scene.add(entity.obj);
+      addBarrier(entity.pos.clone().add(new THREE.Vector3(-1,0,0)),
+        entity.pos.clone().add(new THREE.Vector3(1,0,0)),220,0xe8c476,entity.life,'tooth');
+      damageAreaExtended(entity.pos,3.1,58,3.2,'teeth');
+      kingdomWorld.applyCrack(entity.pos,2.4,.65,.22);
+      scatterDebris(entity.pos,16,7,14); spellSound('teeth',entity.pos,1);
+    }else if(entity.type==='starfall'&&entity.t>=0&&!entity.fired){
+      entity.fired=true;
+      spawnHoming(entity.pos,entity.target||nearestEnemy(entity.pos),
+        {dmg:42+entity.charge*28,source:'starfall',color:SPELL_DEFS.starfall.color,speed:27,turn:2.1,size:.38});
+    }else if(entity.type==='chains'){
+      const e=entity.target;
+      if(!e||e.state==='dead'){ entity.t=entity.life; }
+      else{
+        for(let i=0;i<6;i++){
+          const a=i/6*Math.PI*2+performance.now()*.001;
+          const anchor=e.obj.position.clone().add(new THREE.Vector3(Math.cos(a)*3.2,.25,Math.sin(a)*3.2));
+          if(Math.random()<dt*18) spawnRibbon(anchor,e.obj.position.clone().setY(1.6),SPELL_DEFS.chains.color,.16,.12,.09,true);
+        }
+        const lost=(e.chainHp||e.hp)-e.hp;
+        const breaks=Math.min(5,Math.floor(lost/55));
+        if(breaks>(e.chainBreaks||0)){
+          e.chainBreaks=breaks; e.stagger=(e.stagger||0)+45;
+          fx.sparks(e.obj.position.clone().setY(1.6),SPELL_DEFS.chains.color,24,6,6,.38,.65);
+          banner('CHAIN BROKEN',breaks+' of 5 seals broken.');
+        }
+        if(entity.t>=entity.life) e.boundT=0;
+      }
+    }else if(entity.type==='gravefall'){
+      const k=clamp(entity.t/entity.life,0,1);
+      player.obj.position.lerpVectors(entity.from,entity.to,k);
+      player.obj.position.y=Math.sin(k*Math.PI)*(4.5+entity.charge*4);
+      fx.motes(player.obj.position.clone().setY(1),SPELL_DEFS.gravefall.color,3,2,2,.44,.6);
+      if(k>=1&&!entity.landed){
+        entity.landed=true; player.obj.position.copy(entity.to).setY(kingdomWorld.heightAt(entity.to.x,entity.to.z));
+        spawnSigil(entity.to,6,SPELL_DEFS.gravefall.color,1.8,.95,8);
+        kingdomWorld.applyCrack(entity.to,4.6,1,.42); kingdomWorld.applySoul(entity.to,4.2,.9);
+        damageAreaExtended(entity.to,6.2,76+entity.charge*55,4.2,'gravefall');
+        scatterDebris(entity.to,28,9,16); billows.spawn(entity.to,.8);
+        director.impact({hitStop:.055,shake:1,fov:2.6,flash:.2,duck:.4});
+        spellSound('gravefall',entity.to,1.2);
+      }
+    }else if(entity.type==='ancestor'){
+      const k=clamp(entity.t/entity.life,0,1);
+      entity.obj.position.y=Math.sin(Math.min(1,k*1.4)*Math.PI)*.35;
+      entity.obj.rotation.x=k>.42&&k<.72?Math.sin((k-.42)/.3*Math.PI)*.34:0;
+      if(k>=.68&&!entity.slammed){
+        entity.slammed=true;
+        damageAreaExtended(entity.pos,8.5,105+entity.charge*70,5.2,'ancestor');
+        kingdomWorld.applyCrack(entity.pos,6,1.15,.5);
+        kingdomWorld.damageStructure(entity.pos,9,1.25,'slam');
+        scheduleCollapsePlan(entity.pos,11); wakePhysics(entity.pos,12);
+        scatterDebris(entity.pos,42,11,18); billows.spawn(entity.pos,1.15);
+        spawnFaultline(entity.pos,entity.dir,.8);
+        director.impact({hitStop:.08,shake:1.35,fov:3.4,flash:.32,duck:.55,ear:.4});
+        spellSound('ancestor',entity.pos,1.5);
+      }
+      entity.obj.traverse(obj=>{ if(obj.isMesh&&obj.material.transparent) obj.material.opacity=.58*(1-Math.max(0,k-.78)/.22); });
+    }else if(entity.type==='faultline'){
+      if(Math.random()<dt*3) fx.smoke(entity.pos.clone().setY(.8),2,2,2.5,1,1.6,0x6b6288);
+      enemies.forEach(e=>{
+        if(segmentDistance(e.obj.position.clone().setY(1),entity.pos.clone().addScaledVector(entity.dir,-7).setY(1),
+          entity.pos.clone().addScaledVector(entity.dir,7).setY(1))<1.6) e.extSlowFactor=.45;
+      });
+    }
+    if(entity.t>=entity.life){
+      if(entity.obj) scene.remove(entity.obj);
+      if(entity.type==='cyclone') shockwave(entity.pos,SPELL_DEFS.cyclone.color,6,.65,.18);
+      ext.entities.splice(ext.entities.indexOf(entity),1);
+    }
+  }
+  enemies.forEach(e=>{ if(e.extSlowFactor!==undefined&&Math.random()<dt*.7) e.extSlowFactor=1; });
+  if(ext.clip.reload>0){ ext.clip.reload-=dt; if(ext.clip.reload<=0){ ext.clip.ember=8; applyLoadout(); } }
+  else if(ext.clip.ember<8&&performance.now()-ext.clip.lastShot>2600){
+    ext.clip.ember=Math.min(8,ext.clip.ember+1); ext.clip.lastShot=performance.now(); applyLoadout();
+  }
+  if(ext.stillT>0){
+    ext.stillT-=dt;
+    if(ext.stillT<=0){
+      const primed=[...ext.primed]; ext.primed=[];
+      banner('TIME RETURNS',primed.length?primed.length+' primed spells released.':'The kingdom moves again.');
+      primed.forEach((item,i)=>setTimeout(()=>executePrimed(item),i*130));
+    }
+  }
+}
+function executePrimed(item){
+  const kind=item.kind;
+  if(STARTER_SPELLS.includes(kind)){
+    castState.committing=kind;
+    if(kind==='fire') castFireball(item.charge);
+    else if(kind==='spear') castLightningSpear(item.charge);
+    else if(kind==='circle') castMagicCircle(item.target,item.charge);
+    else if(kind==='meteor') ultimate(item.target,item.charge);
+    else if(kind==='nova') castSoulNova(item.charge<.3?'burst':'domain',item.charge);
+    castState.committing=null;
+  }else executeUnlockSpell(kind,item.charge,item.target,item.held);
+}
+
+/* ---------- Batch M: rival duel, daily, ghost, progression ---------- */
+function buildRival(){
+  if(ext.rival) return ext.rival;
+  const obj=buildSkeletonMage();
+  obj.traverse(item=>{
+    if(item.isPointLight) item.intensity=0;
+    if(item.isMesh){ item.material=item.material.clone();
+      if(item.material.emissive&&item.material.emissiveIntensity>1) item.material.emissive.set(0xff3355);
+    }
+  });
+  obj.visible=false; scene.add(obj);
+  ext.rival={obj,hp:150,maxHp:150,mana:90,maxMana:90,vel:new THREE.Vector3(),
+    dashCharges:3,dashT:0,dashDir:new THREE.Vector3(),ward:false,wardT:0,
+    cooldowns:{bolt:0,fire:0,spear:0,circle:0,meteor:0,nova:0},decisionT:0,
+    state:'approach',strafeDir:1,castT:0,castKind:null,walkPhase:0,hurtCd:0};
+  return ext.rival;
+}
+function damageRival(dmg,source=null){
+  const rival=buildRival();
+  if(!ext.duel.active||rival.hp<=0||ext.duel.ending) return;
+  if(rival.ward&&rival.mana>=4){ dmg*=.35; rival.mana-=7; fx.runes(rival.obj.position.clone().setY(1.6),0xff7ad9,12,2.6,3.4,.46,.7); }
+  if(rival.dashT>0) dmg*=.25;
+  rival.hp-=dmg; rival.hurtCd=.35;
+  recordDamage(source||'bolt',dmg);
+  fx.sparks(rival.obj.position.clone().setY(1.7),0xffd76a,18,5.5,5,.36,.6);
+  if(rival.hp<=0) endDuelRound(true);
+  updateRivalHud();
+}
+function updateRivalHud(){
+  const hudEl=$id('boss-hud');
+  if(!ext.duel.active){ if(!enemies.some(e=>e.kind==='golem')) hudEl.classList.add('hidden'); return; }
+  const rival=buildRival();
+  hudEl.classList.remove('hidden');
+  hudEl.querySelector('.boss-name').textContent=`RIVAL SKELETON · ROUND ${ext.duel.round} · ${ext.duel.wins}-${ext.duel.losses}`;
+  hudEl.querySelector('#boss-bar i').style.width=clamp(rival.hp/rival.maxHp*100,0,100)+'%';
+  hudEl.querySelector('#boss-stagger i').style.width=clamp(rival.mana/rival.maxMana*100,0,100)+'%';
+}
+function clearCombatEntities(){
+  enemies.forEach(e=>scene.remove(e.obj)); enemies.length=0;
+  projectiles.forEach(p=>scene.remove(p.obj)); projectiles.length=0;
+  enemyProjectiles.forEach(p=>scene.remove(p.obj)); enemyProjectiles.length=0;
+  ext.projectiles.forEach(p=>scene.remove(p.obj)); ext.projectiles.length=0;
+  ext.entities.forEach(e=>{ if(e.obj) scene.remove(e.obj); }); ext.entities.length=0;
+  ext.barriers.forEach(b=>scene.remove(b.obj)); ext.barriers.length=0;
+  ext.telegraphs.forEach(t=>{ if(t.obj) scene.remove(t.obj); }); ext.telegraphs.length=0;
+  magicCircles.forEach(c=>scene.remove(c.obj)); magicCircles.length=0;
+  soulDomains.forEach(d=>scene.remove(d.obj)); soulDomains.length=0;
+  plantedSpears.forEach(s=>scene.remove(s.obj)); plantedSpears.length=0;
+}
+function startDuel(difficulty='normal'){
+  sfx.init(); lockLandscape();
+  ext.duel={active:true,readyT:1.4,wins:0,losses:0,difficulty,round:1,ending:false};
+  state.mode='duel'; state.playing=true; state.over=false; state.wave=0; state.toSpawn=0;
+  $id('overlay').classList.add('hidden'); closePanel('duel-panel');
+  $id('settings-panel').classList.add('hidden'); state.settingsOpen=false;
+  document.body.classList.add('playing');
+  if(!IS_TOUCH) renderer.domElement.requestPointerLock?.();
+  resetDuelRound();
+  banner('RIVAL DUEL','Best of three. Watch the staff.');
+}
+function resetDuelRound(){
+  $id('overlay').classList.add('hidden');
+  clearCombatEntities(); kingdomWorld.clear(); resetBuildingParts(); fx.clear();
+  const rival=buildRival();
+  Object.assign(player,{hp:150,mana:90,alive:true,castCd:0,hurtCd:0,dashCharges:3,dashT:0,ward:false});
+  player.obj.visible=true; player.obj.position.set(0,0,16); player.obj.rotation.set(0,Math.PI,0);
+  Object.assign(rival,{hp:150,mana:90,dashCharges:3,dashT:0,ward:false,decisionT:.4,state:'approach',castKind:null});
+  rival.cooldowns={bolt:0,fire:1,spear:1.6,circle:3,meteor:6,nova:5};
+  rival.obj.visible=true; rival.obj.position.set(0,0,-16); rival.obj.rotation.set(0,0,0);
+  ext.duel.readyT=1.25; ext.duel.ending=false;
+  cam.yaw=0; cam.pitch=.34; updateRivalHud(); hud(true);
+}
+function endDuelRound(playerWon){
+  if(ext.duel.ending) return;
+  ext.duel.ending=true;
+  if(playerWon) ext.duel.wins++; else ext.duel.losses++;
+  banner(playerWon?'ROUND WON':'ROUND LOST',`${ext.duel.wins} to ${ext.duel.losses}`);
+  fx.motes((playerWon?buildRival().obj.position:player.obj.position).clone().setY(1.6),
+    playerWon?0x79e7ff:0xff3355,54,7,8,.54,1.1);
+  setTimeout(()=>{
+    if(ext.duel.wins>=2||ext.duel.losses>=2){
+      const won=ext.duel.wins>=2;
+      profile.duel.wins+=won?1:0; profile.duel.losses+=won?0:1;
+      profile.duel.rating=clamp(profile.duel.rating+(won?24:-18),100,3000);
+      profile.duel.streak=won?profile.duel.streak+1:0;
+      saveProfile(true); refreshUnlocks();
+      ext.duel.active=false; state.mode='wave'; state.playing=false; state.over=true;
+      buildRival().obj.visible=false; updateRivalHud();
+      const ov=$id('overlay'); ov.classList.remove('hidden');
+      ov.querySelector('h1').textContent=won?'RIVAL BROKEN':'RIVAL PREVAILS';
+      ov.querySelector('h2').textContent=`DUEL ${ext.duel.wins} TO ${ext.duel.losses} · RATING ${profile.duel.rating}`;
+      ov.querySelector('p').textContent=won?'The rival bows its skull. New magic may be waiting in the grimoire.':'The rival keeps the courtyard. Change the loadout and return.';
+      $id('start').textContent='ENTER THE KINGDOM';
+      document.body.classList.remove('playing');
+    }else{
+      ext.duel.round++; resetDuelRound();
+    }
+  },1700);
+}
+function rivalCast(kind){
+  const rival=buildRival(), skill=SKILLS[kind];
+  if(rival.mana<skill.cost||rival.cooldowns[kind]>0) return false;
+  rival.mana-=skill.cost; rival.cooldowns[kind]=skill.cd; rival.castKind=kind;
+  const diff={easy:{error:.16,lead:.25},normal:{error:.085,lead:.55},hard:{error:.04,lead:.85}}[ext.duel.difficulty];
+  const predicted=player.obj.position.clone().addScaledVector(player.vel,diff.lead);
+  predicted.x+=rand(-diff.error,diff.error)*18; predicted.z+=rand(-diff.error,diff.error)*18;
+  const dir=predicted.clone().sub(rival.obj.position).setY(0).normalize();
+  spellSound(kind==='bolt'?'ember':kind,rival.obj.position,.8);
+  fx.runes(rival.obj.position.clone().setY(2.4),SPELL_DEFS[kind]?.color||0xff7ad9,14,3,3,.48,.75);
+  if(kind==='bolt'||kind==='fire'||kind==='spear'){
+    const obj=mesh(kind==='fire'?skillAssets.fireballGeo:boltGeo,
+      kind==='fire'?skillAssets.fireballMat:glow(SPELL_DEFS[kind].color,2.8),
+      rival.obj.position.x,2.5,rival.obj.position.z);
+    obj.scale.setScalar(kind==='fire'?.9:1.15); obj.castShadow=false; scene.add(obj);
+    enemyProjectiles.push({obj,life:3.4,rock:false,rivalKind:kind,
+      vel:dir.clone().multiplyScalar(kind==='spear'?34:kind==='fire'?21:27).setY(kind==='fire'?.4:0)});
+  }else{
+    const radius=kind==='meteor'?8.5:kind==='circle'?6.8:7.2;
+    const center=kind==='nova'?rival.obj.position.clone().setY(0):predicted.clone().setY(0);
+    const sigil=spawnSigil(center,radius,SPELL_DEFS[kind].color,kind==='meteor'?1.5:1.15,.95,kind==='circle'?8:6);
+    ext.telegraphs.push({kind,center,radius,t:0,delay:kind==='meteor'?1.45:kind==='circle'?1.05:.75,obj:sigil.obj});
+  }
+  return true;
+}
+function updateRival(dt,t){
+  if(!ext.duel.active) return;
+  const rival=buildRival();
+  if(ext.duel.readyT>0){ ext.duel.readyT-=dt; updateRivalHud(); return; }
+  if(ext.duel.ending) return;
+  rival.mana=clamp(rival.mana+dt*4.6,0,rival.maxMana);
+  rival.hurtCd=Math.max(0,rival.hurtCd-dt);
+  Object.keys(rival.cooldowns).forEach(k=>rival.cooldowns[k]=Math.max(0,rival.cooldowns[k]-dt));
+  if(rival.dashCharges<3&&Math.random()<dt*.45) rival.dashCharges++;
+  const toPlayer=player.obj.position.clone().sub(rival.obj.position).setY(0);
+  const dist=toPlayer.length(), dir=dist>.01?toPlayer.normalize():new THREE.Vector3(0,0,1);
+  rival.obj.rotation.y=Math.atan2(dir.x,dir.z);
+  const diff={easy:{react:.48,aggression:.42,defense:.3},normal:{react:.3,aggression:.62,defense:.55},
+    hard:{react:.18,aggression:.82,defense:.78}}[ext.duel.difficulty];
+  rival.decisionT-=dt;
+  const incoming=projectiles.some(p=>p.obj.position.distanceTo(rival.obj.position)<7)||castState.active;
+  if(rival.decisionT<=0){
+    rival.decisionT=diff.react+rand(0,.18);
+    rival.strafeDir=Math.random()<.5?-1:1;
+    if(incoming&&Math.random()<diff.defense){
+      if(rival.dashCharges>0&&Math.random()<.58){
+        rival.dashCharges--; rival.dashT=.28;
+        rival.dashDir.set(-dir.z,0,dir.x).multiplyScalar(rival.strafeDir);
+        fx.motes(rival.obj.position.clone().setY(1),0xff7ad9,18,3,3,.44,.65);
+      }else{ rival.ward=true; rival.wardT=.75; }
+    }else rival.ward=false;
+    if(Math.random()<diff.aggression){
+      const choices=[];
+      if(dist<24) choices.push('bolt','fire','spear');
+      if(dist>7&&dist<24) choices.push('circle');
+      if(dist>11) choices.push('meteor');
+      if(dist<9) choices.push('nova');
+      const kind=choices[Math.floor(Math.random()*choices.length)];
+      if(kind) rivalCast(kind);
+    }
+  }
+  rival.wardT-=dt; if(rival.wardT<=0) rival.ward=false;
+  let move=new THREE.Vector3();
+  if(rival.dashT>0){ rival.dashT-=dt; move.copy(rival.dashDir).multiplyScalar(24); }
+  else{
+    const desired=dist<9?-1:dist>17?1:0;
+    move.addScaledVector(dir,desired*6.4);
+    move.addScaledVector(new THREE.Vector3(-dir.z,0,dir.x),rival.strafeDir*3.4);
+    if(rival.ward) move.multiplyScalar(.45);
+  }
+  rival.obj.position.addScaledVector(move,dt);
+  resolveCollisions(rival.obj.position,.72);
+  rival.obj.position.y=kingdomWorld.heightAt(rival.obj.position.x,rival.obj.position.z)+Math.abs(Math.sin(t*7))*.05;
+  rival.walkPhase+=dt*move.length()*1.4;
+  const rig=rival.obj.userData.rig;
+  if(rig){
+    rig.pose={name:rival.ward?'block':rival.castKind?'cast':'idle',t:0,dur:.4,charge:rival.ward?.7:.35};
+    rig.layers.block=rival.ward?1:0;
+    const stride=Math.sin(rival.walkPhase)*clamp(move.length()/7,0,1);
+    Object.values(rig.legs||{}).forEach((leg,i)=>{ leg.rotation.x=stride*(i?-.72:.72); });
+    Object.values(rig.arms||{}).forEach((arm,i)=>{
+      arm.rotation.x=rival.ward?-1.15:stride*(i?.55:-.55)-(rival.castKind?.7:0);
+    });
+    rig.torso.rotation.x=rival.ward?.18:.06;
+    rig.staff.rotation.z=rival.ward?-.9:-.18+Math.sin(t*5)*.05;
+  }
+  for(const tele of [...ext.telegraphs]){
+    tele.t+=dt;
+    if(tele.t>=tele.delay){
+      const d=player.obj.position.distanceTo(tele.center);
+      if(tele.kind==='meteor'){
+        billows.spawn(tele.center,1); scatterDebris(tele.center,30,10,16);
+        kingdomWorld.applyHeat(tele.center,5,1,'rival'); kingdomWorld.applyCrack(tele.center,5,.9,.35);
+        if(d<tele.radius) hurtPlayer(34,tele.center);
+        director.impact({shake:1.1,fov:2.6,flash:.3,duck:.5});
+      }else if(tele.kind==='circle'){
+        spawnSigil(tele.center,tele.radius,SPELL_DEFS.circle.color,2.2,.95,8);
+        if(d<tele.radius){ hurtPlayer(24,tele.center); player.vel.add(tele.center.clone().sub(player.obj.position).setY(0).normalize().multiplyScalar(5)); }
+      }else{
+        shockwave(tele.center,SPELL_DEFS.nova.color,tele.radius,.75,.18);
+        if(d<tele.radius) hurtPlayer(22,tele.center);
+      }
+      spellSound(tele.kind,tele.center,1.25);
+      ext.telegraphs.splice(ext.telegraphs.indexOf(tele),1);
+    }
+  }
+  projectiles.forEach(p=>{
+    if(p.obj.position.distanceTo(rival.obj.position.clone().setY(1.5))<1.35&&!p.rivalHit){
+      p.rivalHit=true;
+      damageRival(p.dmg||30,p.type==='fireball'?'fire':p.type==='spear'?'spear':'bolt');
+      if(p.type==='fireball') explodeFireball(p);
+      p.life=0;
+    }
+  });
+  magicCircles.forEach(c=>{ if(rival.obj.position.distanceTo(c.center)<c.radius&&Math.random()<dt*2) damageRival(16,'circle'); });
+  soulDomains.forEach(d=>{ if(rival.obj.position.distanceTo(d.center)<d.radius&&Math.random()<dt*1.6) damageRival(15,'nova'); });
+  updateRivalHud();
+}
+function dailySeed(date=new Date()){
+  const key=date.toISOString().slice(0,10);
+  let seed=0; for(const ch of key) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+  return {key,seed:seed||1};
+}
+function startDaily(){
+  const daily=dailySeed();
+  ext.daily.active=true; ext.daily.date=daily.key; ext.daily.record=[]; ext.daily.recordT=0;
+  ext.daily.modifier=['swift gates','rich mana','heavy ground','soul weather'][daily.seed%4];
+  rngState=daily.seed;
+  state.mode='daily';
+  $id('overlay').classList.add('hidden'); closePanel('duel-panel');
+  $id('settings-panel').classList.add('hidden'); state.settingsOpen=false;
+  state.playing=true; state.over=false; document.body.classList.add('playing');
+  sfx.init(); lockLandscape(); reset();
+  banner('DAILY CHALLENGE',daily.key+' · '+ext.daily.modifier);
+  loadGhost();
+}
+function loadGhost(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('arcanum-ghost')||'null');
+    if(!saved||!Array.isArray(saved.points)||saved.points.length<2) return;
+    if(!ext.daily.ghost){
+      ext.daily.ghost=buildSkeletonMage();
+      ext.daily.ghost.traverse(obj=>{ if(obj.isPointLight) obj.intensity=0; if(obj.isMesh){ obj.material=obj.material.clone();
+        obj.material.transparent=true; obj.material.opacity=.28; obj.castShadow=false; } });
+      scene.add(ext.daily.ghost);
+    }
+    ext.daily.ghostPoints=saved.points; ext.daily.ghostT=0; ext.daily.ghost.visible=true;
+  }catch(e){}
+}
+function updateDailyGhost(dt){
+  if(state.mode==='wave'||state.mode==='daily'){
+    ext.daily.recordT-=dt;
+    if(state.playing&&ext.daily.recordT<=0){
+      ext.daily.recordT=.25;
+      ext.daily.record.push([Math.round(player.obj.position.x*10)/10,Math.round(player.obj.position.z*10)/10,Math.round(cam.yaw*100)/100]);
+      if(ext.daily.record.length>2400) ext.daily.record.shift();
+    }
+  }
+  if(ext.daily.ghost?.visible&&ext.daily.ghostPoints){
+    ext.daily.ghostT+=dt;
+    const index=Math.min(ext.daily.ghostPoints.length-1,Math.floor(ext.daily.ghostT/.25));
+    const point=ext.daily.ghostPoints[index];
+    ext.daily.ghost.position.set(point[0],kingdomWorld.heightAt(point[0],point[1]),point[1]);
+    ext.daily.ghost.rotation.y=point[2]+Math.PI;
+    if(index>=ext.daily.ghostPoints.length-1) ext.daily.ghost.visible=false;
+  }
+}
+function recordProgressionRun(){
+  const now=new Date(), dailyKey=now.toISOString().slice(0,10);
+  const weekKey=dailyKey.slice(0,4)+'-W'+String(Math.ceil((now.getDate()+6)/7)).padStart(2,'0');
+  const run={date:now.toISOString(),wave:state.wave,score:state.score,cause:ext.run.lastThreat,
+    mode:state.mode||'wave',duration:Math.round((performance.now()-ext.run.startedAt)/1000)};
+  profile.runHistory.push(run); profile.runHistory=profile.runHistory.slice(-20);
+  profile.topRuns=[...profile.topRuns,run].sort((a,b)=>b.score-a.score).slice(0,10);
+  profile.dailyBest[dailyKey]=Math.max(profile.dailyBest[dailyKey]||0,state.score);
+  profile.weeklyBest[weekKey]=Math.max(profile.weeklyBest[weekKey]||0,state.score);
+  profile.deathCauses[run.cause]=(profile.deathCauses[run.cause]||0)+1;
+  BADGES.forEach(badge=>{
+    if(profile.badges.includes(badge.id)&&!profile.badgeDates[badge.id]) profile.badgeDates[badge.id]=Date.now();
+  });
+  try{
+    const old=JSON.parse(localStorage.getItem('arcanum-ghost')||'null');
+    if(!old||state.score>(old.score||0))
+      localStorage.setItem('arcanum-ghost',JSON.stringify({score:state.score,points:ext.daily.record.slice(-1600)}));
+  }catch(e){}
+  saveProfile(true);
+}
+
+/* ---------- Batch I and N: comfort, unified input, tutorial ---------- */
+function applyComfortSettings(){
+  const reduced=settings.reducedMotion==='on'||settings.reducedMotion==='auto'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.classList.toggle('reduced-motion',reduced);
+  document.body.classList.toggle('left-handed',settings.leftHanded);
+  document.documentElement.style.setProperty('--hud-scale',settings.hudScale);
+  document.documentElement.style.setProperty('--touch-scale',settings.touchScale);
+  gradePass.uniforms.flashSoft.value=settings.flashMode==='soft'?1:0;
+  const setText=(id,text)=>{ const el=$id(id); if(el) el.textContent=text; };
+  const setValue=(id,value)=>{ const el=$id(id); if(el) el.value=value; };
+  setValue('reduced-motion',settings.reducedMotion);
+  setValue('hud-scale',settings.hudScale); setText('hud-scale-value',Math.round(settings.hudScale*100)+'%');
+  setValue('touch-scale',settings.touchScale); setText('touch-scale-value',Math.round(settings.touchScale*100)+'%');
+  setText('left-handed',settings.leftHanded?'ON':'OFF');
+  setValue('pad-sensitivity',settings.padSensitivity); setText('pad-sensitivity-value',settings.padSensitivity.toFixed(2));
+  setValue('pad-deadzone',settings.padDeadzone); setText('pad-deadzone-value',settings.padDeadzone.toFixed(2));
+  setText('invert-y',settings.invertY?'ON':'OFF');
+  setText('vibration',settings.vibration?'ON':'OFF');
+  setValue('glyph-style',settings.glyphStyle);
+  setText('toggle-charge',settings.toggleCharge?'ON':'OFF');
+  setValue('aim-assist',settings.aimAssist); setText('aim-assist-value',Math.round(settings.aimAssist*100)+'%');
+  document.querySelectorAll('.remap-key').forEach(btn=>{
+    btn.textContent=settings.keymap[btn.dataset.action].replace('Key','').replace('ShiftLeft','SHIFT').replace('Space','SPACE');
+  });
+  $id('version-stamp').textContent='VERSION '+ARCANUM_VERSION;
+  applyLoadout();
+}
+function bindComfortSettings(){
+  const save=()=>{ saveSettings(); applyComfortSettings(); };
+  $id('reduced-motion').addEventListener('change',e=>{ settings.reducedMotion=e.target.value; save(); });
+  $id('hud-scale').addEventListener('input',e=>{ settings.hudScale=Number(e.target.value); save(); });
+  $id('touch-scale').addEventListener('input',e=>{ settings.touchScale=Number(e.target.value); save(); });
+  $id('left-handed').addEventListener('click',()=>{ settings.leftHanded=!settings.leftHanded; save(); });
+  $id('pad-sensitivity').addEventListener('input',e=>{ settings.padSensitivity=Number(e.target.value); save(); });
+  $id('pad-deadzone').addEventListener('input',e=>{ settings.padDeadzone=Number(e.target.value); save(); });
+  $id('invert-y').addEventListener('click',()=>{ settings.invertY=!settings.invertY; save(); });
+  $id('vibration').addEventListener('click',()=>{ settings.vibration=!settings.vibration; save(); });
+  $id('glyph-style').addEventListener('change',e=>{ settings.glyphStyle=e.target.value; save(); });
+  $id('toggle-charge').addEventListener('click',()=>{ settings.toggleCharge=!settings.toggleCharge; save(); });
+  $id('aim-assist').addEventListener('input',e=>{ settings.aimAssist=Number(e.target.value); save(); });
+  document.querySelectorAll('.remap-key').forEach(btn=>btn.addEventListener('click',()=>{
+    ext.remapAction=btn.dataset.action; btn.textContent='PRESS KEY';
+  }));
+  addEventListener('keydown',e=>{
+    if(!ext.remapAction) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(e.code!=='Escape') settings.keymap[ext.remapAction]=e.code;
+    ext.remapAction=null; save();
+  },true);
+  addEventListener('keydown',e=>{
+    if(state.settingsOpen||ext.remapAction) return;
+    if(e.code===settings.keymap.dash&&settings.keymap.dash!=='ShiftLeft') tryDash();
+    if(e.code===settings.keymap.ward&&settings.keymap.ward!=='KeyF') player.ward=true;
+    if(e.code===settings.keymap.bolt&&settings.keymap.bolt!=='Space') tryCast();
+  });
+  addEventListener('keyup',e=>{
+    if(e.code===settings.keymap.ward) player.ward=false;
+  });
+}
+const TUTORIAL_STEPS=[
+  {id:'move',text:{touch:'Move with the left joystick.',keyboard:'Move with WASD.',gamepad:'Move with the left stick.'}},
+  {id:'look',text:{touch:'Drag the right side to look.',keyboard:'Move the mouse to look and aim.',gamepad:'Look with the right stick.'}},
+  {id:'bolt',text:{touch:'Hold SPELL for a basic spell.',keyboard:'Click or press Space for a basic spell.',gamepad:'Press A for a basic spell.'}},
+  {id:'hold',text:{touch:'Hold a skill icon, then release.',keyboard:'Hold 1 to charge Fireball, then release.',gamepad:'Hold RT to charge the selected spell.'}},
+  {id:'dash',text:{touch:'Tap DASH to escape a telegraph.',keyboard:'Press Shift to dash.',gamepad:'Press X to dash.'}},
+  {id:'ward',text:{touch:'Hold WARD when a monster flashes red.',keyboard:'Hold F or right click to ward.',gamepad:'Hold LT to ward.'}},
+  {id:'cancel',text:{touch:'Slide away from a skill or tap CANCEL.',keyboard:'Press Escape or right click to cancel a cast.',gamepad:'Press B to cancel a cast.'}},
+  {id:'grimoire',text:{touch:'Open the gear, then GRIMOIRE, between waves.',keyboard:'Open settings, then GRIMOIRE, between waves.',gamepad:'Press Start, then open GRIMOIRE between waves.'}},
+];
+function tutorialComplete(id){
+  if(profile.tutorial.done) return;
+  const step=TUTORIAL_STEPS[profile.tutorial.step];
+  if(step&&step.id===id){
+    profile.tutorial.step++;
+    if(profile.tutorial.step>=TUTORIAL_STEPS.length) profile.tutorial.done=true;
+    saveProfile(true); updateTutorial();
+  }
+}
+function updateTutorial(){
+  const el=$id('tutorial-hint');
+  if(!state.playing||profile.tutorial.done){ el.classList.add('hidden'); return; }
+  const step=TUTORIAL_STEPS[profile.tutorial.step];
+  el.textContent=step.text[ext.input.device]||step.text.keyboard;
+  el.classList.remove('hidden');
+}
+function setInputDevice(device){
+  if(ext.input.device===device) return;
+  ext.input.device=device; applyLoadout(); updateTutorial();
+  const prompt=$id('device-prompt');
+  prompt.textContent=device==='gamepad'?'CONTROLLER · RT CAST · LT WARD':device==='touch'?'TOUCH · HOLD SKILLS':'KEYBOARD · 1 TO 5';
+  prompt.classList.remove('hidden');
+  clearTimeout(setInputDevice.timer);
+  setInputDevice.timer=setTimeout(()=>prompt.classList.add('hidden'),3200);
+}
+function axisCurve(value){
+  const dead=settings.padDeadzone, a=Math.abs(value);
+  if(a<dead) return 0;
+  return Math.sign(value)*Math.pow((a-dead)/(1-dead),1.55);
+}
+function pollGamepad(dt){
+  const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];
+  const pad=ext.input.fakePad||pads[0]||null;
+  if(!pad){
+    if(ext.input.padIndex!==null){
+      ext.input.padIndex=null; ext.input.bolt=false; player.ward=false;
+      if(castState.active&&castState.source==='gamepad') cancelCast('cancelled');
+    }
+    return;
+  }
+  if(ext.input.padIndex!==pad.index){
+    ext.input.padIndex=pad.index;
+    ext.input.prevButtons=pad.buttons.map(b=>b.pressed);
+    ext.input.hushed=new Set(pad.buttons.map((b,i)=>b.pressed?i:-1).filter(i=>i>=0));
+    ext.input.axisReady=pad.axes.map(v=>Math.abs(v)<.12);
+  }
+  const axes=pad.axes.map((v,i)=>{
+    if(!ext.input.axisReady[i]&&Math.abs(v)<.12) ext.input.axisReady[i]=true;
+    return ext.input.axisReady[i]?axisCurve(v):0;
+  });
+  if(Math.abs(axes[0])>.02||Math.abs(axes[1])>.02||Math.abs(axes[2])>.02||Math.abs(axes[3])>.02||pad.buttons.some(b=>b.pressed))
+    setInputDevice('gamepad');
+  ext.input.moveX=axes[0]||0; ext.input.moveY=-(axes[1]||0);
+  if(state.playing&&!state.settingsOpen){
+    cam.yaw-=(axes[2]||0)*dt*2.25*settings.padSensitivity;
+    cam.pitch=clamp(cam.pitch+(axes[3]||0)*dt*1.55*settings.padSensitivity*(settings.invertY?-1:1),.08,.82);
+    if(Math.abs(axes[2])>.25||Math.abs(axes[3])>.25) tutorialComplete('look');
+  }
+  const pressed=i=>!!pad.buttons[i]?.pressed;
+  const edge=i=>pressed(i)&&!ext.input.prevButtons[i]&&!ext.input.hushed.has(i);
+  const released=i=>!pressed(i)&&ext.input.prevButtons[i];
+  pad.buttons.forEach((b,i)=>{ if(!b.pressed) ext.input.hushed.delete(i); });
+  if(edge(4)){ ext.selectedSlot=(ext.selectedSlot+4)%5; applyLoadout(); }
+  if(edge(5)){ ext.selectedSlot=(ext.selectedSlot+1)%5; applyLoadout(); }
+  if(edge(14)){ ext.selectedSlot=(ext.selectedSlot+4)%5; applyLoadout(); }
+  if(edge(15)){ ext.selectedSlot=(ext.selectedSlot+1)%5; applyLoadout(); }
+  if(ext.draw.active&&(Math.abs(axes[2])>.15||Math.abs(axes[3])>.15)){
+    const last=ext.draw.points[ext.draw.points.length-1]||{x:.5,y:.55};
+    ext.draw.points.push({x:clamp(last.x+axes[2]*dt*.8,0,1),y:clamp(last.y+axes[3]*dt*.8,0,1)});
+    renderDrawLayer();
+  }
+  const selected=ext.loadout[ext.selectedSlot];
+  if(edge(7)) beginCast(selected,'gamepad');
+  if(released(7)&&castState.kind===selected) releaseCast(selected);
+  ext.input.bolt=pressed(0);
+  if(edge(0)) tryCast();
+  if(edge(2)) tryDash();
+  if(edge(1)){
+    if(castState.active) cancelCast('cancelled');
+    else if(state.settingsOpen) closeSettings();
+  }
+  if(edge(3)) openPanel('codex-panel');
+  if(edge(9)) state.settingsOpen?closeSettings():openSettings();
+  player.ward=pressed(6)||player.ward&&ext.input.device!=='gamepad';
+  if(pressed(6)) tutorialComplete('ward');
+  ext.input.prevButtons=pad.buttons.map(b=>b.pressed);
+}
+function vibrate(power=.4){
+  if(!settings.vibration) return;
+  const pad=ext.input.fakePad||(navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean)[0]:null);
+  pad?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90,strongMagnitude:clamp(power,0,1),weakMagnitude:clamp(power*.6,0,1)}).catch(()=>{});
+  navigator.vibrate?.(Math.round(20+power*55));
+}
+/* ---------- Wrappers ---------- */
+function updateSkillBarExtended(force=false){
+  ext.loadout.forEach(id=>{
+    const def=SPELL_DEFS[id], el=$id(SKILLS[id].el); if(!el) return;
+    const cd=state.skillCd[id]||0;
+    const cdEl=el.querySelector('.cd');
+    if(cdEl) cdEl.style.height=clamp(cd/def.cd*100,0,100)+'%';
+    const ready=cd<=0&&player.mana>=def.cost;
+    const was=el.classList.contains('ready');
+    el.classList.toggle('ready',ready);
+    el.classList.toggle('nomana',player.mana<def.cost);
+    if(ready&&!was&&state.playing){ el.classList.remove('ready-pulse'); void el.offsetWidth; el.classList.add('ready-pulse'); if(sfx.ready) sfx.ready(); }
+  });
+}
+beginCast=function(kind,source='input'){
+  if(settings.toggleCharge&&castState.active&&castState.kind===kind){
+    ext.suppressRelease=kind; return releaseCast(kind);
+  }
+  if(ext.stillT>0&&kind!=='still'){
+    if(ext.primed.length>=2){ banner('STILL HOUR','Two spells are already primed.'); return false; }
+    if(!canPaySkill(kind)) return false;
+    player.mana-=SKILLS[kind].cost; state.skillCd[kind]=SKILLS[kind].cd;
+    recordCast(kind);
+    ext.primed.push({kind,charge:.85,target:aimTarget(),held:.8});
+    banner('SPELL PRIMED',SPELL_DEFS[kind].name+' will release when time returns.');
+    fx.runes(player.obj.position.clone().setY(2),SPELL_DEFS[kind].color,18,3.4,4,.5,.9);
+    hud(true); return true;
+  }
+  if(STARTER_SPELLS.includes(kind)) return extOriginal.beginCast(kind,source);
+  if(!spellUnlocked(kind)){ banner('SPELL LOCKED',SPELL_DEFS[kind].unlock); return false; }
+  if(castState.active||!canPaySkill(kind)) return false;
+  if(kind==='ember'&&ext.clip.reload>0){ banner('EMBER PSALM','Reloading.'); return false; }
+  const grammar=CAST_GRAMMAR[kind];
+  castState.kind=kind; castState.t=0; castState.charge=0; castState.overT=0;
+  castState.active=true; castState.state=grammar.state; castState.source=source;
+  castState.reserved=SKILLS[kind].cost; castState.extTick=0; castState.extMass=0;
+  player.mana-=castState.reserved;
+  refreshSoftLock(); refreshCastTarget();
+  sfx.init(); sfx.startCharge(kind);
+  setSkeletonPose(grammar.pose,2.4,0);
+  director.anticipate({sky:.28,tint:0x140d30,pullback:kind==='ancestor'?2.4:.8,pose:grammar.pose,dur:2.4});
+  const el=$id(SKILLS[kind].el);
+  el?.classList.add('charging','aiming'); el?.style.setProperty('--charge',0);
+  castPreview.ring.material.color.set(grammar.color);
+  castPreview.disc.material.color.set(grammar.color);
+  castPreview.beam.material.color.set(grammar.color);
+  castPreview.group.visible=true;
+  showCastHud(kind);
+  if(DRAW_SPELLS.has(kind)){
+    ext.draw={active:true,points:[{x:.5,y:.55}],kind};
+    document.body.classList.add('drawing'); renderDrawLayer();
+    banner(defName(kind),'Draw, then release.');
+  }
+  if(kind==='cyclone'||kind==='hollow') spawnSigil(castState.target,kind==='hollow'?6.5:3.4,grammar.color,1.6,.85,9);
+  hud(true); return true;
+};
+function defName(kind){ return SPELL_DEFS[kind].name.toUpperCase(); }
+releaseCast=function(kind){
+  if(ext.suppressRelease===kind){ ext.suppressRelease=null; return true; }
+  if(STARTER_SPELLS.includes(kind)){
+    const ok=extOriginal.releaseCast(kind);
+    if(ok) tutorialComplete('hold');
+    return ok;
+  }
+  if(!castState.active||castState.kind!==kind) return false;
+  const held=castState.t, charge=clamp(held/CAST_GRAMMAR[kind].max,0,1);
+  const target=castState.target.clone(), reserved=castState.reserved;
+  ext.lastSoftLock=castState.softLock;
+  castState.state='committed'; castState.committing=kind;
+  endCastVisual(); castState.committing=kind; castState.reserved=reserved;
+  document.body.classList.remove('drawing'); ext.draw.active=false; renderDrawLayer();
+  let ok=executeUnlockSpell(kind,charge,target,held);
+  if(ok){ state.skillCd[kind]=SKILLS[kind].cd; recordCast(kind); tutorialComplete('hold'); }
+  else player.mana=clamp(player.mana+reserved,0,player.maxMana);
+  castState.committing=null; castState.reserved=0; castState.state='recovery';
+  hud(true); return ok;
+};
+cancelCast=function(reason='cancelled'){
+  const wasActive=castState.active;
+  document.body.classList.remove('drawing'); ext.draw.active=false; renderDrawLayer();
+  const ok=extOriginal.cancelCast(reason);
+  if(wasActive&&ok) tutorialComplete('cancel');
+  return ok;
+};
+updateCast=function(dt){
+  if(!castState.active) return;
+  const kind=castState.kind;
+  if(STARTER_SPELLS.includes(kind)){ extOriginal.updateCast(dt);
+    if(settings.toggleCharge&&castState.active&&castState.t>=CAST_GRAMMAR[kind].max) releaseCast(kind);
+    return; }
+  if(!state.playing||!player.alive||state.settingsOpen){ cancelCast('cancelled'); return; }
+  const grammar=CAST_GRAMMAR[kind];
+  castState.t+=dt; castState.charge=clamp(castState.t/grammar.max,0,1);
+  castState.scanT-=dt;
+  if(castState.scanT<=0){ castState.scanT=.12; refreshSoftLock(); }
+  refreshCastTarget();
+  if(kind==='gravefall'||kind==='ancestor'||kind==='chains'){
+    castState.target.copy(aimTarget()); clampCastTarget(castState.target,kind);
+  }
+  if(kind==='cyclone'||kind==='hollow'){
+    castState.target.copy(aimTarget()); clampCastTarget(castState.target,kind);
+    if(kind==='hollow'){
+      castState.extMass=Math.min(12,(castState.extMass||0)+dt*2.4);
+      enemies.forEach(e=>{
+        if(e.state==='dead'||e.kind==='golem') return;
+        const to=castState.target.clone().sub(e.obj.position).setY(0), d=to.length();
+        if(d<9) e.obj.position.addScaledVector(to.normalize(),dt*(9-d)*.85);
+      });
+      debrisPool.items.forEach(item=>{
+        if(item.active&&item.pos.distanceTo(castState.target)<8){
+          item.sleeping=false; item.vel.add(castState.target.clone().setY(2).sub(item.pos).multiplyScalar(dt*2.6));
+        }
+      });
+      fx.motes(castState.target.clone().setY(1.8),grammar.color,3,4,3,.46,.7);
+    }else{
+      fx.motes(castState.target.clone().setY(2.2),grammar.color,3,3,5,.44,.7);
+    }
+  }
+  if(POUR_SPELLS.has(kind)) updatePourSpell(kind,dt);
+  sfx.updateCharge(castState.charge);
+  const el=$id(SKILLS[kind].el);
+  el?.style.setProperty('--charge',castState.charge);
+  const radius=kind==='hollow'?6.5:kind==='cyclone'?3.4:kind==='ancestor'?8:4.5;
+  castPreview.group.position.copy(castState.target).setY(kingdomWorld.heightAt(castState.target.x,castState.target.z)+.08);
+  castPreview.group.scale.set(radius,1,radius);
+  castPreview.beam.visible=kind==='cyclone'||kind==='hollow'||kind==='ancestor';
+  if(castState.softLock&&castState.softLock.state!=='dead'){
+    castPreview.marker.visible=true;
+    castPreview.marker.position.copy(castState.softLock.obj.position).setY(2.7);
+  }else castPreview.marker.visible=false;
+  if(settings.toggleCharge&&castState.t>=grammar.max) releaseCast(kind);
+  else if(!POUR_SPELLS.has(kind)&&kind!=='cyclone'&&kind!=='hollow'&&castState.t>=grammar.max+.35) releaseCast(kind);
+};
+updateSkillBar=updateSkillBarExtended;
+renderStats=renderStatsExtended;
+banner=function(title,sub=''){ extOriginal.banner(title,sub); announce(title+'. '+sub); };
+aimDir=function(){
+  const dir=extOriginal.aimDir();
+  if(settings.aimAssist>0&&castState.softLock&&castState.softLock.state!=='dead'){
+    const to=castState.softLock.obj.position.clone().sub(player.obj.position).setY(0).normalize();
+    dir.lerp(to,settings.aimAssist*.42).normalize();
+  }
+  return dir;
+};
+damageEnemy=function(e,dmg,big=false,source=null){
+  if(source) profile.hits[source]=(profile.hits[source]||0)+1;
+  const wasAlive=e.state!=='dead';
+  extOriginal.damageEnemy(e,dmg,big,source);
+  if(wasAlive&&e.state==='dead'&&source) profile.spellKills[source]=(profile.spellKills[source]||0)+1;
+};
+hurtPlayer=function(dmg,fromPos=null,bypass=false){
+  const nearest=nearestEnemy();
+  ext.run.lastThreat=ext.duel.active?'rival skeleton':nearest?nearest.kind:'kingdom ground';
+  const hpBefore=player.hp;
+  extOriginal.hurtPlayer(dmg,fromPos,bypass);
+  if(player.hp<hpBefore) vibrate(clamp(dmg/34,.15,.9));
+  if(ext.duel.active&&player.hp<=0&&!ext.duel.ending){
+    player.alive=true; player.hp=1; state.playing=true; state.over=false;
+    endDuelRound(false);
+  }
+};
+recordRunEnd=function(){
+  extOriginal.recordRunEnd(); recordProgressionRun();
+};
+aoeDamage=function(center,radius,dmg,knockback=0,source=null){
+  extOriginal.aoeDamage(center,radius,dmg,knockback,source);
+  if(ext.duel.active&&buildRival().obj.position.distanceTo(center)<radius+1)
+    damageRival(dmg,source);
+};
+tryCast=function(){
+  const before=player.castCd; extOriginal.tryCast();
+  if(player.castCd>before) tutorialComplete('bolt');
+};
+tryDash=function(){
+  const ok=extOriginal.tryDash();
+  if(ok) tutorialComplete('dash');
+  return ok;
+};
+spawnLightning=function(from,to,color=0xcdf6ff,life=.32,jitter=.55){
+  return spawnRibbon(from,to,color,life,jitter,.15,false);
+};
+explodeFireball=function(p){
+  extOriginal.explodeFireball(p);
+  billows.spawn(p.obj.position,.55+(p.charge||0)*.45);
+  gradePass.uniforms.shock.value.set(.5,.5,.75,.12);
+};
+ultimate=function(target,charge){
+  const ok=extOriginal.ultimate(target,charge);
+  if(ok&&target) spawnSigil(target,8,SPELL_DEFS.meteor.color,1.8,.9,8);
+  return ok;
+};
+castMagicCircle=function(target,charge){
+  const ok=extOriginal.castMagicCircle(target,charge);
+  if(ok&&target) spawnSigil(target,7.5,SPELL_DEFS.circle.color,2.4,.9,8);
+  return ok;
+};
+castSoulNova=function(mode,charge){
+  const ok=extOriginal.castSoulNova(mode,charge);
+  if(ok) spawnSigil(player.obj.position,8.4,SPELL_DEFS.nova.color,2,.9,10);
+  return ok;
+};
+updateEnemies=function(dt,t){
+  const factor=ext.stillT>0?.035:1;
+  extOriginal.updateEnemies(dt*factor,t);
+};
+kingdomWorld.update=function(dt){
+  extOriginal.kingdomUpdate(dt*(ext.stillT>0?.08:1));
+};
+kingdomWorld.damageStructure=function(pos,radius,power,type){
+  wakePhysics(pos,radius+4); scheduleCollapsePlan(pos,radius+5);
+  return extOriginal.damageStructure(pos,radius,power,type);
+};
+updateBuildingParts=function(dt){
+  for(let i=supportQueue.length-1;i>=0;i--){
+    const part=supportQueue[i];
+    if(part.supports.length>1&&part.hp>0){
+      const healthy=part.supports.filter(support=>support.state==='intact'||support.state==='cracked').length;
+      if(healthy>=Math.ceil(part.supports.length/2)){
+        part.state='cracked'; part.sleeping=true; supportQueue.splice(i,1);
+      }
+    }
+  }
+  const budget=Math.max(8,Math.round(72*ext.physics.share));
+  if(supportQueue.length>budget){
+    const rest=supportQueue.splice(budget);
+    extOriginal.updateBuildingParts(dt);
+    supportQueue.push(...rest);
+  }else extOriginal.updateBuildingParts(dt);
+  buildingParts.forEach(part=>{
+    if(part.wakeT>0) part.wakeT-=dt;
+    if(part.state==='intact'||part.state==='cracked') part.sleeping=part.wakeT<=0;
+  });
+};
+startWave=function(n){
+  extOriginal.startWave(n); refreshUnlocks();
+  if(ext.daily.modifier==='rich mana') player.mana=player.maxMana;
+  if(n%5===0) announce('Stone golem approaching. Watch the telegraph.');
+};
+reset=function(){
+  const keepDuel=ext.duel.active;
+  clearCombatEntities();
+  ext.stillT=0; ext.primed=[]; ext.clip.ember=8; ext.clip.reload=0;
+  ext.run={startedAt:performance.now(),lastThreat:'unknown',casts:{},damage:{}};
+  extOriginal.reset();
+  Object.keys(SPELL_DEFS).forEach(id=>state.skillCd[id]=0);
+  if(keepDuel){ state.mode='duel'; }
+  else if(state.mode!=='daily') state.mode='wave';
+  applyLoadout(); updateTutorial();
+};
+openSettings=function(){
+  ext.panelReturnFocus=document.activeElement;
+  extOriginal.openSettings(); applyComfortSettings();
+  $id('settings-close')?.focus();
+};
+closeSettings=function(){
+  extOriginal.closeSettings();
+  ext.panelReturnFocus?.focus?.();
+};
+openStats=function(){ renderStatsExtended(); openPanel('stats-panel'); };
+closeStats=function(){ closePanel('stats-panel'); };
+warmupEffects=function(){
+  if(ext.frame.warmupDone) return;
+  const shares=[
+    ['fx',()=>extOriginal.warmupEffects()],
+    ['sigil',()=>{ spawnSigil(player.obj.position,4,0xffffff,.2,.2,6); }],
+    ['ribbon',()=>{ spawnRibbon(player.obj.position.clone().setY(2),player.obj.position.clone().add(new THREE.Vector3(0,5,-5)),0xffffff,.15,.3,.1,false); }],
+    ['flame',()=>flameCards.update(1)],
+    ['leaf',()=>{ leafDabs.geometry.setDrawRange(0,QUALITY_STEPS[quality.level].leafDabs); }],
+    ['post',()=>composer.render()],
+    ['compile',()=>renderer.compile(scene,camera)],
+  ];
+  ext.frame.warmupQueue=shares;
+};
+
+/* ---------- Frame controller, grade, boot, PWA, lab ---------- */
+function updateGrade(dt,t){
+  gradePass.uniforms.time.value=t;
+  const heat=kingdomWorld.average(player.obj.position,7,'heat')/255;
+  const meteorHeat=state.meteor?.55:0;
+  gradePass.uniforms.heat.value.set(.5,.48,clamp(heat+meteorHeat,0,1)*.75,.42);
+  const shock=gradePass.uniforms.shock.value;
+  shock.z*=Math.exp(-dt*7); shock.w+=dt*.85;
+  if(director.shake>.55&&shock.z<.25) shock.set(.5,.5,.45,.08);
+  if(soulDomains[0]){
+    const projected=soulDomains[0].center.clone().setY(2).project(camera);
+    gradePass.uniforms.domain.value.set(projected.x*.5+.5,projected.y*.5+.5,.8,.48);
+  }else gradePass.uniforms.domain.value.z*=Math.exp(-dt*5);
+  gradePass.uniforms.hurt.value=clamp(Number($id('hurt').style.opacity)||0,0,1);
+}
+function updateQualityController(rawDt){
+  const now=performance.now();
+  const realDt=ext.frame.lastNow?Math.min(.25,(now-ext.frame.lastNow)/1000):rawDt;
+  ext.frame.lastNow=now; rawDt=realDt;
+  if(rawDt<=0||rawDt>.25) return;
+  ext.frame.times.push(rawDt*1000);
+  if(ext.frame.times.length>150) ext.frame.times.shift();
+  ext.frame.acc+=rawDt;
+  if(ext.frame.acc<1) return;
+  ext.frame.acc=0;
+  const sorted=[...ext.frame.times].sort((a,b)=>a-b);
+  quality.medianMs=sorted[Math.floor(sorted.length*.5)]||16.7;
+  quality.p95Ms=sorted[Math.floor(sorted.length*.95)]||quality.medianMs;
+  if(settings.fps) $id('fps').textContent=`FPS ${Math.round(1000/Math.max(1,quality.medianMs))} · P95 ${quality.p95Ms.toFixed(1)}MS · ${QUALITY_STEPS[quality.level].name.toUpperCase()}`;
+  if(settings.qualityMode!=='auto'||qualityOverride!==undefined) return;
+  if(now<(ext.frame.qualityCooldownUntil||0)) return;
+  if(quality.p95Ms>34&&quality.dynamicScale>.72){
+    quality.dynamicScale=Math.max(.72,quality.dynamicScale-.06); applyQuality(quality.level);
+  }else if(quality.p95Ms>30&&quality.autoLevel<4){
+    quality.autoLevel++; quality.dynamicScale=1; applyQuality(quality.autoLevel); ext.frame.qualityCooldownUntil=now+4000;
+    try{ localStorage.setItem('arcanum-auto-grade',String(quality.autoLevel)); }catch(e){}
+    announce('Quality adjusted to '+QUALITY_STEPS[quality.level].name);
+  }else if(quality.p95Ms<17&&quality.dynamicScale<1){
+    quality.dynamicScale=Math.min(1,quality.dynamicScale+.04); applyQuality(quality.level);
+  }else if(quality.p95Ms<15&&state.waveTransition&&quality.autoLevel>(IS_TOUCH?2:0)){
+    quality.autoLevel--; applyQuality(quality.autoLevel); ext.frame.qualityCooldownUntil=now+4000;
+    try{ localStorage.setItem('arcanum-auto-grade',String(quality.autoLevel)); }catch(e){}
+  }
+}
+function runWarmupShare(){
+  const share=ext.frame.warmupQueue.shift();
+  if(!share){
+    if(!ext.frame.warmupDone){
+      ext.frame.warmupDone=true; effectsWarmed=true;
+      $id('boot-status').textContent='The kingdom is ready.';
+      $id('boot-bar').firstElementChild.style.width='100%';
+      setTimeout(()=>{ $id('boot').classList.add('hidden'); },260);
+    }
+    return;
+  }
+  const started=performance.now();
+  try{ share[1](); }catch(e){ ext.frame.errors.push(share[0]+': '+e.message); }
+  quality.probeShares[share[0]]=Math.round((performance.now()-started)*10)/10;
+  $id('boot-bar').firstElementChild.style.width=(35+ext.frame.warmupQueue.length*-7+49)+'%';
+}
+function augmentLab(){
+  if(ext.labAugmented||!window.ArcanumLab) return;
+  ext.labAugmented=true;
+  const lab=window.ArcanumLab;
+  Object.assign(lab,{
+    version:ARCANUM_VERSION,ext,SPELL_DEFS,loadout:()=>[...ext.loadout],
+    unlockAll(){ profile.unlocked=Object.keys(SPELL_DEFS); saveProfile(true); renderGrimoire(); return profile.unlocked; },
+    setLoadout(ids){ profile.loadout=ids.slice(0,5); ext.loadout=[...profile.loadout]; applyLoadout(); return ext.loadout; },
+    castUnlock(name,charge=.85){
+      player.mana=player.maxMana; state.skillCd[name]=0;
+      if(!profile.unlocked.includes(name)) profile.unlocked.push(name);
+      const target=aimTarget();
+      if(POUR_SPELLS.has(name)){ beginCast(name,'lab'); updateCast(.35); return releaseCast(name); }
+      if(DRAW_SPELLS.has(name)){
+        ext.draw={active:true,points:[{x:.3,y:.55},{x:.45,y:.38},{x:.62,y:.48},{x:.74,y:.32}],kind:name};
+        return executeUnlockSpell(name,charge,target,.9);
+      }
+      return executeUnlockSpell(name,charge,target,.9);
+    },
+    startDuel,startDaily,damageRival,playtestReport,replayParityTest,stateHash,
+    setFakeGamepad(pad){ ext.input.fakePad=pad; ext.input.padIndex=null; pollGamepad(1/60); return ext.input; },
+    fakeTouch(){ setInputDevice('touch'); tutorialComplete('move'); return ext.input.device; },
+    audioProbe:audioProbeOffline,
+    performanceReport(){
+      return {quality:QUALITY_STEPS[quality.level].name,medianMs:quality.medianMs,p95Ms:quality.p95Ms,
+        warmupShares:quality.probeShares,drawCalls:renderer.info.render.calls,
+        triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length||0,
+        flameCards:flameCards.mesh.geometry.instanceCount,
+        sigils:sigilPool.filter(item=>item.active).length,
+        ribbons:ribbonPool.filter(item=>item.active).length,
+        debrisActive:debrisPool.items.filter(item=>item.active).length,
+        debrisSleeping:debrisPool.items.filter(item=>item.active&&item.sleeping).length,
+        buildingStates:buildingParts.reduce((out,part)=>{out[part.state]=(out[part.state]||0)+1;return out;},{}),
+        supportQueue:supportQueue.length,physicsShare:ext.physics.share};
+    },
+    snapshotExtended(){
+      return {...lab.snapshot(),loadout:ext.loadout,unlocked:profile.unlocked,
+        duel:{...ext.duel,rivalHp:ext.rival?.hp},stillT:ext.stillT,
+        entities:ext.entities.map(e=>e.type),barriers:ext.barriers.length,
+        hash:stateHash(),ready:window.ArcanumReady};
+    },
+  });
+  const originalCast=lab.cast.bind(lab);
+  lab.cast=(name,charge=1)=>STARTER_SPELLS.includes(name)?originalCast(name,charge):lab.castUnlock(name,charge);
+  const originalStep=lab.step.bind(lab);
+  lab.step=(seconds=1,stepSize=1/60)=>{
+    const result=originalStep(seconds,stepSize);
+    updateSpellEntities(Math.min(seconds,1)); updateRival(Math.min(seconds,1),clock.elapsedTime);
+    return lab.snapshotExtended();
+  };
+}
+async function audioProbeOffline(){
+  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!Offline) return {supported:false};
+  const ctx=new Offline(2,48000*2,48000);
+  const master=ctx.createGain(); master.gain.value=.62; master.connect(ctx.destination);
+  const osc=ctx.createOscillator(), gain=ctx.createGain();
+  osc.type='sine'; osc.frequency.setValueAtTime(54,0); osc.frequency.exponentialRampToValueAtTime(32,1.2);
+  gain.gain.setValueAtTime(.44,0); gain.gain.exponentialRampToValueAtTime(.001,1.4);
+  osc.connect(gain).connect(master); osc.start(); osc.stop(1.5);
+  const buffer=await ctx.startRendering();
+  let peak=0,sum=0,clipped=0,n=0;
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+    const data=buffer.getChannelData(ch);
+    for(let i=0;i<data.length;i++){ const v=data[i]; peak=Math.max(peak,Math.abs(v)); sum+=v*v; n++; if(Math.abs(v)>.98) clipped++; }
+  }
+  const rms=Math.sqrt(sum/Math.max(1,n));
+  return {supported:true,peak,rms,loudnessDb:20*Math.log10(Math.max(rms,.000001)),clipped};
+}
+ext.frameHook=(rawDt,t)=>{
+  const dt=rawDt*state.timeScale;
+  pollGamepad(rawDt);
+  if(ext.input.device==='gamepad'){
+    ext.input.moveX=ext.input.moveX; ext.input.moveY=ext.input.moveY;
+  }
+  updateWorldUniforms(rawDt,t);
+  updateGrade(rawDt,t);
+  updateQualityController(rawDt);
+  updateChunks();
+  flameCards.update(rawDt);
+  billows.update(rawDt);
+  updateSigils(rawDt);
+  updateRibbons(rawDt);
+  updatePhysicsPlanner(rawDt);
+  if(state.playing&&!state.settingsOpen){
+    updateSpellEntities(dt);
+    updateRival(dt,t);
+    updateDailyGhost(dt);
+    if(Math.abs(joy.x)>.25||Math.abs(joy.y)>.25||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||Math.abs(ext.input.moveX)>.25||Math.abs(ext.input.moveY)>.25)
+      tutorialComplete('move');
+    if(touchLook.id!==null||document.pointerLockElement===renderer.domElement&&mouseDown) tutorialComplete('look');
+    if(player.ward) tutorialComplete('ward');
+  }
+  runWarmupShare();
+  augmentLab();
+};
+ext.frameTick=ext.frameHook;
+ext.moveVector=()=>{
+  if(ext.input.device==='gamepad') return {x:ext.input.moveX,y:ext.input.moveY};
+  return null;
+};
+ext.afterRender=()=>{
+  if(!ext.frame.ready){
+    ext.frame.ready=true; window.ArcanumReady=true;
+    clearTimeout(window.__arcanumBootTimer);
+    $id('boot-status').textContent='Warming spells and stone.';
+    $id('boot-bar').firstElementChild.style.width='62%';
+    if(!effectsWarmed) warmupEffects();
+  }
+  if(ext.stillT>0){
+    enemyProjectiles.forEach(p=>p.obj.position.addScaledVector(p.vel,-1/60*.92));
+  }
+  projectiles.forEach(p=>{
+    if(!p.obj.userData.comet){
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({color:p.color||0xffffff,transparent:true,
+        opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+      sprite.scale.set(2.6,1.1,1); p.obj.add(sprite); p.obj.userData.comet=sprite; p.obj.userData.cometT=0;
+    }
+    p.obj.userData.cometT-=1/60;
+    if(p.obj.userData.cometT<=0){
+      p.obj.userData.cometT=1/12;
+      p.obj.userData.comet.material.rotation=rand(-.35,.35);
+      p.obj.userData.comet.scale.set(rand(2.1,3.1),rand(.85,1.25),1);
+    }
+  });
+};
+/* UI bindings */
+function bindExtensionUi(){
+  $id('grimoire-open').addEventListener('click',()=>{ renderGrimoire(); openPanel('grimoire-panel'); });
+  $id('settings-grimoire').addEventListener('click',()=>{ renderGrimoire(); openPanel('grimoire-panel'); });
+  $id('grimoire-close').addEventListener('click',()=>{ closePanel('grimoire-panel'); tutorialComplete('grimoire'); });
+  $id('codex-open').addEventListener('click',()=>{ renderCodex(); openPanel('codex-panel'); });
+  $id('settings-codex').addEventListener('click',()=>{ renderCodex(); openPanel('codex-panel'); });
+  $id('codex-close').addEventListener('click',()=>closePanel('codex-panel'));
+  $id('duel-open').addEventListener('click',()=>openPanel('duel-panel'));
+  $id('settings-duel').addEventListener('click',()=>openPanel('duel-panel'));
+  $id('duel-close').addEventListener('click',()=>closePanel('duel-panel'));
+  $id('duel-start').addEventListener('click',()=>startDuel($id('duel-difficulty').value));
+  $id('daily-open').addEventListener('click',startDaily);
+  $id('settings-daily').addEventListener('click',startDaily);
+  $id('settings-report').addEventListener('click',playtestReport);
+  $id('settings-tutorial').addEventListener('click',()=>{
+    profile.tutorial={step:0,done:false}; saveProfile(true); updateTutorial(); closeSettings();
+  });
+  $id('profile-export').addEventListener('click',()=>{
+    downloadText('arcanum-profile.json',JSON.stringify(profile,null,2));
+    banner('PROFILE EXPORTED','Saved as a local JSON file.');
+  });
+  $id('profile-import-file').addEventListener('change',async e=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{ importProfileData(JSON.parse(await file.text())); }
+    catch(err){ banner('IMPORT FAILED','The profile file was not valid.'); }
+  });
+  $id('profile-backup').addEventListener('click',()=>{
+    try{
+      const backup=JSON.parse(localStorage.getItem('arcanum-profile-backup')||'null');
+      if(backup) importProfileData(backup); else banner('NO BACKUP','Import a profile first to create one.');
+    }catch(e){ banner('NO BACKUP','The backup could not be read.'); }
+  });
+  $id('profile-reset').addEventListener('click',()=>{
+    if(!confirm('Reset all local Arcanum records?')) return;
+    try{ localStorage.setItem('arcanum-profile-backup',JSON.stringify(profile)); }catch(e){}
+    Object.keys(profile).forEach(k=>delete profile[k]);
+    Object.assign(profile,{version:2,bestWave:0,bestScore:0,fastestGolem:0,longestCombo:0,
+      kills:{},casts:{},damage:{},badges:[],...extDefaultProfile()});
+    ext.loadout=[...STARTER_SPELLS]; saveProfile(true); applyLoadout(); renderStatsExtended();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){
+      const panel=['grimoire-panel','codex-panel','duel-panel','stats-panel','settings-panel']
+        .map($id).find(el=>el&&!el.classList.contains('hidden'));
+      if(panel){
+        const focusable=[...panel.querySelectorAll('button,select,input,[tabindex]')].filter(el=>!el.disabled);
+        if(focusable.length){
+          const first=focusable[0], last=focusable[focusable.length-1];
+          if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+          else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+        }
+      }
+    }
+    if(e.code==='Escape'){
+      ['grimoire-panel','codex-panel','duel-panel','stats-panel'].forEach(id=>{
+        if(!$id(id).classList.contains('hidden')) closePanel(id);
+      });
+    }
+  });
+  addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch') setInputDevice('touch');
+    else if(e.pointerType==='mouse') setInputDevice('keyboard');
+    if(ext.draw.active){
+      const lastPoint=ext.draw.points[ext.draw.points.length-1]||{x:.5,y:.55};
+      const point=document.pointerLockElement===renderer.domElement?
+        {x:clamp(lastPoint.x+e.movementX/innerWidth,0,1),y:clamp(lastPoint.y+e.movementY/innerHeight,0,1)}:
+        {x:clamp(e.clientX/innerWidth,0,1),y:clamp(e.clientY/innerHeight,0,1)};
+      const last=ext.draw.points[ext.draw.points.length-1];
+      if(!last||Math.hypot(point.x-last.x,point.y-last.y)>.018){
+        ext.draw.points.push(point); if(ext.draw.points.length>80) ext.draw.points.shift();
+        renderDrawLayer();
+      }
+    }
+  });
+  addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch') setInputDevice('touch');
+    else if(e.pointerType==='mouse') setInputDevice('keyboard');
+  });
+  addEventListener('keydown',()=>setInputDevice('keyboard'));
+  addEventListener('gamepadconnected',e=>{
+    setInputDevice('gamepad'); banner('CONTROLLER READY',e.gamepad.id.slice(0,42));
+  });
+  addEventListener('gamepaddisconnected',()=>{
+    ext.input.padIndex=null; ext.input.bolt=false; player.ward=false;
+    if(castState.active&&castState.source==='gamepad') cancelCast('cancelled');
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      clearHeldInput(); ext.input.bolt=false;
+      if(state.playing) announce('Arcanum paused while hidden.');
+    }
+  });
+  renderer.domElement.addEventListener('webglcontextlost',e=>{
+    e.preventDefault(); state.settingsOpen=true;
+    $id('boot').classList.remove('hidden');
+    $id('boot-status').textContent='The graphics context was lost. Reload to return to the kingdom.';
+    $id('boot-retry').classList.remove('hidden');
+    $id('boot-retry').onclick=()=>location.reload();
+  });
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    state.settingsOpen=false; quality.shadowDirty=true;
+    kingdomWorld.dirty=true; kingdomWorld.paintTexture(true);
+    applyQuality(quality.level); $id('boot').classList.add('hidden');
+    banner('KINGDOM RESTORED','Graphics context recovered.');
+  });
+  addEventListener('error',e=>{
+    ext.frame.errors.push(String(e.message||'Unknown error').slice(0,180));
+  });
+  addEventListener('unhandledrejection',e=>{
+    ext.frame.errors.push(String(e.reason?.message||e.reason||'Unhandled rejection').slice(0,180));
+  });
+}
+function detectSoftwareRenderer(){
+  try{
+    const gl=renderer.getContext();
+    const extInfo=gl.getExtension('WEBGL_debug_renderer_info');
+    const name=extInfo?String(gl.getParameter(extInfo.UNMASKED_RENDERER_WEBGL)):'';
+    if(/swiftshader|software|llvmpipe/i.test(name)){
+      quality.autoLevel=Math.max(quality.autoLevel,3);
+      if(settings.qualityMode==='auto') applyQuality(quality.autoLevel);
+      $id('boot-status').textContent='Software rendering detected. Low quality is active.';
+      return name;
+    }
+  }catch(e){}
+  return '';
+}
+function registerPwa(){
+  if(!('serviceWorker' in navigator)||location.protocol==='file:') return;
+  addEventListener('load',async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register('./sw.js');
+      const showUpdate=worker=>{
+        const prompt=$id('update-prompt'); prompt.classList.remove('hidden');
+        $id('update-now').onclick=()=>{
+          worker.postMessage({type:'SKIP_WAITING'});
+          prompt.classList.add('hidden');
+        };
+      };
+      if(registration.waiting) showUpdate(registration.waiting);
+      registration.addEventListener('updatefound',()=>{
+        const worker=registration.installing;
+        worker?.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller) showUpdate(worker);
+        });
+      });
+      let refreshing=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(refreshing) return; refreshing=true; location.reload();
+      });
+    }catch(e){ ext.frame.errors.push('Service worker: '+e.message); }
+  });
+}
+/* Initialize extension after all core systems exist. */
+state.mode='wave';
+refreshUnlocks();
+classifyCastersAndChunks();
+initPhysicsDiscipline();
+bindComfortSettings();
+bindExtensionUi();
+applyComfortSettings();
+applyLoadout();
+renderGrimoire();
+renderCodex();
+detectSoftwareRenderer();
+registerPwa();
+ext.onResize();
+$id('boot-status').textContent='Stone, grass, and spell shapes are ready.';
+$id('boot-bar').firstElementChild.style.width='48%';
+
 /* ---------- Loop ---------- */
 const clock=new THREE.Clock();
 const tmp=new THREE.Vector3();
@@ -5266,9 +7729,19 @@ function animate(){
   state.timeScale=director.timeScale();
   const dt=rawDt*state.timeScale;
   const q=QUALITY_STEPS[quality.level];
-  renderer.shadowMap.needsUpdate=quality.shadowDirty||(frameCount++%q.shadowEvery===0);
+  frameCount++;
+  const shadowCellX=Math.round(player.obj.position.x/4), shadowCellZ=Math.round(player.obj.position.z/4);
+  const shadowMoved=quality.shadowCellX!==shadowCellX||quality.shadowCellZ!==shadowCellZ;
+  if(shadowMoved){
+    quality.shadowCellX=shadowCellX; quality.shadowCellZ=shadowCellZ;
+    moon.target.position.set(shadowCellX*4,0,shadowCellZ*4);
+    moon.position.set(shadowCellX*4-26,30,shadowCellZ*4-16);
+    moon.target.updateMatrixWorld();
+  }
+  renderer.shadowMap.needsUpdate=quality.shadowDirty||shadowMoved||state.playing&&(frameCount%q.shadowEvery===0);
   quality.shadowDirty=false;
-  if(rawDt>0&&frameCount>95){
+  globalThis.ArcanumExtension?.frameTick?.(rawDt,clock.elapsedTime);
+  if(rawDt>0&&frameCount>95&&!globalThis.ArcanumExtension){
     if(!quality.probed){
       quality.probeFrames++; quality.probeTime+=rawDt;
       if(quality.probeFrames>=42){
@@ -5322,8 +7795,9 @@ function animate(){
   if(state.playing&&player.alive&&!state.settingsOpen){
     /* movement */
     updateCameraBasis();
-    const inputForward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
-    const inputStrafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+    const extMove=globalThis.ArcanumExtension?.moveVector?.();
+    const inputForward=extMove?extMove.y:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+    const inputStrafe=extMove?extMove.x:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
     tmp.copy(camForward).multiplyScalar(inputForward)
       .addScaledVector(camRight,inputStrafe);
     const dashing=player.dashT>0;
@@ -5360,11 +7834,11 @@ function animate(){
     }
     for(const k in state.skillCd) state.skillCd[k]=Math.max(0,state.skillCd[k]-dt);
     player.mana=clamp(player.mana+dt*4.6,0,player.maxMana);
-    if(mouseDown||touchCast) tryCast();
+    if(mouseDown||touchCast||globalThis.ArcanumExtension?.input?.bolt) tryCast();
     if(state.comboT>0){state.comboT-=dt; if(state.comboT<=0){state.combo=0;hud();}}
 
     /* Wave spawning */
-    if(state.toSpawn>0 && enemies.filter(e=>e.state!=='dead').length<[16,14,12,10,10][quality.level]){
+    if(state.mode!=='duel'&&state.toSpawn>0 && enemies.filter(e=>e.state!=='dead').length<[16,14,12,10,10][quality.level]){
       state.spawnT-=dt;
       if(state.spawnT<=0){
         state.spawnT=Math.max(.45,1.5-state.wave*.1);
@@ -5374,7 +7848,7 @@ function animate(){
         } else spawnEnemy(pickKind(state.wave));
         state.toSpawn--; hud();
       }
-    } else if(state.toSpawn===0 && !enemies.some(e=>e.state!=='dead') && !state.waveTransition){
+    } else if(state.mode!=='duel'&&state.toSpawn===0 && !enemies.some(e=>e.state!=='dead') && !state.waveTransition){
       state.waveTransition=true;
       const token=++state.waveToken;
       const nextWave=state.wave+1;

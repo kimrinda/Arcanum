@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "gameVersion": "1.1.0",
+  "runtimeDependencies": [
+    {
+      "name": "Three.js",
+      "version": "0.160.0",
+      "licence": "MIT",
+      "source": "Pinned jsDelivr CDN modules cached by the service worker after first online load"
+    }
+  ],
+  "assets": [
+    {
+      "path": "assets/icons/icon-192.png",
+      "kind": "icon",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository",
+      "fallback": "Browser default icon",
+      "maxBytes": 1048576,
+      "bytes": 2364,
+      "sha256": "303bc3775148a11dab91031cd768387d3c2b8fd89e85d00889fe8965865139f7"
+    },
+    {
+      "path": "assets/icons/icon-512.png",
+      "kind": "icon",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository",
+      "fallback": "Browser default icon",
+      "maxBytes": 1048576,
+      "bytes": 5739,
+      "sha256": "49512c6e368bae97255ab0379637943661eac2892ad917a3eb908706d4e62769"
+    },
+    {
+      "path": "assets/models/skeleton.glb",
+      "kind": "optional-model",
+      "required": false,
+      "licence": "Must be original or clearly redistributable before release",
+      "source": "Optional local export",
+      "fallback": "Built-in procedural skeleton mage",
+      "maxBytes": 8388608
+    }
+  ],
+  "audio": {
+    "policy": "Synthesized in browser. No recording files ship by default.",
+    "maxFileBytes": 2097152,
+    "maxTotalBytes": 8388608
+  },
+  "forbidden": [
+    "raw Mixamo files",
+    "raw Sonniss files",
+    "unlicensed models",
+    "unlicensed recordings",
+    "private reference assets"
+  ]
+}
