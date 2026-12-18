@@ -1,4 +1,4 @@
-const VERSION = '1.7.0';
+const VERSION = '2.0.0';
 const CACHE = `arcanum-${VERSION}`;
 const APP_SHELL = [
   './',
@@ -45,6 +45,7 @@ const APP_SHELL = [
   './assets/models/stone-golem.glb',
   './assets/models/castle-kit.glb',
   './assets/models/magic-kit.glb',
+  './assets/models/nature-kit.glb',
   './assets/manifest.json',
   './CREDITS.md'
 ];

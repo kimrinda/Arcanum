@@ -10,7 +10,10 @@ and painted textures here are original Arcanum work. No third party assets.
 
 Conventions: meters, Z up, character faces -Y, left side is +X.
 Height is about 1.74 m. Clips: Idle, Walk, StrafeLeft, StrafeRight,
-Backpedal, Dash, Cast, Ward, Hurt, Death.
+Backpedal, Dash, Cast, Ward, Hurt, Death, JumpStart, JumpAir, Land.
+The jump clips are in place: JumpStart covers anticipation crouch through
+takeoff extension, JumpAir loops while game code owns the vertical travel,
+and Land covers touchdown through absorption back to idle.
 """
 import bpy
 import json
@@ -1489,6 +1492,174 @@ def death_pose(phase):
     return interp_keys([(0.0, start), (0.34, buckle), (0.68, fallen),
                         (1.0, fallen)], phase)
 
+def jump_start_pose(phase):
+    """Anticipation crouch, loaded hold, drive, takeoff extension.
+
+    Feet stay planted through the crouch so the knees and hips visibly load,
+    then the whole chain extends: hips rise past idle height, ankles leave
+    the ground behind the body with pointed toes, arms and staff swing up.
+    """
+    ready = base_pose()
+    ready.update({
+        "hips_pos": (0, 0.01, 0.955), "hips_rot": (-0.06, 0, 0.02),
+        "chest_rot": (-0.04, 0, -0.02), "head_rot": (0.06, 0, 0),
+        "hand_L": (0.325, 0.02, 0.885), "hand_R": (-0.330, 0.03, 0.895),
+        "foot_L": (0.125, -0.03, 0.095), "foot_R": (-0.125, 0.04, 0.095),
+        "foot_yaw_L": 0.10, "foot_yaw_R": -0.10, "jaw": 0.05,
+    })
+    crouch = base_pose()
+    crouch.update({
+        "hips_pos": (0, 0.085, 0.765), "hips_rot": (-0.42, 0, 0.03),
+        "spine_rot": (-0.10, 0, 0), "chest_rot": (-0.12, 0, -0.05),
+        "neck_rot": (0.18, 0, 0), "head_rot": (0.34, 0, 0.03),
+        "hand_L": (0.360, 0.300, 0.720), "hand_dir_L": (0.20, 0.72, -0.66),
+        "hand_R": (-0.365, 0.230, 0.790), "hand_dir_R": (-0.10, 0.40, -0.90),
+        "elbow_pole_L": (0.65, 0.55, -0.45),
+        "elbow_pole_R": (-0.65, 0.55, -0.45),
+        "curl_L": 0.55, "jaw": 0.16, "shrug": -0.012,
+        "foot_L": (0.150, -0.045, 0.095), "foot_R": (-0.150, 0.055, 0.098),
+        "foot_yaw_L": 0.14, "foot_yaw_R": -0.14,
+        "foot_pitch_L": 0.10, "foot_pitch_R": 0.06,
+        "toe_bend_L": 0.10, "toe_bend_R": 0.12,
+    })
+    loaded = dict(crouch)
+    loaded["hips_pos"] = (0, 0.095, 0.745)
+    loaded["hips_rot"] = (-0.46, 0, 0.03)
+    loaded["hand_L"] = (0.365, 0.330, 0.700)
+    loaded["hand_R"] = (-0.370, 0.260, 0.765)
+    loaded["jaw"] = 0.20
+    drive = base_pose()
+    drive.update({
+        "hips_pos": (0, 0.010, 0.960), "hips_rot": (-0.20, 0, 0.01),
+        "spine_rot": (-0.04, 0, 0), "chest_rot": (-0.05, 0, -0.02),
+        "neck_rot": (0.06, 0, 0), "head_rot": (0.12, 0, 0),
+        "hand_L": (0.350, -0.160, 1.180), "hand_dir_L": (0.25, -0.45, 0.85),
+        "hand_R": (-0.340, -0.150, 1.160), "hand_dir_R": (-0.05, -0.30, -0.95),
+        "curl_L": 0.35, "jaw": 0.30, "shrug": 0.015,
+        "foot_L": (0.140, 0.010, 0.125), "foot_R": (-0.140, 0.085, 0.135),
+        "foot_yaw_L": 0.12, "foot_yaw_R": -0.12,
+        "foot_pitch_L": -0.55, "foot_pitch_R": -0.62,
+        "toe_bend_L": 0.80, "toe_bend_R": 0.85,
+    })
+    takeoff = base_pose()
+    takeoff.update({
+        "hips_pos": (0, -0.035, 1.045), "hips_rot": (-0.10, 0, 0.02),
+        "spine_rot": (0.03, 0, 0), "chest_rot": (0.07, 0, -0.03),
+        "neck_rot": (-0.04, 0, 0), "head_rot": (-0.06, 0, 0),
+        "hand_L": (0.345, -0.300, 1.560), "hand_dir_L": (0.30, -0.35, 0.88),
+        "palm_back_L": (0.15, 0.95, 0.25),
+        "hand_R": (-0.350, -0.330, 1.240), "hand_dir_R": (-0.02, -0.30, -0.95),
+        "elbow_pole_L": (0.70, 0.30, -0.55),
+        "elbow_pole_R": (-0.70, 0.30, -0.55),
+        "curl_L": 0.30, "jaw": 0.38, "shrug": 0.025,
+        "foot_L": (0.135, 0.115, 0.250), "foot_R": (-0.140, 0.175, 0.285),
+        "foot_yaw_L": 0.10, "foot_yaw_R": -0.10,
+        "foot_pitch_L": -0.95, "foot_pitch_R": -1.02,
+        "toe_bend_L": 0.55, "toe_bend_R": 0.55,
+    })
+    return interp_keys([(0.0, ready), (0.40, crouch), (0.55, loaded),
+                        (0.80, drive), (1.0, takeoff)], phase)
+
+def jump_air_pose(phase):
+    """Looping rise and apex pose: tucked lead leg, trailing leg, arms up.
+
+    The legs stay asymmetric and keep drifting so the loop never reads as a
+    stiff statue while game code moves the character upward.
+    """
+    p = base_pose()
+    t = phase * 2 * math.pi
+    bob = 0.022 * math.sin(t)
+    sway = math.sin(t + 0.6)
+    p.update({
+        "hips_pos": (0.014 * sway, -0.020, 0.985 + bob),
+        "hips_rot": (-0.16 + 0.03 * math.sin(t), 0.03 * sway, 0.05 * sway),
+        "spine_rot": (-0.03, 0, 0),
+        "chest_rot": (-0.05, 0, -0.06 * sway),
+        "neck_rot": (0.05, 0, 0.03 * sway),
+        "head_rot": (0.02 + 0.04 * math.sin(t + 1.2), 0, 0.06 * sway),
+        "hand_L": (0.380, -0.240 + 0.035 * math.sin(t + 0.4),
+                   1.500 + 0.045 * math.sin(t)),
+        "hand_dir_L": (0.42, -0.30, 0.85), "palm_back_L": (0.10, 0.95, 0.30),
+        "hand_R": (-0.370, -0.300 + 0.030 * math.sin(t + 2.4),
+                   1.230 + 0.035 * math.sin(t + 1.1)),
+        "hand_dir_R": (-0.04, -0.20, -0.98),
+        "elbow_pole_L": (0.75, 0.35, -0.45),
+        "elbow_pole_R": (-0.75, 0.35, -0.45),
+        "curl_L": 0.32 + 0.07 * math.sin(t), "jaw": 0.30,
+        "shrug": 0.018 + 0.006 * math.sin(t),
+        # Lead leg tucked up in front, shin folded back under the thigh.
+        "foot_L": (0.150, -0.205 + 0.025 * math.sin(t + 0.9),
+                   0.520 + 0.035 * math.sin(t + 0.3)),
+        "foot_yaw_L": 0.16, "foot_pitch_L": -0.45 + 0.10 * math.sin(t),
+        "toe_bend_L": 0.35,
+        # Trailing leg reaching down and back, still bent, toes pointed.
+        "foot_R": (-0.155, 0.235 + 0.025 * math.sin(t + 2.2),
+                   0.405 + 0.040 * math.sin(t + 1.5)),
+        "foot_yaw_R": -0.14, "foot_pitch_R": -0.85 + 0.10 * math.sin(t + 1.0),
+        "toe_bend_R": 0.45,
+    })
+    return p
+
+def land_pose(phase):
+    """Touchdown reach, contact, deep absorption crouch, recover to idle."""
+    reach = base_pose()
+    reach.update({
+        "hips_pos": (0, -0.010, 1.005), "hips_rot": (-0.08, 0, 0.02),
+        "chest_rot": (-0.04, 0, -0.03), "head_rot": (-0.14, 0, 0),
+        "hand_L": (0.395, -0.180, 1.470), "hand_dir_L": (0.45, -0.25, 0.85),
+        "palm_back_L": (0.10, 0.95, 0.25),
+        "hand_R": (-0.385, -0.300, 1.230), "hand_dir_R": (-0.04, -0.28, -0.96),
+        "elbow_pole_L": (0.75, 0.35, -0.45),
+        "elbow_pole_R": (-0.75, 0.35, -0.45),
+        "curl_L": 0.28, "jaw": 0.34, "shrug": 0.022,
+        "foot_L": (0.145, -0.170, 0.265), "foot_R": (-0.150, -0.060, 0.320),
+        "foot_yaw_L": 0.14, "foot_yaw_R": -0.14,
+        "foot_pitch_L": 0.28, "foot_pitch_R": 0.16,
+        "toe_bend_L": 0.15, "toe_bend_R": 0.18,
+    })
+    contact = base_pose()
+    contact.update({
+        "hips_pos": (0, 0.015, 0.905), "hips_rot": (-0.24, 0, 0.02),
+        "spine_rot": (-0.05, 0, 0), "chest_rot": (-0.07, 0, -0.03),
+        "neck_rot": (0.08, 0, 0), "head_rot": (0.10, 0, 0),
+        "hand_L": (0.385, -0.050, 1.150), "hand_dir_L": (0.40, -0.10, 0.55),
+        "hand_R": (-0.375, -0.030, 1.120), "hand_dir_R": (-0.04, -0.15, -0.98),
+        "curl_L": 0.40, "jaw": 0.30, "shrug": 0.010,
+        "foot_L": (0.155, -0.175, 0.095), "foot_R": (-0.155, 0.045, 0.098),
+        "foot_yaw_L": 0.15, "foot_yaw_R": -0.15,
+        "foot_pitch_L": 0.06, "foot_pitch_R": -0.08,
+        "toe_bend_L": 0.12, "toe_bend_R": 0.20,
+    })
+    absorb = base_pose()
+    absorb.update({
+        "hips_pos": (0, 0.075, 0.735), "hips_rot": (-0.44, 0, 0.03),
+        "spine_rot": (-0.11, 0, 0), "chest_rot": (-0.13, 0, -0.05),
+        "neck_rot": (0.20, 0, 0), "head_rot": (0.38, 0, 0.03),
+        # Arms sweep down and forward to catch balance, staff planted wide.
+        "hand_L": (0.360, -0.270, 0.930), "hand_dir_L": (0.30, -0.75, -0.45),
+        "palm_back_L": (0.15, 0.35, 0.92),
+        "hand_R": (-0.370, -0.290, 0.740), "hand_dir_R": (-0.08, -0.35, -0.93),
+        "elbow_pole_L": (0.70, 0.45, -0.50),
+        "elbow_pole_R": (-0.70, 0.45, -0.50),
+        "curl_L": 0.60, "jaw": 0.46, "shrug": -0.014,
+        "foot_L": (0.165, -0.185, 0.095), "foot_R": (-0.165, 0.055, 0.098),
+        "foot_yaw_L": 0.17, "foot_yaw_R": -0.17,
+        "foot_pitch_L": 0.12, "foot_pitch_R": 0.04,
+        "toe_bend_L": 0.14, "toe_bend_R": 0.16,
+    })
+    settle = base_pose()
+    settle.update({
+        "hips_pos": (0, 0.030, 0.905), "hips_rot": (-0.16, 0, 0.02),
+        "chest_rot": (-0.07, 0, -0.03), "head_rot": (0.14, 0, 0),
+        "hand_L": (0.340, -0.120, 0.860), "hand_R": (-0.340, -0.090, 0.870),
+        "curl_L": 0.40, "jaw": 0.20,
+        "foot_L": (0.145, -0.140, 0.095), "foot_R": (-0.145, 0.045, 0.095),
+        "foot_yaw_L": 0.13, "foot_yaw_R": -0.13,
+    })
+    return interp_keys([(0.0, reach), (0.24, contact), (0.48, absorb),
+                        (0.62, absorb), (0.82, settle),
+                        (1.0, idle_pose(0.30))], phase)
+
 CLIPS = [
     # name, frames at 30 fps, loop, key step, pose function
     ("Idle", 72, True, 2, idle_pose),
@@ -1501,6 +1672,9 @@ CLIPS = [
     ("Ward", 36, True, 2, ward_pose),
     ("Hurt", 15, False, 1, hurt_pose),
     ("Death", 54, False, 2, death_pose),
+    ("JumpStart", 13, False, 1, jump_start_pose),
+    ("JumpAir", 24, True, 1, jump_air_pose),
+    ("Land", 19, False, 1, land_pose),
 ]
 
 def build_clips(armature):
