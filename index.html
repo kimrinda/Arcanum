@@ -441,6 +441,120 @@
     #device-prompt{display:none}
   }
   @media (max-width:700px){#codex-content{grid-template-columns:1fr}.profile-tools{grid-template-columns:1fr 1fr}}
+
+  /* Kingdom artifact UI: carved obsidian, aged brass, bone, parchment, wax */
+  :root{--gold:#c9a45c;--gold2:#efe3c2;--ink:#14100c;--violet:#7a5fd0;--cyan:#8fd8e8;
+    --stone:#1c1917;--stone2:#2a2521;--parchment:#e8dcc0;--bone:#f2ead8;--oxblood:#7a1f24;--brass:#a8823f}
+  html,body{background:#0d0b09;color:var(--bone);
+    font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+  .plate,#stats,#bars{background:
+    repeating-linear-gradient(93deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px),
+    linear-gradient(105deg,rgba(20,16,12,.94),rgba(42,37,33,.9) 72%,rgba(20,16,12,.55));
+    border-left:4px solid var(--brass);box-shadow:inset 0 0 0 1px rgba(201,164,92,.25),0 10px 24px rgba(0,0,0,.55)}
+  #stats{border-left:none;border-right:4px solid var(--brass)}
+  .title{color:var(--bone);letter-spacing:.3em;text-shadow:0 2px 0 #000,0 0 18px rgba(201,164,92,.25)}
+  .sub,#stats small{color:#cbbd97;letter-spacing:.34em}
+  #stats{color:var(--bone)}
+  .label{color:#d8c9a3}
+  .bar{height:15px;background:#0a0806;border:1px solid var(--brass);border-radius:2px;
+    box-shadow:inset 0 2px 6px #000}
+  #hp i{background:linear-gradient(90deg,#4d0f14,#7a1f24 55%,#a8322e)}
+  #mp i{background:linear-gradient(90deg,#173a5e,#2b6ea8 55%,#7fc4de)}
+  #dash-pips i{border-color:var(--brass);background:#0a0806;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  #dash-pips i.full{background:linear-gradient(180deg,#efe3c2,#a8823f);box-shadow:none}
+  #overlay{background:radial-gradient(ellipse at 50% 26%,rgba(122,31,36,.22),transparent 55%),
+    linear-gradient(rgba(6,4,3,.42),rgba(6,4,3,.82))}
+  .card{border:2px solid var(--brass);color:var(--bone);
+    background:
+    repeating-linear-gradient(91deg,rgba(255,255,255,.02) 0 2px,transparent 2px 8px),
+    linear-gradient(165deg,#241e19,#14100c 58%,#1d1712);
+    box-shadow:0 34px 90px rgba(0,0,0,.8),inset 0 0 0 6px rgba(0,0,0,.45),
+    inset 0 0 0 8px rgba(201,164,92,.35),inset 0 0 60px rgba(0,0,0,.6)}
+  .card::before,.card::after{width:64px;height:64px;border-color:var(--brass)}
+  .eyebrow{color:#cbbd97;letter-spacing:.5em}
+  .card h1{background:linear-gradient(180deg,#f7efdb 8%,#d9c48f 48%,#8a6a34 85%);
+    -webkit-background-clip:text;background-clip:text}
+  .card h2{color:#cbbd97}
+  .card p{color:#e6dbc2}
+  .keys span{background:rgba(232,220,192,.07);border:1px solid rgba(201,164,92,.45);color:#e6dbc2;
+    font-family:Georgia,serif}
+  #start{color:#241505;border:2px solid #e8d9ae;
+    background:linear-gradient(180deg,#e8d9ae,#c9a45c 48%,#8a6a34);
+    box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 #fff8e2,inset 0 -10px 18px rgba(60,38,4,.45)}
+  #start:hover{filter:brightness(1.07)}
+  .menu-actions button,.setting-actions button,.setting-select,.setting-toggle,
+  #settings-close,#stats-close,#stats-open,#sound-toggle{
+    font-family:Georgia,serif;letter-spacing:.14em;color:var(--bone);
+    background:linear-gradient(180deg,#322a23,#1c1712);
+    border:1px solid var(--brass);box-shadow:inset 0 1px 0 rgba(239,227,194,.25),0 6px 16px rgba(0,0,0,.5)}
+  .menu-actions button:hover,.setting-actions button:hover{border-color:#e8d9ae;color:#fff8e2}
+  #settings-btn{border:2px solid var(--brass);color:var(--bone);
+    background:radial-gradient(circle at 35% 30%,#4a3f31,#171310 72%)}
+  #settings-panel,#stats-panel,.panel{border:2px solid var(--brass);color:#2a2118;
+    background:repeating-linear-gradient(0deg,rgba(120,90,40,.06) 0 2px,transparent 2px 26px),
+    linear-gradient(165deg,#efe3c2,#e0d0aa 70%,#d3bd8d);
+    box-shadow:0 26px 64px rgba(0,0,0,.7),inset 0 0 44px rgba(120,90,40,.28)}
+  #settings-panel h3,#stats-panel h3{color:#4d0f14}
+  .setting-row label{color:#3a2c1c}
+  .setting-row output{color:#7a1f24}
+  #stats-content b{color:#7a1f24}
+  #skills{gap:7px;padding:7px 10px;background:linear-gradient(180deg,rgba(28,23,18,.92),rgba(16,12,9,.94));
+    border:1px solid var(--brass);box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+  .skill{border-radius:50%;border:2px solid var(--brass);
+    background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--accent) 34%,#241e19),#171310 72%);
+    box-shadow:inset 0 0 0 3px rgba(0,0,0,.65),inset 0 0 18px rgba(0,0,0,.7)}
+  .skill svg{stroke:var(--bone);filter:drop-shadow(0 2px 3px #000)}
+  .skill .name{color:#e6dbc2;font-family:Georgia,serif}
+  .skill .cost{color:#bcd7e8}
+  .skill .key{border-radius:50%;background:#7a1f24;border:1px solid #c9a45c;color:#efe3c2}
+  .skill.ready{filter:brightness(1.12)}
+  .skill.charging{filter:brightness(1.3)}
+  #active-spell{color:var(--bone);background:linear-gradient(180deg,rgba(28,23,18,.94),rgba(16,12,9,.94));
+    border:1px solid var(--brass)}
+  #boss-hud .boss-name{color:var(--bone)}
+  #boss-bar,#boss-stagger{border-color:var(--brass);background:#0a0806}
+  #boss-bar i{background:linear-gradient(90deg,#4d0f14,#7a1f24,#a8322e)}
+  #boss-stagger i{background:linear-gradient(90deg,#8a6a34,#e8d9ae)}
+  #banner h1{background:linear-gradient(180deg,#f7efdb,#d9c48f 52%,#8a6a34);
+    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 10px 26px rgba(0,0,0,.8))}
+  #badge-toast{border:2px solid var(--brass);color:var(--bone);
+    background:linear-gradient(165deg,#2a2119,#14100c)}
+  #crosshair i{border-color:rgba(239,227,194,.9)}
+  #stick{background:radial-gradient(circle,rgba(201,164,92,.14),rgba(16,12,9,.55) 68%);
+    border:2px solid rgba(201,164,92,.6)}
+  #nub{background:radial-gradient(circle at 35% 30%,#efe3c2,#8a6a34 74%);border:2px solid #5c451f}
+  .tbtns button{border:2px solid var(--brass);color:var(--bone);font-family:Georgia,serif;letter-spacing:.08em;
+    background:radial-gradient(circle at 50% 30%,#4a3f31,#171310 72%)}
+  #btn-ult{background:radial-gradient(circle at 50% 30%,#a8322e,#4d0f14 72%)}
+  #cast-cancel{background:linear-gradient(165deg,#7a1f24,#3d0c10);border:2px solid var(--brass);color:var(--bone)}
+  #rotate{background:radial-gradient(ellipse at 50% 35%,rgba(122,31,36,.35),transparent 58%),#0d0b09}
+  #rotate p{color:#d8c9a3}
+  .spell-card{background:linear-gradient(165deg,#efe3c2,#ddc99c);color:#2a2118;border:1px solid #8a6a34}
+  .loadout-slot{border:2px solid var(--brass);background:radial-gradient(circle at 50% 32%,#3a3128,#171310 74%)}
+  button:focus-visible,.skill:focus-visible{outline:3px solid #efe3c2;outline-offset:2px}
+
+  .eyebrow{display:inline-block;padding:9px 34px;color:#efe3c2;
+    background:linear-gradient(180deg,#8a272c,#5c1418 55%,#430d11);
+    clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);
+    box-shadow:0 10px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(239,227,194,.35);
+    text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  #start{display:inline-flex;align-items:center;justify-content:center;gap:16px}
+  .wax-seal{display:grid;place-items:center;width:52px;height:52px;flex:0 0 auto;
+    border-radius:47% 53% 50% 50%/52% 46% 54% 48%;
+    color:#f2d7c9;font-family:Georgia,serif;font-size:26px;font-weight:700;
+    background:radial-gradient(circle at 34% 28%,#c04a44,#7a1f24 52%,#430d11 82%);
+    border:2px solid rgba(239,227,194,.55);
+    box-shadow:inset 0 0 0 4px rgba(67,13,17,.55),inset 0 3px 8px rgba(255,220,200,.35),
+    0 8px 18px rgba(0,0,0,.55);text-shadow:0 2px 3px rgba(0,0,0,.8)}
+  .menu-actions button{color:#2a2118;
+    background:repeating-linear-gradient(0deg,rgba(120,90,40,.08) 0 2px,transparent 2px 18px),
+    linear-gradient(180deg,#efe3c2,#ddc99c);
+    border:1px solid #8a6a34;box-shadow:0 8px 18px rgba(0,0,0,.5),inset 0 0 18px rgba(120,90,40,.25);
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+  .menu-actions button:hover{color:#4d0f14;border-color:#7a1f24;filter:brightness(1.05)}
+  @media (max-height:500px){.wax-seal{width:40px;height:40px;font-size:20px}
+    .eyebrow{padding:6px 26px}}
 </style>
 <script type="importmap">
 {"imports":{
@@ -526,7 +640,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.6.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.7.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -567,9 +681,9 @@
       <span>Hold 1 Fireball</span><span>Hold 2 Lightning Spear</span><span>Hold 3 to aim Magic Circle</span>
       <span>Hold 4 to aim Meteor</span><span>Tap 5 Nova, hold 5 Domain</span><span>Right click cancel or ward</span><span>Shift dash</span><span>Left joystick moves, drag right side to look</span>
     </div>
-    <button id="start">ENTER THE KINGDOM</button>
+    <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.6.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.7.0</p>
   </div>
 </div>
 
@@ -613,7 +727,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.6.0';
+const ARCANUM_VERSION='1.7.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
