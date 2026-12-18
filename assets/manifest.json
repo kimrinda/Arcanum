@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "1.4.0",
+  "gameVersion": "1.5.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -342,6 +342,249 @@
         "Hurt",
         "Death"
       ]
+    },
+    {
+      "path": "assets/models/goblin.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_goblin.py with Blender 5.3.1",
+      "fallback": "Built-in procedural goblin if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 438196,
+      "sha256": "3bdd1acb838fb337e7d1ee87fe74dbdfd63379890bcb54897231e88ed72917d0",
+      "triangles": 5210,
+      "maxTriangles": 6000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Flee",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Strafe",
+        "Windup"
+      ],
+      "bones": 23
+    },
+    {
+      "path": "assets/models/skeleton-enemy.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_biped_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural skeleton enemy if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 646300,
+      "sha256": "4507ee63a73cc4153572248f9af342da99acd76bc2afa2c2cfca00aaab56421b",
+      "triangles": 8104,
+      "maxTriangles": 9000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Stagger",
+        "Windup"
+      ],
+      "bones": 23
+    },
+    {
+      "path": "assets/models/dark-mage.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_biped_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural dark mage if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 641300,
+      "sha256": "8f21662b8c257ad3ac79522cd9c532b1e37dd47f01821386c537e648a106d144",
+      "triangles": 7864,
+      "maxTriangles": 9000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Stagger",
+        "Windup"
+      ],
+      "bones": 23
+    },
+    {
+      "path": "assets/models/orc.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_biped_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural orc if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 639704,
+      "sha256": "e0c8be866dfd966d06e6d6023f4058720267d2bcd0849c45b07aa2f210f53825",
+      "triangles": 7972,
+      "maxTriangles": 9000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Stagger",
+        "Windup"
+      ],
+      "bones": 23
+    },
+    {
+      "path": "assets/models/slime.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural slime if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 287668,
+      "sha256": "d53258c38af41d77d717df74e883da1816d3010b9f53b7bf21c71bf97a2acef8",
+      "triangles": 4878,
+      "maxTriangles": 6000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Flee",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Windup"
+      ],
+      "bones": 8
+    },
+    {
+      "path": "assets/models/bat.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural bat if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 383540,
+      "sha256": "2dbd505980227c788c884657557df2cbb99c90585775d4a4a94d6c93214d9be6",
+      "triangles": 5466,
+      "maxTriangles": 6000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Windup"
+      ],
+      "bones": 23
+    },
+    {
+      "path": "assets/models/dire-wolf.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural dire wolf if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 495560,
+      "sha256": "62ed6c399ae5e493d492bdc07afe3bb84bc720dc14446a22c0b0874289e6292e",
+      "triangles": 8976,
+      "maxTriangles": 9000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Windup"
+      ],
+      "bones": 24
+    },
+    {
+      "path": "assets/models/giant-spider.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural giant spider if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 525848,
+      "sha256": "ef7592e4f330c61e393fd97a5d7b1461469bd2e42aa495f2ee43c94c41d93303",
+      "triangles": 8366,
+      "maxTriangles": 9000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Windup"
+      ],
+      "bones": 33
+    },
+    {
+      "path": "assets/models/mimic.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural mimic if the model fails to load",
+      "maxBytes": 1048576,
+      "bytes": 487756,
+      "sha256": "a769a287d45a81a9544297567d093a069a454247510aee7caea059d72c22be7b",
+      "triangles": 5838,
+      "maxTriangles": 7000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Windup"
+      ],
+      "bones": 17
+    },
+    {
+      "path": "assets/models/stone-golem.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_creature_monsters.py with Blender 5.3.1",
+      "fallback": "Built-in procedural stone golem if the model fails to load",
+      "maxBytes": 1429050,
+      "bytes": 1143240,
+      "sha256": "a4bfe1f0919e81f7645017ed97ac33e230e36ed53de5ba0a289cdff1e5380740",
+      "triangles": 7122,
+      "maxTriangles": 14000,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hurt",
+        "Idle",
+        "Move",
+        "RockThrow",
+        "Stagger",
+        "Summon",
+        "Windup"
+      ],
+      "bones": 22
+    },
+    {
+      "path": "assets/models/castle-kit.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_castle_kit.py with Blender 5.3.1",
+      "fallback": "Built-in procedural kingdom architecture if the kit fails to load",
+      "maxBytes": 2300305,
+      "bytes": 1840244,
+      "sha256": "82d7694a11de221301275aa6da74face23446d41abbaf203b68bd6a8da665395",
+      "triangles": 28904,
+      "maxTriangles": 32000,
+      "clips": []
     }
   ],
   "audio": {

@@ -1,4 +1,4 @@
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CACHE = `arcanum-${VERSION}`;
 const APP_SHELL = [
   './',
@@ -33,12 +33,24 @@ const APP_SHELL = [
   './assets/audio/ui_page.wav',
   './assets/audio/ui_select.wav',
   './assets/models/skeleton.glb',
+  './assets/models/slime.glb',
+  './assets/models/bat.glb',
+  './assets/models/goblin.glb',
+  './assets/models/dire-wolf.glb',
+  './assets/models/giant-spider.glb',
+  './assets/models/skeleton-enemy.glb',
+  './assets/models/dark-mage.glb',
+  './assets/models/orc.glb',
+  './assets/models/mimic.glb',
+  './assets/models/stone-golem.glb',
+  './assets/models/castle-kit.glb',
   './assets/manifest.json',
   './CREDITS.md'
 ];
 const THREE_MODULES = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js',

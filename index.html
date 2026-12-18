@@ -526,7 +526,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.4.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.5.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -569,7 +569,7 @@
     </div>
     <button id="start">ENTER THE KINGDOM</button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.4.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.5.0</p>
   </div>
 </div>
 
@@ -585,6 +585,7 @@ window.__arcanumBootTimer=setTimeout(function(){
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -612,7 +613,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.4.0';
+const ARCANUM_VERSION='1.5.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -690,7 +691,7 @@ function applyQuality(level){
   if(typeof fx !== 'undefined') fx.setBudget(q.particles);
   if(typeof grassMesh !== 'undefined' && grassMesh) grassMesh.count = Math.floor(grassMesh.userData.fullCount*q.grass);
   if(typeof flowerMesh !== 'undefined' && flowerMesh) flowerMesh.count = Math.floor(flowerMesh.userData.fullCount*Math.min(1,q.grass+.18));
-  if(typeof detailMeshes !== 'undefined') detailMeshes.forEach(m=>{ m.visible=q.details; });
+  if(typeof detailMeshes !== 'undefined') detailMeshes.forEach(m=>{ if(!m.userData.castleReplaced) m.visible=q.details; });
   if(typeof grassShader !== 'undefined' && grassShader) grassShader.setQuality(q);
   if(typeof flowerShader !== 'undefined' && flowerShader) flowerShader.setQuality(q);
   if(typeof kingdomWorld !== 'undefined' && kingdomWorld) kingdomWorld.fireCap=q.fireCap;
@@ -968,6 +969,13 @@ const skyBase={
 const world = new THREE.Group(); scene.add(world);
 const colliders=[];
 const banners=[], torches=[], crystals=[], reactiveProps=[], detailMeshes=[], trees=[], buildingParts=[], supportQueue=[];
+const castlePlacements=[], castleFallbackMeshes=[], castleInstanceParts=[];
+let castleKitStatus={loaded:false,pieces:[],instancedMeshes:0,clonedPieces:0};
+function registerCastlePlacement(piece,group,opts={}){
+  castlePlacements.push({piece,group,scale:opts.scale||[1,1,1],
+    instanced:!!opts.instanced,keepVisible:opts.keepVisible||[],
+    position:opts.position||null,rotationY:opts.rotationY||0});
+}
 let buildingPartId=0;
 function registerBuildingPart(obj,role,hp,supports=[]){ const part={id:buildingPartId++,obj,role,hp,maxHp:hp,supports,dependents:[],state:'intact',homePos:obj.position.clone(),homeRot:obj.rotation.clone(),vel:new THREE.Vector3(),spin:new THREE.Vector3(),delay:0}; supports.forEach(support=>support.dependents.push(part)); buildingParts.push(part); return part; }
 let grassMesh=null, flowerMesh=null;
@@ -1029,7 +1037,7 @@ function torch(x,z){
   flame.castShadow=false;
   const core=cone(g,.15,.55,glow(0xffd76a,3.2),0,3.42,0,9);
   core.castShadow=false;
-  world.add(g);
+  world.add(g); registerCastlePlacement('TorchPost',g,{keepVisible:[flame,core]});
   torches.push({group:g,flame,core,flameBase:flame.scale.clone(),coreBase:core.scale.clone(),pos:new THREE.Vector3(x,3.42,z),lit:1,flare:0,phase:Math.random()*6.28});
   addCollider(x,z,.32);
 }
@@ -1045,7 +1053,7 @@ function barrelAt(x,z){
     const band=mesh(new THREE.TorusGeometry(.46,.035,7,18),mat(0x3a3348,{metalness:.55,roughness:.45}),0,y,0);
     band.rotation.x=Math.PI/2; g.add(band);
   });
-  world.add(g); addCollider(x,z,.55);
+  world.add(g); addCollider(x,z,.55); registerCastlePlacement('Barrel',g);
   reactiveProps.push({obj:g,kind:'barrel',hp:42,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:0,flammable:true,burning:0});
   return g;
 }
@@ -1056,7 +1064,7 @@ function crateAt(x,z,ry=0){
   detailBox(g,1.02,.12,.14,darkStoneMat,0,.16,.5);
   detailBox(g,.12,.9,.14,darkStoneMat,-.42,.48,.5);
   detailBox(g,.12,.9,.14,darkStoneMat,.42,.48,.5);
-  world.add(g); addCollider(x,z,.68);
+  world.add(g); addCollider(x,z,.68); registerCastlePlacement('Crate',g);
   reactiveProps.push({obj:g,kind:'crate',hp:36,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:0,flammable:true,burning:0});
   return g;
 }
@@ -1083,7 +1091,10 @@ function towerAt(x,z,h=18,r=3.2,roof=0){
     const a=Math.atan2(-x,-z);
     windowGlow(g,Math.sin(a)*(r+.04),4.5+level*4.4,Math.cos(a)*(r+.04),a);
   }
-  world.add(g); addCollider(x,z,r+.25); registerBuildingPart(towerRoof,'tower roof',240); return g;
+  world.add(g); addCollider(x,z,r+.25); registerBuildingPart(towerRoof,'tower roof',240);
+  registerCastlePlacement(h>=20.5?'CornerTower':'MidTower',g,
+    {instanced:true,scale:[r/(h>=20.5?4.1:3.4),h/(h>=20.5?21:18),r/(h>=20.5?4.1:3.4)]});
+  return g;
 }
 function house(x,z,ry=0,w=8,d=7,h=5.5,wall=0xd8c7a3,roof=0){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry;
@@ -1121,6 +1132,8 @@ function house(x,z,ry=0,w=8,d=7,h=5.5,wall=0xd8c7a3,roof=0){
   const chimneyMesh=box(g,.75,2.1,.75,darkStoneMat,w*.3,h+2.25,-d*.18);
   kingdomBanner(g,w*.34,h-.25,d/2+.18,0,[0x5b2ea6,0x7a2e4d,0x274e7d][roof%3]);
   world.add(g); addCollider(x,z,Math.max(w,d)*.58);
+  registerCastlePlacement(w>=10?'GuildHall':(roof%2?'HouseB':'HouseA'),g,
+    {instanced:true,scale:[w/(w>=10?10:8),h/(w>=10?6.5:5.5),d/(w>=10?8:7)]});
   const wallPart=registerBuildingPart(wallMesh,'house wall',420);
   const roofPart=registerBuildingPart(roofMesh,'house roof',260,[wallPart]);
   registerBuildingPart(chimneyMesh,'chimney',120,[roofPart]);
@@ -1141,7 +1154,7 @@ function marketStall(x,z,ry,color){
       -1.7+i*.85,1.98,rand(-.5,.5));
     g.add(goods);
   }
-  world.add(g); addCollider(x,z,2.65);
+  world.add(g); addCollider(x,z,2.65); registerCastlePlacement('MarketStall',g);
   reactiveProps.push({obj:g,kind:'stall',hp:130,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:0,shake:0,flammable:true,burning:0});
   const postParts=postMeshes.map(post=>registerBuildingPart(post,'stall post',85));
   registerBuildingPart(canopy,'stall canopy',150,postParts);
@@ -1178,7 +1191,7 @@ function signpost(x,z,ry=0){
   const board=roundedSlab(g,1.65,.42,.12,woodMat,.35,2.55,0); board.rotation.z=-.05;
   const board2=roundedSlab(g,1.35,.36,.12,woodMat,-.28,2.05,.02); board2.rotation.z=.07;
   ellipsoid(g,.16,.16,.16,glow(0xe8c476,1.2),0,3.22,0,12);
-  world.add(g); addCollider(x,z,.38); detailMeshes.push(g);
+  world.add(g); addCollider(x,z,.38); detailMeshes.push(g); registerCastlePlacement('SignPost',g,{instanced:true});
 }
 function lanternPost(x,z){
   const g=new THREE.Group(); g.position.set(x,0,z);
@@ -1186,7 +1199,7 @@ function lanternPost(x,z){
   curvedTube(g,[[0,3.25,0],[.35,3.55,0],[.72,3.48,0]],.045,mat(0x2c2c3d,{metalness:.65,roughness:.42}),12,7);
   const cage=lathe(g,[[.05,0],[.34,.08],[.42,.42],[.34,.78],[.08,.9]],mat(0x3a3348,{metalness:.6,roughness:.4,transparent:true,opacity:.72}),.72,2.55,0,12);
   const flame=ellipsoid(g,.18,.34,.18,glow(0xffc46a,2.8),.72,2.98,0,12); flame.castShadow=false;
-  world.add(g); addCollider(x,z,.34);
+  world.add(g); addCollider(x,z,.34); registerCastlePlacement('LanternPost',g,{keepVisible:[flame]});
   torches.push({group:g,flame,core:flame,flameBase:flame.scale.clone(),coreBase:flame.scale.clone(),pos:new THREE.Vector3(x+.72,2.98,z),lit:1,flare:0,phase:rand(0,6.28)});
 }
 function rockCluster(x,z,s=1){
@@ -1210,7 +1223,7 @@ function flowerCart(x,z,ry=0){
     cyl(g,.2,.26,.42,mat(0x8a4a24,{map:leatherTex,roughness:.9}),px,1.16,pz,10);
     ellipsoid(g,.3,.24,.3,mat([0xff7ad9,0xffd76a,0xb45cff,0xff8a5c][i%4],{roughness:.55,flatShading:false}),px,1.52,pz,12);
   }
-  world.add(g); addCollider(x,z,1.45);
+  world.add(g); addCollider(x,z,1.45); registerCastlePlacement('Cart',g);
   reactiveProps.push({obj:g,kind:'cart',hp:70,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:0,flammable:true,burning:0});
 }
 function crystal(x,z,s=1,color=0x7ae7ff){
@@ -1220,6 +1233,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     x,1.15*s,z);
   c.scale.set(.52*s,1.45*s,.52*s); c.rotation.set(rand(-.2,.2),rand(0,3),rand(-.2,.2));
   world.add(c); crystals.push(c); addCollider(x,z,.75*s);
+  registerCastlePlacement('CrystalCluster',world,{position:[x,0,z],scale:[s,s,s],keepVisible:[c]});
 }
 {
   const ground=mesh(new THREE.PlaneGeometry(150,118),
@@ -1243,17 +1257,18 @@ function crystal(x,z,s=1,color=0x7ae7ff){
 
   // Very high perimeter walls with battlements, gates, and corner towers.
   const wallH=15, wallT=3.2;
-  box(world,WORLD.halfW*2+wallT,wallH,wallT,stoneMat,0,wallH/2,-WORLD.halfD);
-  box(world,WORLD.halfW*2+wallT,wallH,wallT,stoneMat,0,wallH/2,WORLD.halfD);
-  box(world,wallT,wallH,WORLD.halfD*2+wallT,stoneMat,-WORLD.halfW,wallH/2,0);
-  box(world,wallT,wallH,WORLD.halfD*2+wallT,stoneMat,WORLD.halfW,wallH/2,0);
+  castleFallbackMeshes.push(
+    box(world,WORLD.halfW*2+wallT,wallH,wallT,stoneMat,0,wallH/2,-WORLD.halfD),
+    box(world,WORLD.halfW*2+wallT,wallH,wallT,stoneMat,0,wallH/2,WORLD.halfD),
+    box(world,wallT,wallH,WORLD.halfD*2+wallT,stoneMat,-WORLD.halfW,wallH/2,0),
+    box(world,wallT,wallH,WORLD.halfD*2+wallT,stoneMat,WORLD.halfW,wallH/2,0));
   for(let x=-WORLD.halfW+2;x<WORLD.halfW;x+=4){
-    box(world,1.7,1.7,wallT+.35,darkStoneMat,x,wallH+.8,-WORLD.halfD);
-    box(world,1.7,1.7,wallT+.35,darkStoneMat,x,wallH+.8,WORLD.halfD);
+    castleFallbackMeshes.push(box(world,1.7,1.7,wallT+.35,darkStoneMat,x,wallH+.8,-WORLD.halfD));
+    castleFallbackMeshes.push(box(world,1.7,1.7,wallT+.35,darkStoneMat,x,wallH+.8,WORLD.halfD));
   }
   for(let z=-WORLD.halfD+2;z<WORLD.halfD;z+=4){
-    box(world,wallT+.35,1.7,1.7,darkStoneMat,-WORLD.halfW,wallH+.8,z);
-    box(world,wallT+.35,1.7,1.7,darkStoneMat,WORLD.halfW,wallH+.8,z);
+    castleFallbackMeshes.push(box(world,wallT+.35,1.7,1.7,darkStoneMat,-WORLD.halfW,wallH+.8,z));
+    castleFallbackMeshes.push(box(world,wallT+.35,1.7,1.7,darkStoneMat,WORLD.halfW,wallH+.8,z));
   }
   towerAt(-WORLD.halfW,-WORLD.halfD,21,4.1,0);
   towerAt(WORLD.halfW,-WORLD.halfD,21,4.1,1);
@@ -1270,7 +1285,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     for(let i=0;i<4;i++) box(g,7.0,.18,.18,mat(0x2c2c3d,{metalness:.7,roughness:.4}),0,1.4+i*2.35,.42);
     kingdomBanner(g,-4.7,10.8,.35,0,0x7a2e4d);
     kingdomBanner(g,4.7,10.8,.35,0,0x274e7d);
-    world.add(g);
+    world.add(g); registerCastlePlacement('GateArch',g);
   };
   gate(0,-WORLD.halfD+1.75,0); gate(0,WORLD.halfD-1.75,Math.PI);
   gate(-WORLD.halfW+1.75,0,Math.PI/2); gate(WORLD.halfW-1.75,0,-Math.PI/2);
@@ -1294,7 +1309,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     const column=cyl(keep,.42,.52,6.8,stoneMat,x,3.4,6.35,14);
     detailMeshes.push(column);
   });
-  addCollider(0,-25,12.2);
+  addCollider(0,-25,12.2); registerCastlePlacement('RoyalKeep',keep);
   towerAt(-16,-27,23,3.8,0); towerAt(16,-27,23,3.8,1);
 
   // Explorable districts: homes, guild halls, market, gardens, and towers.
@@ -1322,7 +1337,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   const fountainGem=mesh(new THREE.OctahedronGeometry(.55,0),glow(0x79e7ff,2.2),0,5.05,0);
   fountainGem.castShadow=false; fountain.add(fountainGem);
   world.userData.fountainWater=water; world.userData.fountainGem=fountainGem;
-  addCollider(0,0,4.9);
+  addCollider(0,0,4.9); registerCastlePlacement('Fountain',fountain);
 
   [[-8,-16],[8,-16],[-8,16],[8,16],[-20,-6],[20,-6],[-20,6],[20,6],
    [-32,-27],[32,-27],[-32,31],[32,31]].forEach(([x,z])=>torch(x,z));
@@ -1381,6 +1396,161 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     mountain.castShadow=false; mountain.receiveShadow=false;
   }
 }
+
+/* Original modular Blender castle kit. Procedural architecture is built
+   first as the fallback with the same colliders and layout. When the kit
+   loads, repeated static pieces become InstancedMesh batches and reactive
+   props receive a cloned kit visual inside their existing group, so
+   collision, camera collision, prop physics, and banners keep working. */
+function castlePlacementMatrix(placement){
+  const pos=placement.position?new THREE.Vector3(...placement.position)
+    :placement.group.position.clone();
+  const rotY=placement.position?placement.rotationY:placement.group.rotation.y;
+  const quat=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY,0));
+  return new THREE.Matrix4().compose(pos,quat,new THREE.Vector3(...placement.scale));
+}
+function retireProceduralVisual(group,keepVisible=[]){
+  const keep=new Set(keepVisible);
+  const replaced=new Set();
+  [...group.children].forEach(child=>{
+    if(keep.has(child)||banners.includes(child)) return;
+    child.visible=false;
+    child.traverse(o=>{ replaced.add(o); o.userData.castleReplaced=true; });
+  });
+  buildingParts.forEach(part=>{
+    if(replaced.has(part.obj)){ part.state='gone'; part.hp=0; }
+  });
+  for(let i=supportQueue.length-1;i>=0;i--)
+    if(supportQueue[i].state==='gone') supportQueue.splice(i,1);
+}
+function syncCastleInstanceParts(){
+  for(const part of castleInstanceParts){
+    const dummy=part.obj;
+    dummy.updateMatrix();
+    const delta=dummy.matrix.clone().multiply(part.homeMatrixInverse);
+    const matrix=delta.multiply(part.baseMatrix);
+    part.instanceMesh.setMatrixAt(part.instanceIndex,matrix);
+    part.instanceMesh.instanceMatrix.needsUpdate=true;
+  }
+}
+async function loadCastleKit(){
+  try{
+    const head=await fetch('assets/models/castle-kit.glb',{method:'HEAD'});
+    if(!head.ok) return;
+    const gltf=await new GLTFLoader().loadAsync('assets/models/castle-kit.glb');
+    const pieces={};
+    gltf.scene.traverse(o=>{ if(o.name&&!pieces[o.name]) pieces[o.name]=o; });
+    const required=['WallStraight','CornerTower','MidTower','RoyalKeep','HouseA','MarketStall','Fountain'];
+    if(required.some(name=>!pieces[name])) return;
+    let instancedMeshes=0, clonedPieces=0;
+    const extraPlacements=[];
+    const addExtra=(piece,x,z,ry=0,scale=1,instanced=true)=>
+      extraPlacements.push({piece,group:world,position:[x,0,z],rotationY:ry,
+        scale:[scale,scale,scale],instanced,keepVisible:[]});
+    for(let x=-44;x<=44;x+=8){
+      addExtra('WallStraight',x,-WORLD.halfD,0);
+      addExtra('WallStraight',x,WORLD.halfD,Math.PI);
+    }
+    for(let z=-32;z<=32;z+=8){
+      addExtra('WallStraight',-WORLD.halfW,z,Math.PI/2);
+      addExtra('WallStraight',WORLD.halfW,z,-Math.PI/2);
+    }
+    [[-WORLD.halfW,-WORLD.halfD],[WORLD.halfW,-WORLD.halfD],
+     [-WORLD.halfW,WORLD.halfD],[WORLD.halfW,WORLD.halfD]]
+      .forEach(([x,z])=>addExtra('WallCorner',x,z,Math.atan2(x,z)));
+    [[-28,-WORLD.halfD+2,0],[28,-WORLD.halfD+2,0],[-28,WORLD.halfD-2,Math.PI],
+     [28,WORLD.halfD-2,Math.PI]].forEach(([x,z,ry])=>addExtra('BannerMount',x,z,ry));
+    [[-20,18,.4],[-18.4,18,.4],[20,-18,-2.7],[18.4,-18,-2.7],[-34,28,1.1],[34,-28,-2]]
+      .forEach(([x,z,ry])=>addExtra('Fence',x,z,ry));
+    [[-39,-29,.3],[-37.6,-29.8,-.2],[39,29,2.8],[37.6,29.8,3.3],[-14,32,.1],[14,-32,3]]
+      .forEach(([x,z,ry])=>addExtra('Gravestone',x,z,ry));
+    [[-11.5,11.5],[11.5,11.5],[-11.5,-11.5],[11.5,-11.5],[-23.5,28.5],[23.5,28.5]]
+      .forEach(([x,z])=>addExtra('Sack',x,z,x*.1));
+    const allPlacements=[...castlePlacements,...extraPlacements]
+      .filter(placement=>pieces[placement.piece]);
+    const byPiece=new Map();
+    allPlacements.filter(p=>p.instanced).forEach(p=>{
+      if(!byPiece.has(p.piece)) byPiece.set(p.piece,[]);
+      byPiece.get(p.piece).push(p);
+    });
+    for(const [pieceName,placements] of byPiece){
+      const template=pieces[pieceName];
+      template.updateMatrixWorld(true);
+      const templateInverse=new THREE.Matrix4().copy(template.matrixWorld).invert();
+      const submeshes=[];
+      template.traverse(o=>{ if(o.isMesh) submeshes.push(o); });
+      for(const submesh of submeshes){
+        const relative=templateInverse.clone().multiply(submesh.matrixWorld);
+        const instanced=new THREE.InstancedMesh(submesh.geometry,submesh.material,placements.length);
+        instanced.castShadow=true; instanced.receiveShadow=true;
+        instanced.frustumCulled=false;
+        instanced.name='CastleKit_'+pieceName+'_'+submesh.name;
+        placements.forEach((placement,index)=>{
+          const matrix=castlePlacementMatrix(placement).multiply(relative);
+          instanced.setMatrixAt(index,matrix);
+          const lower=submesh.name.toLowerCase();
+          if(/_(roof|battlementring)_/.test(lower)){
+            const dummy=new THREE.Object3D();
+            const center=new THREE.Vector3().setFromMatrixPosition(matrix);
+            dummy.position.copy(center);
+            dummy.rotation.y=placement.position?placement.rotationY:placement.group.rotation.y;
+            dummy.updateMatrix();
+            const part=registerBuildingPart(dummy,
+              lower.includes('roof')?'castle roof':'castle battlement',
+              lower.includes('roof')?260:120);
+            part.castleInstance=true;
+            castleInstanceParts.push({obj:dummy,instanceMesh:instanced,instanceIndex:index,
+              baseMatrix:matrix.clone(),homeMatrixInverse:dummy.matrix.clone().invert()});
+          }
+        });
+        instanced.instanceMatrix.needsUpdate=true;
+        world.add(instanced);
+        instancedMeshes++;
+      }
+      placements.forEach(p=>{ if(p.group!==world) retireProceduralVisual(p.group,p.keepVisible); });
+    }
+    for(const placement of allPlacements.filter(p=>!p.instanced)){
+      const clone=pieces[placement.piece].clone(true);
+      clone.scale.set(...placement.scale);
+      clone.traverse(o=>{
+        if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; }
+      });
+      if(placement.piece==='GateArch'&&pieces.Portcullis){
+        const portcullis=pieces.Portcullis.clone(true);
+        portcullis.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        clone.add(portcullis);
+      }
+      if(placement.position){
+        clone.position.set(...placement.position);
+        clone.rotation.y=placement.rotationY;
+        world.add(clone);
+      }else{
+        retireProceduralVisual(placement.group,placement.keepVisible);
+        placement.group.add(clone);
+      }
+      clonedPieces++;
+      if(placement.piece==='Fountain'){
+        const water=clone.getObjectByName('Fountain_Water')||clone.getObjectByName('Water');
+        const gem=clone.getObjectByName('Fountain_Gem')||clone.getObjectByName('Gem');
+        if(water) world.userData.fountainWater=water;
+        if(gem) world.userData.fountainGem=gem;
+      }
+      if(placement.piece==='MarketStall'){
+        const canopy=clone.getObjectByName('MarketStall_Canopy');
+        const counter=clone.getObjectByName('MarketStall_Counter');
+        if(canopy) registerBuildingPart(canopy,'stall canopy',150);
+        if(counter) registerBuildingPart(counter,'stall counter',130);
+      }
+    }
+    castleFallbackMeshes.forEach(mesh=>{ mesh.visible=false; mesh.userData.castleReplaced=true; });
+    castleKitStatus={loaded:true,pieces:Object.keys(pieces),instancedMeshes,clonedPieces,
+      placements:allPlacements.length};
+    console.info('[ARCANUM] Blender castle kit loaded',instancedMeshes,'instanced meshes',
+      clonedPieces,'cloned pieces');
+  }catch(e){ /* Keep the procedural kingdom as fallback. */ }
+}
+loadCastleKit();
+
 let fireflies;
 {
   const n=150,pos=new Float32Array(n*3);
@@ -2470,6 +2640,10 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
 /* ---------- Enemies ---------- */
 const enemies=[];
 function disposeEnemyObject(obj){
+  if(obj?.userData?.externalEnemy){
+    obj.userData.mixer?.stopAllAction();
+    obj.userData.clonedMaterials?.forEach(mat=>mat.dispose());
+  }
   scene.remove(obj);
 }
 function buildEnemy(kind){
@@ -2832,6 +3006,157 @@ function pickKind(wave){
   for(const [kind,w] of pool){ if((roll-=w)<=0) return kind; }
   return 'slime';
 }
+
+/* Original Blender monster GLBs. Templates load once at boot; each spawn
+   clones the skinned hierarchy with SkeletonUtils so bones stay bound to
+   the clone, while materials are cloned per enemy for hit flash. The
+   procedural buildEnemy roster remains the fallback for every kind. */
+const MONSTER_MODEL_FILES={
+  slime:'assets/models/slime.glb', bat:'assets/models/bat.glb',
+  goblin:'assets/models/goblin.glb', wolf:'assets/models/dire-wolf.glb',
+  spider:'assets/models/giant-spider.glb', skeleton:'assets/models/skeleton-enemy.glb',
+  darkmage:'assets/models/dark-mage.glb', orc:'assets/models/orc.glb',
+  mimic:'assets/models/mimic.glb', golem:'assets/models/stone-golem.glb',
+};
+const MONSTER_CLIPS=['idle','move','windup','attack','hurt','death','strafe','flee','stagger','summon','rockthrow'];
+const monsterTemplates={};
+const monsterModelStatus={};
+function monsterClipKey(name){ return String(name||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+async function loadMonsterModels(){
+  const loader=new GLTFLoader();
+  await Promise.all(Object.entries(MONSTER_MODEL_FILES).map(async ([kind,path])=>{
+    try{
+      const head=await fetch(path,{method:'HEAD'});
+      if(!head.ok) throw new Error('missing');
+      const gltf=await loader.loadAsync(path);
+      const keys=(gltf.animations||[]).map(clip=>monsterClipKey(clip.name));
+      for(const required of ['idle','move','windup','attack','hurt','death'])
+        if(!keys.includes(required)) throw new Error('missing clip '+required);
+      const box=new THREE.Box3().setFromObject(gltf.scene);
+      const size=box.getSize(new THREE.Vector3());
+      let triangles=0, meshes=0;
+      gltf.scene.traverse(o=>{ if(o.isMesh){ meshes++;
+        const geo=o.geometry;
+        triangles+=Math.floor((geo.index?geo.index.count:geo.attributes.position.count)/3);
+      }});
+      monsterTemplates[kind]={scene:gltf.scene,animations:gltf.animations,size,triangles,meshes};
+      monsterModelStatus[kind]={loaded:true,triangles,meshes,clips:keys,
+        size:size.toArray().map(v=>Math.round(v*100)/100)};
+    }catch(e){ monsterModelStatus[kind]={loaded:false}; }
+  }));
+  console.info('[ARCANUM] Blender monster models',
+    Object.values(monsterModelStatus).filter(v=>v.loaded).length,'of',
+    Object.keys(MONSTER_MODEL_FILES).length,'loaded');
+}
+loadMonsterModels();
+function buildMonsterModel(kind){
+  const template=monsterTemplates[kind];
+  if(!template) return null;
+  const model=cloneSkinned(template.scene);
+  const clonedMaterials=[];
+  let core=null, orb=null;
+  model.traverse(o=>{
+    if(o.isMesh){
+      o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      const clones=mats.map(mat=>{
+        if(!mat) return mat;
+        const copy=mat.clone();
+        if('envMapIntensity' in copy) copy.envMapIntensity=.72;
+        copy.userData.baseEmissive=copy.emissive?copy.emissive.clone():new THREE.Color(0);
+        copy.userData.baseEmissiveIntensity=copy.emissiveIntensity||0;
+        clonedMaterials.push(copy);
+        return copy;
+      });
+      o.material=Array.isArray(o.material)?clones:clones[0];
+      const name=(o.name||'').toLowerCase();
+      if(name.includes('core')) core=o;
+      if(name.includes('orb')) orb=o;
+    }
+  });
+  const targetHeight=KIND[kind].h;
+  const scale=targetHeight/Math.max(.2,template.size.y);
+  model.scale.setScalar(scale);
+  const wrapper=new THREE.Group();
+  wrapper.name='BlenderMonster_'+kind;
+  wrapper.add(model);
+  const mixer=new THREE.AnimationMixer(model);
+  const actions={};
+  template.animations.forEach(clip=>{
+    const key=monsterClipKey(clip.name);
+    if(MONSTER_CLIPS.includes(key)) actions[key]=mixer.clipAction(clip);
+  });
+  const weights={};
+  for(const key of MONSTER_CLIPS){
+    weights[key]=key==='idle'?1:0;
+    const action=actions[key];
+    if(!action) continue;
+    const oneShot=['windup','attack','hurt','death','stagger','summon','rockthrow'].includes(key);
+    action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
+    action.clampWhenFinished=oneShot;
+    action.enabled=true;
+    action.setEffectiveWeight(weights[key]);
+    action.play();
+  }
+  wrapper.userData={externalEnemy:true,model,mixer,actions,weights,clonedMaterials,
+    core,orb,clipName:'idle',modelScale:scale,triangles:template.triangles};
+  return wrapper;
+}
+function setMonsterClip(e,name,dt,actualSpeed=0){
+  const ud=e.obj.userData;
+  if(!ud.externalEnemy) return;
+  if(!ud.actions[name]) name=name==='stagger'?'hurt':name==='flee'||name==='strafe'?'move':'idle';
+  if(ud.clipName!==name){
+    const action=ud.actions[name];
+    if(action&&['windup','attack','hurt','death','stagger','summon','rockthrow'].includes(name))
+      action.reset().play();
+    ud.clipName=name;
+  }
+  const blend=dt>0?1-Math.exp(-dt*14):1;
+  for(const key of MONSTER_CLIPS){
+    const target=key===name?1:0;
+    ud.weights[key]+=(target-ud.weights[key])*blend;
+    const action=ud.actions[key];
+    if(action) action.setEffectiveWeight(ud.weights[key]);
+  }
+  const moveAction=ud.actions.move;
+  if(moveAction) moveAction.timeScale=clamp(actualSpeed/Math.max(1,e.speed),.55,1.65);
+  const windupAction=ud.actions.windup;
+  if(windupAction&&e.state==='windup'&&e.stateDur>0)
+    windupAction.timeScale=clamp(windupAction.getClip().duration/e.stateDur,.6,2.4);
+  const flash=e.flash>0?clamp(e.flash/.12,0,1):0;
+  ud.clonedMaterials.forEach(mat=>{
+    if(!mat.emissive) return;
+    mat.emissive.copy(mat.userData.baseEmissive).lerp(new THREE.Color(0xff2a1a),flash*.75);
+    mat.emissiveIntensity=(mat.userData.baseEmissiveIntensity||0)+flash*1.4;
+  });
+  if(ud.core){
+    const exposed=e.state==='stagger'?1.7:1;
+    ud.core.scale.setScalar(exposed*(1+Math.sin(e.animTime*4+e.phase)*.1));
+    ud.core.rotation.y+=dt*(e.state==='stagger'?5:1.8);
+  }
+  if(ud.orb){
+    const pulse=1+Math.sin(e.animTime*4.4+e.phase)*.1+(e.state==='windup'?.45:0);
+    ud.orb.scale.setScalar(pulse);
+  }
+  ud.mixer.update(dt);
+}
+function updateMonsterClip(e,dt,actualSpeed=0){
+  if(!e.obj.userData.externalEnemy) return;
+  e.clipAttackT=Math.max(0,(e.clipAttackT||0)-dt);
+  e.clipSummonT=Math.max(0,(e.clipSummonT||0)-dt);
+  let name='idle';
+  if(e.state==='dead') name='death';
+  else if(e.state==='stagger') name='stagger';
+  else if(e.state==='hurt') name='hurt';
+  else if(e.clipSummonT>0) name='summon';
+  else if(e.state==='windup') name='windup';
+  else if(e.state==='attack'||e.clipAttackT>0) name=e.clipAttackName||'attack';
+  else if(e.state==='flee') name='flee';
+  else if(e.moving||e.state==='strafe'||e.state==='seek'||e.state==='spawn') name='move';
+  setMonsterClip(e,name,dt,actualSpeed);
+}
+
 const ENEMY_AI={
   slime:{range:1.75,windup:.48,recover:.65,cooldown:.85,poise:55},
   bat:{range:2.0,windup:.42,recover:.7,cooldown:1.0,poise:45},
@@ -2861,6 +3186,7 @@ function startEnemyWindup(e,dist){
   fx.runes(e.obj.position.clone().setY(1.1),0xff3355,5,2.2,2.2,.42,.55);
 }
 function performEnemyAttack(e){
+  e.clipAttackT=.6; e.clipAttackName=e.attackKind==='rock'?'rockthrow':'attack';
   const dist=e.obj.position.distanceTo(player.obj.position);
   e.attackHit=false;
   if(e.attackKind==='ranged'){
@@ -2974,6 +3300,15 @@ function updateEnemies(dt,t){
     if(e.obj.scale.x!==1||e.flash>0) e.obj.scale.setScalar(1+e.flash*.8);
     if(e.state==='dead'){
       e.deadT-=dt;
+      if(e.obj.userData.externalEnemy){
+        updateMonsterClip(e,dt,0);
+        const sinkK=clamp(1-e.deadT/(e.kind==='golem'?2.2:1.15),0,1);
+        e.obj.position.y=e.baseY+kingdomWorld.heightAt(e.obj.position.x,e.obj.position.z)
+          -Math.max(0,sinkK-.78)*2.2;
+        e.obj.rotation.x*=.9; e.obj.rotation.z*=.9;
+        if(e.deadT<=0){ disposeEnemyObject(e.obj); enemies.splice(i,1); }
+        continue;
+      }
       const rawK=clamp(1-e.deadT/(e.kind==='golem'?2.2:1.15),0,1);
       const k=animSmootherstep(rawK);
       e.obj.rotation.x=-k*(e.kind==='bat'?.4:1.35);
@@ -3063,7 +3398,7 @@ function updateEnemies(dt,t){
         e.summonCd=e.bossPhase===3?7.5:10;
         const living=enemies.filter(o=>o.state!=='dead').length;
         const cap=[16,14,12,10,10][quality.level];
-        for(let n=0;n<2&&living+n<cap;n++) spawnEnemy(n?'goblin':'slime');
+        for(let n=0;n<2&&living+n<cap;n++) e.clipSummonT=1.1; spawnEnemy(n?'goblin':'slime');
         banner('GOLEM SUMMONS','Break the core while it is exposed.');
       }
       if(e.obj.userData.core){
@@ -3224,10 +3559,15 @@ function updateEnemies(dt,t){
       e.obj.userData.core.rotation.y+=dt*(e.state==='stagger'?5:1.8);
       e.obj.userData.core.scale.setScalar((e.state==='stagger'?1.65:1)*(1+footfall*.16+windup*.22));
     }
+    if(e.obj.userData.externalEnemy&&e.kind!=='bat'&&e.kind!=='darkmage'){
+      rootPitch*=.22; rootRoll*=.3;
+      rootY=e.baseY+groundY+(e.kind==='darkmage'?.18:0);
+    }
     e.obj.position.y=rootY;
     e.obj.rotation.x=enemySpring(e,'rootPitch',rootPitch,dt,e.kind==='golem'?6:9,.92);
     e.obj.rotation.z=enemySpring(e,'rootRoll',rootRoll,dt,e.kind==='golem'?6:9,.92);
     e.obj.rotation.y=smoothedYaw+rootYawCounter;
+    updateMonsterClip(e,dt,actualSpeed);
     if(dt>0&&e.vel) e.vel.copy(e.obj.position).sub(startPos).multiplyScalar(1/dt);
   }
   updateBossHud();
@@ -3235,7 +3575,7 @@ function updateEnemies(dt,t){
 
 function spawnEnemy(kind){
   const gate=spawnGates[Math.floor(Math.random()*spawnGates.length)];
-  const obj=buildEnemy(kind);
+  const obj=buildMonsterModel(kind)||buildEnemy(kind);
   obj.position.set(gate.x+rand(-2.5,2.5), KIND[kind].y, gate.z+rand(-2.5,2.5));
   resolveCollisions(obj.position,KIND[kind].r);
   scene.add(obj);
@@ -3249,7 +3589,7 @@ function spawnEnemy(kind){
     abilityCd:rand(1,2.4), shootCd:rand(1.2,2.2), walkPhase:rand(0,6), moving:false,slowT:0,domainCd:0,
     state:'spawn',stateT:.55,stateDur:.55,stagger:0,attackDir:new THREE.Vector3(0,0,1),
     attackKind:'melee',attackHit:false,telegraph,deadT:0,fleeCd:rand(2,5),vel:new THREE.Vector3(),prevPos:obj.position.clone(),
-    bossPhase:1,rockCd:3,summonCd:6,bornAt:performance.now(),animTime:rand(0,6),animMove:0,animSprings:{},animVel:new THREE.Vector3(),animYawVel:0};
+    bossPhase:1,rockCd:3,summonCd:6,clipAttackT:0,clipAttackName:'attack',clipSummonT:0,bornAt:performance.now(),animTime:rand(0,6),animMove:0,animSprings:{},animVel:new THREE.Vector3(),animYawVel:0};
   enemies.push(enemy);
   if(kind==='golem'&&typeof director!=='undefined'){
     director.anticipate({sky:.7,tint:0x340d12,pullback:2.2,pose:'cast',dur:1.2});
@@ -9299,7 +9639,7 @@ function animate(){
     updateMeteor(dt,t);
     kingdomWorld.update(dt);
     updateAftermath(dt);
-    updateBuildingParts(dt);
+    updateBuildingParts(dt); syncCastleInstanceParts();
   }
   grassShader.update(dt,t);
   flowerShader.update(dt,t);
@@ -9428,6 +9768,13 @@ if(new URLSearchParams(location.search).has('debug')){
         results.push({dist,aimTarget:aim.target,centerY:aim.center[1],swept:!!hit,before});
       }
       return results;
+    },
+    modelState(){
+      return {monsters:monsterModelStatus,castle:castleKitStatus,
+        enemies:enemies.map(e=>({kind:e.kind,state:e.state,
+          external:!!e.obj.userData.externalEnemy,
+          clip:e.obj.userData.clipName||null,
+          triangles:e.obj.userData.triangles||null}))};
     },
     animationState(){
       const ud=player.obj.userData;

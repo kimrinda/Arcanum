@@ -47,26 +47,31 @@ for(const item of ['index.html','.nojekyll','manifest.webmanifest','sw.js','CRED
  if(info.isDirectory())for(const f of await walk(full)){const s=(await stat(f)).size;stagedBytes+=s;staged.push([rel(f),s]);}
  else{stagedBytes+=info.size;staged.push([item,info.size]);}}
 const indexBytes=(await stat(path.join(root,'index.html'))).size;
-if(indexBytes>760000)failures.push(`index budget exceeded ${indexBytes}`);
-if(stagedBytes>5600000)failures.push(`staged budget exceeded ${stagedBytes}`);
+if(indexBytes>820000)failures.push(`index budget exceeded ${indexBytes}`);
+if(stagedBytes>11800000)failures.push(`staged budget exceeded ${stagedBytes}`);
 for(const [name] of staged)if(/cover|reference|__pycache__|\.(fbx|blend|pyc)$/i.test(name))failures.push('staged forbidden '+name);
 const manifest=JSON.parse(await readFile(path.join(root,'assets/manifest.json'),'utf8'));
 if(manifest.gameVersion!==version)failures.push('asset manifest version mismatch');
 const manifestPaths=new Set();let audioBytes=0;
-function validateGlb(name,data){
+function validateGlb(name,data,asset={}){
  if(data.length<20||data.subarray(0,4).toString()!=='glTF'){failures.push('invalid GLB '+name);return;}
  if(data.readUInt32LE(8)!==data.length)failures.push('GLB length mismatch '+name);
  try{const len=data.readUInt32LE(12),json=JSON.parse(data.subarray(20,20+len).toString());
   const clips=(json.animations||[]).map(a=>String(a.name||'').toLowerCase().replace(/[^a-z0-9]/g,''));
-  for(const clip of ['idle','walk','strafeleft','straferight','backpedal','dash','cast','ward','hurt','death'])
+  const expected=(asset.clips||['Idle','Walk','StrafeLeft','StrafeRight','Backpedal','Dash','Cast','Ward','Hurt','Death'])
+   .map(clip=>String(clip).toLowerCase().replace(/[^a-z0-9]/g,''));
+  for(const clip of expected)
    if(!clips.includes(clip))failures.push(`GLB missing ${clip} ${name}`);
   let triangles=0;
   for(const mesh of json.meshes||[])for(const primitive of mesh.primitives||[]){
    const accessor=json.accessors?.[primitive.indices??primitive.attributes?.POSITION];
    if(accessor)triangles+=Math.floor(accessor.count/3);
   }
-  if(name==='assets/models/skeleton.glb'&&triangles>20000)
-   failures.push(`GLB triangle budget ${name} ${triangles}`);
+  const triangleBudget=asset.maxTriangles||(name==='assets/models/skeleton.glb'?20000:0);
+  if(triangleBudget&&triangles>triangleBudget)
+   failures.push(`GLB triangle budget ${name} ${triangles} over ${triangleBudget}`);
+  if(asset.triangles!==undefined&&asset.triangles!==triangles)
+   failures.push(`GLB triangle count mismatch ${name} ${triangles}`);
   const binaryOffset=20+len+8;
   const componentCount={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
   for(const animation of json.animations||[]){
@@ -101,7 +106,7 @@ for(const asset of manifest.assets||[]){
  const data=await readFile(full);
  if(asset.sha256&&createHash('sha256').update(data).digest('hex')!==asset.sha256)failures.push('asset hash mismatch '+asset.path);
  if(asset.path.endsWith('.png')&&data.subarray(1,4).toString()!=='PNG')failures.push('invalid PNG '+asset.path);
- if(asset.path.endsWith('.glb'))validateGlb(asset.path,data);}
+ if(asset.path.endsWith('.glb'))validateGlb(asset.path,data,asset);}
 for(const file of files){const name=rel(file);
  if(/\.(fbx|blend)$/i.test(name))failures.push('raw source asset forbidden '+name);
  if(/mixamo|sonniss/i.test(name))failures.push('raw licensed asset forbidden '+name);
