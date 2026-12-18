@@ -1,6 +1,6 @@
 # Credits and Licences
 
-Arcanum game code, procedural models, the Blender skeleton mage, monster roster, and modular castle kit models and animation clips, painted textures, physical synthesis sound effects, synthesized fallback audio, icons, and interface art are original work for this project. The Blender source scripts live in `blender/experiments/`, including the skeleton, goblin, biped monsters, creature monsters, and castle kit builders. Texture and sound generators live in `tools/generate_textures.py` and `tools/generate_audio.py`.
+Arcanum game code, procedural models, the Blender skeleton mage, monster roster, modular castle kit, and hero spell mesh models and animation clips, painted textures, physical synthesis sound effects, synthesized fallback audio, icons, and interface art are original work for this project. The Blender source scripts live in `blender/experiments/`, including the skeleton, goblin, biped monsters, creature monsters, and castle kit builders. Texture and sound generators live in `tools/generate_textures.py` and `tools/generate_audio.py`.
 
 Three.js 0.160.0 is loaded from the pinned jsDelivr CDN and is licensed under the MIT License by the Three.js authors. The service worker caches those exact modules after a successful online load so later visits can work offline. No Three.js source is modified by Arcanum.
 

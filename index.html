@@ -526,7 +526,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.5.1</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.6.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -569,7 +569,7 @@
     </div>
     <button id="start">ENTER THE KINGDOM</button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.5.1</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.6.0</p>
   </div>
 </div>
 
@@ -613,7 +613,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.5.1';
+const ARCANUM_VERSION='1.6.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -1568,6 +1568,44 @@ async function loadCastleKit(){
   }catch(e){ /* Keep the procedural kingdom as fallback. */ }
 }
 loadCastleKit();
+
+const magicKitPieces={};
+let magicKitStatus={loaded:false,pieces:[]};
+async function loadMagicKit(){
+  try{
+    const gltf=await new GLTFLoader().loadAsync('assets/models/magic-kit.glb');
+    gltf.scene.traverse(node=>{
+      if(node.name&&node.parent===gltf.scene) magicKitPieces[node.name]=node;
+    });
+    magicKitStatus={loaded:Object.keys(magicKitPieces).length>0,
+      pieces:Object.keys(magicKitPieces)};
+    console.info('[ARCANUM] Blender magic kit loaded',magicKitStatus.pieces.length,'pieces');
+    if(typeof meteorRockPool!=='undefined'&&meteorRockPool&&!meteorRockPool.userData.kitRock&&!state.meteor)
+      meteorRockPool=null;
+  }catch(e){ /* Keep procedural spell meshes as fallback. */ }
+}
+/* Defer the kit parse so the menu opens first; casts before it lands use
+   the procedural fallback meshes. */
+setTimeout(loadMagicKit,1800);
+function cloneMagicPiece(name,scale=1){
+  const piece=magicKitPieces[name];
+  if(!piece) return null;
+  const clone=piece.clone(true);
+  clone.position.set(0,0,0); clone.rotation.set(0,0,0);
+  clone.scale.setScalar(scale);
+  clone.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.receiveShadow=false; } });
+  return clone;
+}
+function spawnMagicProp(name,pos,scale=1,life=4,spin=0,tiltX=0,bob=0){
+  const obj=cloneMagicPiece(name,scale);
+  if(!obj) return null;
+  obj.position.copy(pos);
+  obj.rotation.y=rand(0,Math.PI*2);
+  obj.rotation.x=tiltX;
+  scene.add(obj);
+  ext.entities.push({type:'magicprop',obj,pos:pos.clone(),t:0,life,spin,bob,baseY:pos.y});
+  return obj;
+}
 
 let fireflies;
 {
@@ -4886,7 +4924,7 @@ for(let i=0;i<18;i++){
   line.visible=false; line.frustumCulled=false; line.renderOrder=24; scene.add(line);
   lightningPool.push({obj:line,t:0,life:.3,active:false});
 }
-function spawnLightning(from,to,color=0xcdf6ff,life=.32,jitter=.55){
+function spawnLightning(from,to,color=0xcdf6ff,life=.32,jitter=.55,branches=0){
   const item=lightningPool.find(l=>!l.active)||lightningPool[0];
   const attr=item.obj.geometry.getAttribute('position');
   const seg=15;
@@ -4907,6 +4945,12 @@ function spawnLightning(from,to,color=0xcdf6ff,life=.32,jitter=.55){
   item.obj.visible=true;
   item.t=0; item.life=life; item.active=true;
   if(!lightningFx.includes(item)) lightningFx.push(item);
+  for(let b=0;b<branches;b++){
+    const k=.28+b*.22+rand(-.06,.06);
+    const start=from.clone().lerp(to,k);
+    const end=start.clone().add(new THREE.Vector3(rand(-4.5,4.5),rand(-5.5,-1.5),rand(-4.5,4.5)));
+    spawnLightning(start,end,color,life*.72,jitter*.8,0);
+  }
   return item;
 }
 const pickups=[];
@@ -6227,13 +6271,17 @@ function castFireball(charge=0){
   const dir=aimed.dir;
   const scale=.78+charge*.72;
   const start=staffTip.clone().addScaledVector(dir,.55);
-  const m=mesh(skillAssets.fireballGeo,skillAssets.fireballMat,start.x,start.y,start.z);
-  m.scale.setScalar(scale);
+  const kitCore=cloneMagicPiece('FireballCore',1.15);
+  const m=kitCore||mesh(skillAssets.fireballGeo,skillAssets.fireballMat,0,0,0);
+  m.position.copy(start);
+  m.scale.setScalar(kitCore?scale*1.35:scale);
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
-  const core=mesh(skillAssets.fireballCoreGeo,skillAssets.fireballCoreMat,0,0,0);
-  core.castShadow=false; core.receiveShadow=false; m.add(core);
+  if(!kitCore){
+    const core=mesh(skillAssets.fireballCoreGeo,skillAssets.fireballCoreMat,0,0,0);
+    core.castShadow=false; core.receiveShadow=false; m.add(core);
+  }
   const shell=mesh(skillAssets.fireballGeo,skillAssets.fireballShellMat,0,0,0);
-  shell.scale.setScalar(1.42); shell.castShadow=false; shell.receiveShadow=false; m.add(shell);
+  shell.scale.setScalar(kitCore?.92:1.42); shell.castShadow=false; shell.receiveShadow=false; m.add(shell);
   fx.glow(start,0xff7a2a,2.2+charge*2.2,.32,.62);
   fx.flame(start,18+charge*18,3.2,3.4,.72+charge*.35,.55,0xff7a2a);
   fx.inward(start,0xffd76a,10,2.2,1,.4,.34,FX_KIND.mote);
@@ -6256,6 +6304,8 @@ function explodeFireball(p){
   scatterDebris(ground,10+charge*10,6.5,13);
   shockwave(ground,0xff8a3c,7.4+charge*2.4,.68,.15);
   shockwave(ground,0xffd76a,4.9+charge*1.5,.48,.24);
+  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+rand(0,1);
+    spawnMagicProp('EmberMote',ground.clone().add(new THREE.Vector3(Math.cos(a)*rand(1.4,2.6),.35,Math.sin(a)*rand(1.4,2.6))),rand(1.4,2.2),3.2,rand(.5,1.4)); }
   groundGrid.set(ground,3.4+charge*1.7,GROUND.burning,5.5+charge*3.5,1);
   groundGrid.set(ground,4.8+charge*2,GROUND.scorched,13,.72);
   blastReaction(ground,7.5+charge*2.5,.85+charge*.65);
@@ -6268,6 +6318,12 @@ function explodeFireball(p){
 }
 
 function buildSpearMesh(charge=0){
+  const kitSpear=cloneMagicPiece('LightningSpear',1.25+charge*.35);
+  if(kitSpear){
+    const g=new THREE.Group();
+    g.add(kitSpear);
+    return g;
+  }
   const g=new THREE.Group();
   const shaft=mesh(skillAssets.spearShaftGeo,skillAssets.spearShaftMat,0,0,0);
   shaft.rotation.x=Math.PI/2; shaft.castShadow=false; g.add(shaft);
@@ -6345,7 +6401,7 @@ function strikePlantedSpear(item){
   const sky=pos.clone().setY(34);
   for(let i=0;i<4;i++)
     spawnLightning(sky.clone().add(new THREE.Vector3(rand(-1.2,1.2),0,rand(-1.2,1.2))),
-      pos.clone().setY(2.4),i?0x7ae7ff:0xffffff,.62,.72);
+      pos.clone().setY(2.4),i?0x7ae7ff:0xffffff,.62,.72,i<2?3:1);
   fx.glow(pos.clone().setY(2.2),0xbdf3ff,7.5,.48,.82);
   fx.sparks(pos.clone().setY(1.1),0x7ae7ff,72,12,11,.42,.95);
   fx.motes(pos.clone().setY(1),0xbdf3ff,30,6,9,.5,1.15);
@@ -6369,7 +6425,7 @@ function strikePlantedSpear(item){
     .slice(0,5)
     .forEach((e,i)=>{
       if(e.obj.position.distanceTo(pos)<13){
-        spawnLightning(pos.clone().setY(2.2),e.obj.position.clone().setY(1.5),0x9be9ff,.42,.5);
+        spawnLightning(pos.clone().setY(2.2),e.obj.position.clone().setY(1.5),0x9be9ff,.42,.5,1);
         damageEnemy(e,34+item.charge*28-i*4,true,'spear');
       }
     });
@@ -6392,6 +6448,15 @@ function updatePlantedSpears(dt){
       if(item.t>=item.delay) strikePlantedSpear(item);
     }else{
       item.afterT+=dt;
+      const restrikeAt=[.16,.36][item.restrikes||0];
+      if(restrikeAt!==undefined&&item.afterT>=restrikeAt){
+        item.restrikes=(item.restrikes||0)+1;
+        spawnLightning(item.pos.clone().setY(30),item.pos.clone().setY(2.4),
+          item.restrikes>1?0x7ae7ff:0xffffff,.34,.8,2);
+        fx.sparks(item.pos.clone().setY(1.2),0x7ae7ff,30,9,8,.38,.7);
+        shockwave(item.pos,0x7ae7ff,7.5,.6,.2);
+        sfx.thunder(item.pos,.62);
+      }
       if(Math.random()<.65){
         const a=rand(0,Math.PI*2);
         fx.streak(item.pos.clone().add(new THREE.Vector3(Math.cos(a)*.5,rand(.4,3.6),Math.sin(a)*.5)),
@@ -6445,8 +6510,18 @@ function castMagicCircle(target=null,charge=1){
   g.add(beams);
   const pillar=mesh(skillAssets.circlePillarGeo,skillAssets.circlePillarMat.clone(),0,8.5,0);
   pillar.castShadow=false; pillar.receiveShadow=false; g.add(pillar);
+  const sealShards=new THREE.Group();
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    const shard=cloneMagicPiece('SoulShard',.85)||
+      mesh(skillAssets.soulShardGeo,i%2?skillAssets.soulShardPinkMat:skillAssets.soulShardCyanMat,0,0,0);
+    shard.position.set(Math.cos(a)*(R-.85),2.3,Math.sin(a)*(R-.85));
+    shard.userData.baseY=2.3;
+    sealShards.add(shard);
+  }
+  g.add(sealShards);
   scene.add(g);
-  magicCircles.push({obj:g,rings,runes,runeMeshes,beams,pillar,center,R,t:0,phase:'charge',spiral:0,dmg:(95+charge*58)*(soulCombo?1.35:1),soulCombo});
+  magicCircles.push({obj:g,rings,runes,runeMeshes,beams,pillar,sealShards,center,R,t:0,phase:'charge',spiral:0,dmg:(95+charge*58)*(soulCombo?1.35:1),soulCombo});
   document.body.classList.add('focus-bars');
   setTimeout(()=>document.body.classList.remove('focus-bars'),1700);
   director.anticipate({sky:.34,tint:0x1d0d38,pose:'circleCast',dur:1.15});
@@ -6459,6 +6534,11 @@ function updateMagicCircles(dt){
     c.t+=dt;
     c.runes.rotation.y+=dt*(c.phase==='charge'?1.35:5);
     c.beams.rotation.y-=dt*(c.phase==='charge'?1.05:3.4);
+    if(c.sealShards){ c.sealShards.rotation.y-=dt*(c.phase==='charge'?.9:3.2);
+      c.sealShards.children.forEach((shard,i)=>{
+        shard.position.y=shard.userData.baseY+Math.sin(c.t*3.4+i*1.7)*.45;
+        shard.rotation.y+=dt*2.4;
+      }); }
     c.obj.rotation.y-=dt*.28;
     if(c.phase==='charge'){
       skillAssets.beamCyanMat.opacity=.5; skillAssets.beamPinkMat.opacity=.5;
@@ -6536,6 +6616,26 @@ function updateMagicCircles(dt){
 
 let meteorRockPool=null;
 function buildMeteor(){
+  const kitRock=cloneMagicPiece('MeteorRock',1.55);
+  if(kitRock){
+    const g=new THREE.Group();
+    g.add(kitRock);
+    g.userData.kitRock=kitRock;
+    g.userData.shards=[];
+    for(let i=0;i<6;i++){
+      const shard=cloneMagicPiece('MeteorShard',rand(.5,.95));
+      if(!shard) break;
+      const a=i/6*Math.PI*2;
+      shard.position.set(Math.cos(a)*rand(2.2,2.9),rand(-1.2,1.4),Math.sin(a)*rand(2.2,2.9));
+      shard.rotation.set(rand(0,3),rand(0,3),rand(0,3));
+      g.add(shard); g.userData.shards.push(shard);
+    }
+    const shellMat=skillAssets.meteorShellMat.clone(); shellMat.opacity=.13;
+    const shell=mesh(new THREE.SphereGeometry(2.05,24,18),shellMat,0,0,0);
+    shell.castShadow=false; shell.receiveShadow=false; g.add(shell);
+    g.userData.shell=shell;
+    return g;
+  }
   const g=new THREE.Group();
   const rockMat=mat(0x3a2430,{emissive:0x7a2408,emissiveIntensity:.75,roughness:.92});
   const hotMat=mat(0x5c2a1a,{emissive:0xff5a1a,emissiveIntensity:1.45,roughness:.85});
@@ -6581,6 +6681,9 @@ function ultimate(targetInput=null,charge=1){
   rock.position.set(target.x-19,34,target.z-13);
   rock.rotation.set(0,0,0);
   rock.visible=false; rock.scale.setScalar(.62+charge*.55);
+  if(rock.userData.shards) rock.userData.shards.forEach((shard,i)=>{
+    shard.visible=charge>.25||i<2;
+  });
   scene.add(rock);
   const warning=new THREE.Mesh(skillAssets.meteorWarningGeo,skillAssets.meteorWarningMat.clone());
   warning.rotation.x=-Math.PI/2;
@@ -6629,6 +6732,10 @@ function explodeMeteor(m){
   fx.smoke(m.target.clone().setY(4.8),34,4.2,7,2.5,3.6,0x5b4a58);
   fx.debris(m.target.clone().setY(.8),64,14);
   scatterDebris(m.target,34,11,22);
+  for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+rand(0,.8);
+    spawnMagicProp(i%2?'MeteorShard':'EmberMote',
+      m.target.clone().add(new THREE.Vector3(Math.cos(a)*rand(2.4,4.6),.45,Math.sin(a)*rand(2.4,4.6))),
+      rand(1.5,2.4),7,rand(.2,.7)); }
   spawnCrust(m.target,3.1,30);
   shockwave(m.target,0xff8a3c,16,1.12,.16);
   shockwave(m.target,0xffd76a,11.5,.86,.27);
@@ -6694,6 +6801,9 @@ function updateMeteor(rawDt,t){
   m.obj.rotation.z+=rawDt*(2.4+k*3.2);
   m.obj.rotation.y+=rawDt*2.1;
   if(m.obj.userData.shell) m.obj.userData.shell.scale.setScalar(1+Math.sin(t*18)*.09+k*.18);
+  if(m.obj.userData.shards) m.obj.userData.shards.forEach((shard,i)=>{
+    shard.rotation.x+=rawDt*(2+i*.6); shard.rotation.y-=rawDt*(1.6+i*.4);
+  });
   m.shadowBlob.scale.setScalar(2.7+k*5.4);
   m.shadowBlob.material.opacity=.42+k*.34;
   m.trailT-=rawDt;
@@ -6718,6 +6828,8 @@ function castSoulNova(mode='domain',charge=1){
     fx.motes(center.clone().setY(1.4),0x9d5cff,58,9,8,.58,1.1);
     fx.runes(center.clone().setY(.8),0xff7ad9,26,7,5,.58,1.05);
     fx.glow(center.clone().setY(2),0x9d5cff,8.5,.5,.62);
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
+      spawnMagicProp('SoulShard',center.clone().add(new THREE.Vector3(Math.cos(a)*3.4,1.7,Math.sin(a)*3.4)),1.05,1.15,2.6,0,.35); }
     shockwave(center,0x9d5cff,9.2,.72,.18);
     shockwave(center,0x79e7ff,6.8,.55,.28);
     blastReaction(center,8.5,.9);
@@ -6733,7 +6845,9 @@ function castSoulNova(mode='domain',charge=1){
   ring.rotation.x=-Math.PI/2; ring.castShadow=false; group.add(ring);
   const shards=[];
   for(let i=0;i<12;i++){
-    const shard=mesh(skillAssets.soulShardGeo,i%2?skillAssets.soulShardPinkMat:skillAssets.soulShardCyanMat,0,1.6,0);
+    const kitShard=cloneMagicPiece('SoulShard',.95);
+    const shard=kitShard||mesh(skillAssets.soulShardGeo,i%2?skillAssets.soulShardPinkMat:skillAssets.soulShardCyanMat,0,1.6,0);
+    shard.userData.kit=!!kitShard;
     shard.castShadow=false; group.add(shard); shards.push(shard);
   }
   group.scale.setScalar(.15);
@@ -6753,7 +6867,8 @@ function castSoulNova(mode='domain',charge=1){
   aoeDamage(center,7.4+charge*1.2,92,3.6,'nova');
 }
 function spawnSoulMote(pos){
-  const m=mesh(skillAssets.soulMoteGeo,skillAssets.soulMoteMat,pos.x,1.25,pos.z);
+  const m=cloneMagicPiece('SoulShard',.55)||mesh(skillAssets.soulMoteGeo,skillAssets.soulMoteMat,0,0,0);
+  m.position.set(pos.x,1.25,pos.z);
   m.castShadow=false; scene.add(m);
   soulMotes.push({obj:m,t:0,vel:new THREE.Vector3(rand(-1.5,1.5),rand(2.5,4),rand(-1.5,1.5))});
 }
@@ -6778,7 +6893,8 @@ function updateSoulDomains(dt){
       const r=domain.radius*.72;
       shard.position.set(Math.cos(a)*r,1.45+Math.sin(domain.t*3.2+i)*.55,Math.sin(a)*r);
       shard.rotation.set(domain.t*3+i,a,domain.t*2.2);
-      shard.scale.set(.65,1.65,.65);
+      if(shard.userData.kit) shard.scale.setScalar(.9+Math.sin(domain.t*4+i)*.12);
+      else shard.scale.set(.65,1.65,.65);
     });
     if(Math.random()<.72){
       const a=rand(0,Math.PI*2), r=rand(1,domain.radius*.9);
@@ -7841,7 +7957,10 @@ function damageAreaExtended(center,radius,dmg,knockback,source){
 }
 function spawnHoming(pos,target,opts={}){
   const color=opts.color||0xffb03a;
-  const obj=mesh(new THREE.OctahedronGeometry(opts.size||.3,0),glow(color,2.8),pos.x,pos.y,pos.z);
+  const pieceName=opts.piece||(opts.source==='starfall'?'StarShard':opts.source==='ember'?'EmberMote':null);
+  const obj=(pieceName&&cloneMagicPiece(pieceName,opts.pieceScale||(pieceName==='StarShard'?1.7:2.3)))||
+    mesh(new THREE.OctahedronGeometry(opts.size||.3,0),glow(color,2.8),0,0,0);
+  obj.position.copy(pos);
   obj.castShadow=false; scene.add(obj);
   const chosenTarget=target||castState.softLock||selectAimEnemy(36);
   const speed=opts.speed||26;
@@ -7979,7 +8098,8 @@ function executeUnlockSpell(kind,charge,target,held){
     if(pts.length<2) pts.push(origin.clone().addScaledVector(dir,6).addScaledVector(camRight,-4),
       origin.clone().addScaledVector(dir,6).addScaledVector(camRight,4));
     for(let i=0;i<pts.length-1;i++) addBarrier(pts[i],pts[i+1],150+charge*90,def.color,15);
-    pts.forEach(p=>spawnSigil(p,1.4,def.color,1.2,.8,6));
+    pts.forEach(p=>{ spawnSigil(p,1.4,def.color,1.2,.8,6);
+      spawnMagicProp('HexPanel',p.clone().setY(1.6),1.1,15,.25); });
     return true;
   }
   if(kind==='teeth'){
@@ -8007,6 +8127,7 @@ function executeUnlockSpell(kind,charge,target,held){
       origin.clone().addScaledVector(dir,14).addScaledVector(camRight,7)];
     for(let i=0;i<pts.length-1;i++){
       spawnRibbon(pts[i].clone().setY(1.5),pts[i+1].clone().setY(1.5),def.color,.55,.08,.14,true);
+      if(i%2===0) spawnMagicProp('StarShard',pts[i].clone().setY(1.6),1.25,.85,3.2,0,.25);
       enemies.forEach(e=>{
         if(segmentDistance(e.obj.position.clone().setY(1.2),pts[i].clone().setY(1.2),pts[i+1].clone().setY(1.2))<1.7)
           damageEnemy(e,72+charge*55,true,'oathline');
@@ -8023,9 +8144,21 @@ function executeUnlockSpell(kind,charge,target,held){
   }
   if(kind==='cyclone'){
     const obj=new THREE.Group(); obj.position.copy(target); scene.add(obj);
+    const orbit=new THREE.Group(); obj.add(orbit);
+    for(let i=0;i<5;i++){
+      const debris=cloneMagicPiece('CycloneDebris',rand(.7,1.2));
+      if(debris){ const a=i/5*Math.PI*2;
+        debris.position.set(Math.cos(a)*1.6,rand(.6,4.6),Math.sin(a)*1.6);
+        orbit.add(debris); }
+      const blade=cloneMagicPiece('WindBlade',rand(1.1,1.6));
+      if(blade){ const a=i/5*Math.PI*2+.6;
+        blade.position.set(Math.cos(a)*2.1,rand(1,5.2),Math.sin(a)*2.1);
+        blade.rotation.y=-a;
+        orbit.add(blade); }
+    }
     const funnel=mesh(new THREE.CylinderGeometry(2.7,.65,6.5,18,1,true),
       additiveMat(def.color,.22),0,3.2,0); funnel.castShadow=false; obj.add(funnel);
-    ext.entities.push({type:'cyclone',obj,funnel,pos:target.clone(),t:0,life:4.5+charge*2,charge,element:'wind',tick:0});
+    ext.entities.push({type:'cyclone',obj,funnel,orbit,pos:target.clone(),t:0,life:4.5+charge*2,charge,element:'wind',tick:0});
     spawnSigil(target,3.4,def.color,2,.8,9);
     return true;
   }
@@ -8039,6 +8172,11 @@ function executeUnlockSpell(kind,charge,target,held){
     targetEnemy.boundT=targetEnemy.kind==='golem'?1.7:2.6;
     targetEnemy.chainHp=targetEnemy.hp; targetEnemy.chainBreaks=0;
     ext.entities.push({type:'chains',target:targetEnemy,t:0,life:targetEnemy.boundT});
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      spawnMagicProp('ChainLink',targetEnemy.obj.position.clone()
+        .add(new THREE.Vector3(Math.cos(a)*2.6,1.35,Math.sin(a)*2.6)),.95,targetEnemy.boundT,1.4,Math.PI/2,.18);
+    }
     spawnSigil(targetEnemy.obj.position,3.2,def.color,2,.95,6);
     return true;
   }
@@ -8059,6 +8197,9 @@ function executeUnlockSpell(kind,charge,target,held){
       }
     });
     scene.add(giant);
+    spawnMagicProp('EchoSkull',origin.clone().addScaledVector(dir,-3.2).setY(7.6),4.2,1.65,.7,0,.3);
+    for(let i=0;i<5;i++){ const a=i/5*Math.PI*2;
+      spawnMagicProp('EchoSkull',target.clone().add(new THREE.Vector3(Math.cos(a)*5.2,2.1,Math.sin(a)*5.2)),1.15,1.8,1.6,0,.4); }
     ext.entities.push({type:'ancestor',obj:giant,pos:target.clone(),dir:dir.clone(),t:0,life:1.65,charge,slammed:false});
     spawnSigil(target,7,def.color,1.6,.9,8);
     return true;
@@ -8066,6 +8207,7 @@ function executeUnlockSpell(kind,charge,target,held){
   if(kind==='still'){
     ext.stillT=2.6+charge*1.2; ext.primed=[];
     spawnSigil(origin,9,def.color,ext.stillT,.85,12);
+    spawnMagicProp('ClockRing',origin.clone().setY(3.4),2.6,ext.stillT,.5);
     banner('STILL HOUR','Prime up to two spells before time returns.');
     director.impact({slow:.25,slowScale:.25,flash:.12,duck:.35});
     return true;
@@ -8082,6 +8224,9 @@ function strongestEnemy(){
 }
 function collapseHollow(center,charge,mass){
   const power=.7+charge+mass*.08;
+  spawnMagicProp('HollowCore',center.clone().setY(2.2),1.6+charge,2.4,1.8,0,.3);
+  for(let i=0;i<6;i++){ const a=i/6*Math.PI*2;
+    spawnMagicProp('SoulShard',center.clone().add(new THREE.Vector3(Math.cos(a)*3.6,1.6,Math.sin(a)*3.6)),.9,2.1,2.2,0,.4); }
   spawnSigil(center,6.5,SPELL_DEFS.hollow.color,1.8,.95,10);
   shockwave(center,SPELL_DEFS.hollow.color,8+power*2,.8,.18);
   fx.motes(center.clone().setY(2),SPELL_DEFS.hollow.color,52,8,8,.52,1.05);
@@ -8112,6 +8257,8 @@ function updatePourSpell(kind,dt){
       damageEnemy(e,burning?13:8,false,'gravechill');
     });
     fx.motes(center.clone().setY(1),def.color,18,5,3,.44,.8);
+    if(Math.random()<.55) spawnMagicProp('IceSpike',
+      center.clone().add(new THREE.Vector3(rand(-3,3),0,rand(-3,3))),rand(.7,1.3),3.5,0);
     if(burning){ fx.smoke(center.clone().setY(1.4),18,3,4,1.25,1.8,0xd8e8ff); kingdomWorld.applyWet(center,5,.8); }
     torches.forEach(torch=>{ if(torch.obj?.position.distanceTo(center)<6) torch.lit=0; });
   }else if(kind==='kingsgale'){
@@ -8124,6 +8271,8 @@ function updatePourSpell(kind,dt){
     });
     if(heat>35) kingdomWorld.applyHeat(center.clone().addScaledVector(dir,4),4.5,.55,'wind');
     fx.streak(center.clone().setY(1.4),dir.clone().multiplyScalar(9),def.color,1.1,.42);
+    if(Math.random()<.6) spawnMagicProp('WindBlade',
+      center.clone().setY(rand(.8,2.2)),rand(.9,1.5),1.1,3);
     fx.motes(center.clone().setY(1.2),def.color,16,6,3,.4,.65);
     trees.forEach(tree=>{ if(Math.hypot(tree.x-center.x,tree.z-center.z)<8) tree.shake=Math.max(tree.shake,.7); });
   }else{
@@ -8136,6 +8285,8 @@ function updatePourSpell(kind,dt){
     });
     if(soul>45) player.mana=clamp(player.mana+1.6,0,player.maxMana);
     fx.motes(center.clone().setY(.8),def.color,20,5,4,.46,.95);
+    if(Math.random()<.55) spawnMagicProp('RootSegment',
+      center.clone().add(new THREE.Vector3(rand(-3,3),0,rand(-3,3))),rand(.8,1.4),4,0);
   }
   spellSound(kind,center,.45);
 }
@@ -8147,6 +8298,8 @@ function updateSpellEntities(dt){
       entity.pos.lerp(castState.active&&castState.kind==='cyclone'?castState.target:entity.pos,Math.min(1,dt*3));
       entity.obj.position.copy(entity.pos);
       entity.funnel.rotation.y+=dt*9;
+      if(entity.orbit){ entity.orbit.rotation.y+=dt*5.6;
+        entity.orbit.children.forEach((child,i)=>{ child.rotation.y+=dt*(2+i*.35); }); }
       const heat=kingdomWorld.average(entity.pos,3,'heat'), frost=kingdomWorld.average(entity.pos,3,'frost'),
         soul=kingdomWorld.average(entity.pos,3,'soul'), wet=kingdomWorld.average(entity.pos,3,'wet');
       entity.element=heat>55?'fire':frost>55?'frost':soul>55?'soul':wet>55?'steam':'wind';
@@ -8175,8 +8328,10 @@ function updateSpellEntities(dt){
     }else if(entity.type==='tooth'&&entity.t>=0&&!entity.obj){
       const cracked=kingdomWorld.average(entity.pos,2,'crack')>55;
       const h=cracked?5.2:3.8;
-      entity.obj=mesh(new THREE.ConeGeometry(1.15,h,7),mat(0x8d86b5,{roughness:.92}),
-        entity.pos.x,h/2-.4,entity.pos.z);
+      entity.obj=cloneMagicPiece('StoneSpike',h/1.7)||
+        mesh(new THREE.ConeGeometry(1.15,h,7),mat(0x8d86b5,{roughness:.92}),0,h/2-.4,0);
+      entity.obj.position.set(entity.pos.x,entity.obj===undefined?0:0,entity.pos.z);
+      if(!magicKitPieces.StoneSpike) entity.obj.position.y=h/2-.4;
       entity.obj.rotation.z=rand(-.16,.16); scene.add(entity.obj);
       addBarrier(entity.pos.clone().add(new THREE.Vector3(-1,0,0)),
         entity.pos.clone().add(new THREE.Vector3(1,0,0)),220,0xe8c476,entity.life,'tooth');
@@ -8216,6 +8371,11 @@ function updateSpellEntities(dt){
         kingdomWorld.applyCrack(entity.to,4.6,1,.42); kingdomWorld.applySoul(entity.to,4.2,.9);
         damageAreaExtended(entity.to,6.2,76+entity.charge*55,4.2,'gravefall');
         scatterDebris(entity.to,28,9,16); billows.spawn(entity.to,.8);
+        for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+.5;
+          spawnMagicProp('Tombstone',entity.to.clone()
+            .add(new THREE.Vector3(Math.cos(a)*3.4,0,Math.sin(a)*3.4)),1.15,9,0);
+        }
+        spawnMagicProp('EchoSkull',entity.to.clone().setY(2.6),1.7,2.2,1.1,0,.35);
         director.impact({hitStop:.055,shake:1,fov:2.6,flash:.2,duck:.4});
         spellSound('gravefall',entity.to,1.2);
       }
@@ -8241,6 +8401,12 @@ function updateSpellEntities(dt){
         if(segmentDistance(e.obj.position.clone().setY(1),entity.pos.clone().addScaledVector(entity.dir,-7).setY(1),
           entity.pos.clone().addScaledVector(entity.dir,7).setY(1))<1.6) e.extSlowFactor=.45;
       });
+    }
+    if(entity.type==='magicprop'&&entity.obj){
+      entity.obj.rotation.y+=dt*(entity.spin||0);
+      if(entity.bob) entity.obj.position.y=entity.baseY+Math.sin(entity.t*3.1)*entity.bob;
+      const remain=entity.life-entity.t;
+      if(remain<.45) entity.obj.position.y-=dt*1.6;
     }
     if(entity.t>=entity.life){
       if(entity.obj) scene.remove(entity.obj);
@@ -8389,10 +8555,14 @@ function rivalCast(kind){
   spellSound(kind==='bolt'?'ember':kind,rival.obj.position,.8);
   fx.runes(rival.obj.position.clone().setY(2.4),SPELL_DEFS[kind]?.color||0xff7ad9,14,3,3,.48,.75);
   if(kind==='bolt'||kind==='fire'||kind==='spear'){
-    const obj=mesh(kind==='fire'?skillAssets.fireballGeo:boltGeo,
-      kind==='fire'?skillAssets.fireballMat:glow(SPELL_DEFS[kind].color,2.8),
-      rival.obj.position.x,2.5,rival.obj.position.z);
-    obj.scale.setScalar(kind==='fire'?.9:1.15); obj.castShadow=false; scene.add(obj);
+    const obj=(kind==='fire'&&cloneMagicPiece('FireballCore',1.1))||
+      (kind==='spear'&&buildSpearMesh(.45))||
+      mesh(kind==='fire'?skillAssets.fireballGeo:boltGeo,
+        kind==='fire'?skillAssets.fireballMat:glow(SPELL_DEFS[kind].color,2.8),0,0,0);
+    obj.position.copy(rival.obj.position).setY(2.5);
+    if(kind!=='spear') obj.scale.setScalar(kind==='fire'?.95:1.15);
+    obj.lookAt(obj.position.clone().add(dir));
+    obj.castShadow=false; scene.add(obj);
     enemyProjectiles.push({obj,life:3.4,rock:false,rivalKind:kind,
       vel:dir.clone().multiplyScalar(kind==='spear'?34:kind==='fire'?21:27).setY(kind==='fire'?.4:0)});
   }else{
@@ -9805,7 +9975,7 @@ if(new URLSearchParams(location.search).has('debug')){
       return results;
     },
     modelState(){
-      return {monsters:monsterModelStatus,castle:castleKitStatus,
+      return {monsters:monsterModelStatus,castle:castleKitStatus,magic:magicKitStatus,
         enemies:enemies.map(e=>({kind:e.kind,state:e.state,
           external:!!e.obj.userData.externalEnemy,
           clip:e.obj.userData.clipName||null,

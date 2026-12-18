@@ -48,7 +48,7 @@ for(const item of ['index.html','.nojekyll','manifest.webmanifest','sw.js','CRED
  else{stagedBytes+=info.size;staged.push([item,info.size]);}}
 const indexBytes=(await stat(path.join(root,'index.html'))).size;
 if(indexBytes>820000)failures.push(`index budget exceeded ${indexBytes}`);
-if(stagedBytes>11800000)failures.push(`staged budget exceeded ${stagedBytes}`);
+if(stagedBytes>12600000)failures.push(`staged budget exceeded ${stagedBytes}`);
 for(const [name] of staged)if(/cover|reference|__pycache__|\.(fbx|blend|pyc)$/i.test(name))failures.push('staged forbidden '+name);
 const manifest=JSON.parse(await readFile(path.join(root,'assets/manifest.json'),'utf8'));
 if(manifest.gameVersion!==version)failures.push('asset manifest version mismatch');

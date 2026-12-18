@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "1.5.1",
+  "gameVersion": "1.6.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -584,6 +584,20 @@
       "sha256": "82d7694a11de221301275aa6da74face23446d41abbaf203b68bd6a8da665395",
       "triangles": 28904,
       "maxTriangles": 32000,
+      "clips": []
+    },
+    {
+      "path": "assets/models/magic-kit.glb",
+      "kind": "model",
+      "required": true,
+      "licence": "Original Arcanum work",
+      "source": "Generated in this repository by blender/experiments/build_magic_kit.py with Blender 5.3.1",
+      "fallback": "Built-in procedural spell meshes if the kit fails to load",
+      "maxBytes": 1048576,
+      "bytes": 756136,
+      "sha256": "66dc3483b9ddacdb98443182a8c4c39ba4d97e71dbd42cb2dbc7c033709d4d6c",
+      "triangles": 14891,
+      "maxTriangles": 16000,
       "clips": []
     }
   ],
