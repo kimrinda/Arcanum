@@ -526,7 +526,7 @@
   <div class="setting-row"><label>REMAP BASIC SPELL</label><button class="setting-toggle remap-key" data-action="bolt">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 1.5.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 1.5.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -569,7 +569,7 @@
     </div>
     <button id="start">ENTER THE KINGDOM</button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.5.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 1.5.1</p>
   </div>
 </div>
 
@@ -613,7 +613,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='1.5.0';
+const ARCANUM_VERSION='1.5.1';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -627,6 +627,18 @@ const QUALITY_STEPS = [
   {name:'lowest-small', pixelRatio:1, renderScale:.58, samples:0, bloom:false, bloomStrength:0, shadow:512, shadowEvery:2, particles:420, grass:.22, grassBlades:8000, flowers:300, fireCap:180, debris:192, details:false, flameCards:48, billows:8, leafDabs:420},
 ];
 const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
+/* Detect software rendering before the world is built, so grass counts,
+   shadow size, and render scale start low instead of dropping late. */
+const SOFTWARE_RENDERER=(()=>{ try{
+  const gl=renderer.getContext();
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  const name=info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'';
+  return /swiftshader|software|llvmpipe/i.test(name);
+}catch(e){ return false; } })();
+if(SOFTWARE_RENDERER&&qualityOverride===undefined){
+  quality.level=QUALITY_STEPS.length-1;
+  quality.autoLevel=QUALITY_STEPS.length-1;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio,QUALITY_STEPS[quality.level].pixelRatio)*QUALITY_STEPS[quality.level].renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
@@ -3121,8 +3133,10 @@ function setMonsterClip(e,name,dt,actualSpeed=0){
     const action=ud.actions[key];
     if(action) action.setEffectiveWeight(ud.weights[key]);
   }
-  const moveAction=ud.actions.move;
-  if(moveAction) moveAction.timeScale=clamp(actualSpeed/Math.max(1,e.speed),.55,1.65);
+  for(const key of ['move','strafe','flee']){
+    const action=ud.actions[key];
+    if(action) action.timeScale=clamp(actualSpeed/Math.max(1,e.speed),.55,1.65);
+  }
   const windupAction=ud.actions.windup;
   if(windupAction&&e.state==='windup'&&e.stateDur>0)
     windupAction.timeScale=clamp(windupAction.getClip().duration/e.stateDur,.6,2.4);
@@ -3155,7 +3169,8 @@ function updateMonsterClip(e,dt,actualSpeed=0){
   else if(e.state==='windup') name='windup';
   else if(e.state==='attack'||e.clipAttackT>0) name=e.clipAttackName||'attack';
   else if(e.state==='flee') name='flee';
-  else if(e.moving||e.state==='strafe'||e.state==='seek'||e.state==='spawn') name='move';
+  else if(e.state==='strafe') name='strafe';
+  else if(e.moving||e.state==='seek'||e.state==='spawn') name='move';
   setMonsterClip(e,name,dt,actualSpeed);
 }
 
@@ -3332,6 +3347,7 @@ function updateEnemies(dt,t){
     const dir=dist>.01?tmp.clone().normalize():new THREE.Vector3(0,0,1);
     e.abilityCd-=dt; e.shootCd-=dt; e.touchCd-=dt; e.rockCd=Math.max(0,(e.rockCd||0)-dt);
     e.summonCd=Math.max(0,(e.summonCd||0)-dt); e.fleeCd=Math.max(0,(e.fleeCd||0)-dt);
+    e.strafeCd=Math.max(0,(e.strafeCd||0)-dt);
     e.slowT=Math.max(0,(e.slowT||0)-dt);
     e.stagger=Math.max(0,(e.stagger||0)-dt*18);
     const ai=ENEMY_AI[e.kind];
@@ -3349,6 +3365,15 @@ function updateEnemies(dt,t){
       e.obj.rotation.y=Math.atan2(-dir.x,-dir.z);
       e.moving=true;
       if(e.stateT<=0) setEnemyState(e,'seek');
+    }else if(e.state==='strafe'&&e.kind==='goblin'){
+      /* Circle the player sideways so the Strafe clip feet match travel. */
+      const side=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(e.strafeDir||1);
+      const approach=dist>4.2?.45:dist<2.7?-.35:0;
+      e.obj.position.addScaledVector(side,speed*.82*dt)
+        .addScaledVector(dir,speed*approach*dt);
+      e.obj.rotation.y=Math.atan2(dir.x,dir.z);
+      e.moving=true;
+      if(e.stateT<=0){ e.strafeCd=rand(2.5,5); setEnemyState(e,'seek'); }
     }else if(e.state==='windup'){
       e.obj.rotation.y=Math.atan2(dir.x,dir.z);
       const k=1-clamp(e.stateT/e.stateDur,0,1);
@@ -3382,6 +3407,10 @@ function updateEnemies(dt,t){
       }else if(e.kind==='golem'&&dist>9&&e.rockCd<=0&&e.abilityCd<=0){
         e.abilityCd=ai.cooldown;
         startEnemyWindup(e,dist);
+      }else if(e.kind==='goblin'&&dist>2.7&&dist<6.2&&e.strafeCd<=0&&e.abilityCd>0){
+        e.strafeDir=Math.random()<.5?-1:1;
+        setEnemyState(e,'strafe',rand(.65,1.05));
+        e.obj.rotation.y=Math.atan2(dir.x,dir.z);
       }else if(dist>e.r+.55){
         const moveDir=dir.clone();
         if(e.kind==='goblin'){
@@ -3591,7 +3620,7 @@ function spawnEnemy(kind){
     abilityCd:rand(1,2.4), shootCd:rand(1.2,2.2), walkPhase:rand(0,6), moving:false,slowT:0,domainCd:0,
     state:'spawn',stateT:.55,stateDur:.55,stagger:0,attackDir:new THREE.Vector3(0,0,1),
     attackKind:'melee',attackHit:false,telegraph,deadT:0,fleeCd:rand(2,5),vel:new THREE.Vector3(),prevPos:obj.position.clone(),
-    bossPhase:1,rockCd:3,summonCd:6,clipAttackT:0,clipAttackName:'attack',clipSummonT:0,bornAt:performance.now(),animTime:rand(0,6),animMove:0,animSprings:{},animVel:new THREE.Vector3(),animYawVel:0};
+    bossPhase:1,rockCd:3,summonCd:6,strafeCd:rand(1.5,4),strafeDir:1,clipAttackT:0,clipAttackName:'attack',clipSummonT:0,bornAt:performance.now(),animTime:rand(0,6),animMove:0,animSprings:{},animVel:new THREE.Vector3(),animYawVel:0};
   enemies.push(enemy);
   if(kind==='golem'&&typeof director!=='undefined'){
     director.anticipate({sky:.7,tint:0x340d12,pullback:2.2,pose:'cast',dur:1.2});
@@ -9299,7 +9328,7 @@ function detectSoftwareRenderer(){
     const extInfo=gl.getExtension('WEBGL_debug_renderer_info');
     const name=extInfo?String(gl.getParameter(extInfo.UNMASKED_RENDERER_WEBGL)):'';
     if(/swiftshader|software|llvmpipe/i.test(name)){
-      quality.autoLevel=Math.max(quality.autoLevel,3);
+      quality.autoLevel=Math.max(quality.autoLevel,QUALITY_STEPS.length-1);
       if(settings.qualityMode==='auto') applyQuality(quality.autoLevel);
       $id('boot-status').textContent='Software rendering detected. Low quality is active.';
       return name;
