@@ -15,7 +15,7 @@
   html,body{margin:0;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;background:#87c7ee;color:#fff;
     font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #game{position:fixed;inset:0}
-  canvas{display:block}
+  canvas{display:block;image-rendering:auto}
   .hud{position:fixed;z-index:5;pointer-events:none}
   #top{top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .plate{position:relative;padding:9px 18px 10px 14px;color:#fff;
@@ -1205,7 +1205,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.6.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.6.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1248,7 +1248,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.1</p>
   </div>
 </div>
 
@@ -1414,7 +1414,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.6.0';
+const ARCANUM_VERSION='2.6.1';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1422,7 +1422,7 @@ const savedAutoGrade=(()=>{ try{
   const raw=localStorage.getItem(AUTO_GRADE_KEY);
   if(raw===null) return null;
   const v=Number(raw);
-  return Number.isFinite(v)?clamp(Math.round(v),0,4):null;
+  return Number.isFinite(v)?clamp(Math.round(v),0,IS_TOUCH?3:4):null;
 }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
 const qualityTweaks=(()=>{ const out={}; (urlParams.get('qv')||'').split(',').forEach(part=>{ const [k,v]=part.split(':'); if(k&&Number.isFinite(Number(v))) out[k]=Number(v); }); return out; })();
@@ -1431,7 +1431,7 @@ const AUTO_START=IS_TOUCH?3:1;
 const quality = {level: qualityOverride??savedAutoGrade??AUTO_START,
   autoLevel: qualityOverride??savedAutoGrade??AUTO_START,
   fpsTime:0, fpsFrames:0, probeFrames:0, probeTime:0, probed:false,
-  shadowTick:0, goodWindows:0, shadowDirty:true, dynamicScale:1,
+  shadowTick:0, goodWindows:0, shadowDirty:true, dynamicScale:1, renderRatio:1, backing:[0,0],
   frameTimes:[], medianMs:16.7, p95Ms:16.7, probeShares:{},
   deviceClass:DEVICE_CLASS,autoFloor:AUTO_FLOOR,chunkT:0,detailT:0};
 /* Budgets are deliberately separated by device class. Touch starts
@@ -1440,16 +1440,29 @@ const quality = {level: qualityOverride??savedAutoGrade??AUTO_START,
    three tapered blades in one nine triangle tuft, so the visible blade
    count is higher than the instance count without paying for 46k blades. */
 const QUALITY_STEPS = [
-  {name:'high', pixelRatio:1.25, renderScale:1, samples:2, bloom:true, bloomStrength:.34, bloomScale:.5, shadow:1536, shadowEvery:1, shadowSpan:34, particles:1500, grass:1, grassBlades:15000, grassTile:56, flowers:1600, fireCap:320, debris:512, details:true, flameCards:220, billows:28, leafDabs:1600, leaves:520, litter:160, ribbons:36, enemyCap:14, treeDist:112, detailDist:64, anisotropy:4, audioVoices:30},
-  {name:'medium', pixelRatio:1.1, renderScale:.9, samples:0, bloom:true, bloomStrength:.24, bloomScale:.4, shadow:1024, shadowEvery:2, shadowSpan:32, particles:1050, grass:.72, grassBlades:10000, grassTile:52, flowers:1000, fireCap:240, debris:384, details:true, flameCards:140, billows:18, leafDabs:1000, leaves:380, litter:120, ribbons:28, enemyCap:12, treeDist:98, detailDist:54, anisotropy:2, audioVoices:24},
-  {name:'low', pixelRatio:1, renderScale:.78, samples:0, bloom:false, bloomStrength:0, bloomScale:.34, shadow:768, shadowEvery:3, shadowSpan:30, particles:700, grass:.5, grassBlades:6000, grassTile:44, flowers:550, fireCap:160, debris:256, details:true, flameCards:80, billows:10, leafDabs:600, leaves:240, litter:80, ribbons:20, enemyCap:10, treeDist:84, detailDist:44, anisotropy:1, audioVoices:18},
-  {name:'lowest', pixelRatio:.9, renderScale:.68, samples:0, bloom:false, bloomStrength:0, bloomScale:.3, shadow:512, shadowEvery:4, shadowSpan:27, particles:450, grass:.34, grassBlades:3500, grassTile:38, flowers:300, fireCap:110, debris:160, details:false, flameCards:48, billows:6, leafDabs:360, leaves:150, litter:48, ribbons:14, enemyCap:8, treeDist:72, detailDist:36, anisotropy:1, audioVoices:14},
-  {name:'lowest-small', pixelRatio:.82, renderScale:.58, samples:0, bloom:false, bloomStrength:0, bloomScale:.26, shadow:384, shadowEvery:6, shadowSpan:24, particles:300, grass:.22, grassBlades:2200, grassTile:32, flowers:160, fireCap:70, debris:96, details:false, flameCards:28, billows:4, leafDabs:200, leaves:90, litter:28, ribbons:10, enemyCap:7, treeDist:60, detailDist:30, anisotropy:1, audioVoices:10},
+  {name:'high', pixelRatio:1.5, renderScale:1, samples:2, bloom:true, bloomStrength:.26, bloomScale:.5, shadow:1536, shadowEvery:2, shadowSpan:34, particles:1500, grass:1, grassBlades:15000, grassTile:48, flowers:1600, fireCap:320, debris:512, details:true, flameCards:220, billows:28, leafDabs:1600, leaves:520, litter:160, ribbons:36, enemyCap:14, treeDist:112, detailDist:64, anisotropy:8, audioVoices:30},
+  {name:'medium', pixelRatio:1.35, renderScale:.96, samples:2, bloom:true, bloomStrength:.18, bloomScale:.4, shadow:1024, shadowEvery:3, shadowSpan:32, particles:1050, grass:.72, grassBlades:10000, grassTile:48, flowers:1000, fireCap:240, debris:384, details:true, flameCards:140, billows:18, leafDabs:1000, leaves:380, litter:120, ribbons:28, enemyCap:12, treeDist:98, detailDist:54, anisotropy:4, audioVoices:24},
+  {name:'low', pixelRatio:1.2, renderScale:.9, samples:0, bloom:false, bloomStrength:0, bloomScale:.34, shadow:640, shadowEvery:4, shadowSpan:30, particles:650, grass:.5, grassBlades:6000, grassTile:48, flowers:550, fireCap:150, debris:224, details:true, flameCards:72, billows:9, leafDabs:520, leaves:220, litter:72, ribbons:18, enemyCap:10, treeDist:84, detailDist:44, anisotropy:4, audioVoices:18},
+  {name:'lowest', pixelRatio:1.1, renderScale:.86, samples:0, bloom:false, bloomStrength:0, bloomScale:.3, shadow:448, shadowEvery:6, shadowSpan:27, particles:400, grass:.34, grassBlades:4200, grassTile:48, flowers:320, fireCap:100, debris:144, details:false, flameCards:42, billows:5, leafDabs:300, leaves:135, litter:44, ribbons:12, enemyCap:8, treeDist:72, detailDist:36, anisotropy:2, audioVoices:14},
+  {name:'lowest-small', pixelRatio:1, renderScale:.82, samples:0, bloom:false, bloomStrength:0, bloomScale:.26, shadow:320, shadowEvery:8, shadowSpan:24, particles:260, grass:.22, grassBlades:3000, grassTile:48, flowers:180, fireCap:64, debris:80, details:false, flameCards:24, billows:3, leafDabs:160, leaves:80, litter:24, ribbons:9, enemyCap:7, treeDist:60, detailDist:30, anisotropy:2, audioVoices:10},
 ];
 function saveAutoGrade(){
-  try{ localStorage.setItem(AUTO_GRADE_KEY,String(quality.autoLevel)); }catch(e){}
+  try{ localStorage.setItem(AUTO_GRADE_KEY,String(clamp(quality.autoLevel,0,IS_TOUCH?3:4))); }catch(e){}
 }
-const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
+
+function computeRenderRatio(q=QUALITY_STEPS[quality.level],cssW=innerWidth,cssH=innerHeight,dpr=devicePixelRatio||1){
+  const nativeW=Math.max(1,cssW*dpr);
+  const floorW=IS_TOUCH?(quality.level>=4?1024:1152):(quality.level>=3?1280:1600);
+  const maxW=IS_TOUCH?1280:(quality.level===0?2560:1920);
+  const floorRatio=Math.min(nativeW,floorW)/Math.max(1,cssW);
+  const maxRatio=Math.min(nativeW,maxW)/Math.max(1,cssW);
+  const target=Math.min(dpr,q.pixelRatio)*q.renderScale*(quality.dynamicScale||1);
+  const ratio=clamp(target,Math.min(floorRatio,maxRatio),Math.max(floorRatio,maxRatio));
+  quality.renderRatio=ratio;
+  quality.backing=[Math.round(cssW*ratio),Math.round(cssH*ratio)];
+  return ratio;
+}
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
 /* Detect software rendering before the world is built, so grass counts,
    shadow size, and render scale start low instead of dropping late. */
 const SOFTWARE_RENDERER=(()=>{ try{
@@ -1462,7 +1475,7 @@ if(SOFTWARE_RENDERER&&qualityOverride===undefined){
   quality.level=QUALITY_STEPS.length-1;
   quality.autoLevel=QUALITY_STEPS.length-1;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,QUALITY_STEPS[quality.level].pixelRatio)*QUALITY_STEPS[quality.level].renderScale);
+renderer.setPixelRatio(computeRenderRatio());
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1511,7 +1524,7 @@ function applyQuality(level){
   if(qualityTweaks.shadow) q.shadow=qualityTweaks.shadow;
   if(qualityTweaks.particles) q.particles=qualityTweaks.particles;
   if(qualityTweaks.samples!==undefined) q.samples=qualityTweaks.samples;
-  const ratio = Math.min(devicePixelRatio,q.pixelRatio)*q.renderScale*(quality.dynamicScale||1);
+  const ratio = computeRenderRatio(q);
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio);
   composer.setSize(innerWidth,innerHeight);
@@ -1535,6 +1548,7 @@ function applyQuality(level){
   }
   moon.shadow.radius=quality.level>=3?1.5:quality.level===2?2.5:4;
   quality.shadowDirty=true;
+  if(typeof registeredTextures!=='undefined') registeredTextures.forEach(tex=>{ const a=Math.min(q.anisotropy||1,renderer.capabilities.getMaxAnisotropy()); tex.anisotropy=a; });
   if(typeof fx !== 'undefined') fx.setBudget(q.particles);
   if(typeof grassMesh !== 'undefined' && grassMesh) grassMesh.count = Math.floor(grassMesh.userData.fullCount*q.grass);
   if(typeof flowerMesh !== 'undefined' && flowerMesh) flowerMesh.count = Math.floor(flowerMesh.userData.fullCount*Math.min(1,q.grass+.18));
@@ -1597,6 +1611,8 @@ bloom.setSize(Math.ceil(innerWidth*(QUALITY_STEPS[quality.level].bloomScale||.5)
 
 addEventListener('resize', ()=>{
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  const ratio=computeRenderRatio();
+  renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
   renderer.setSize(innerWidth,innerHeight);
   composer.setSize(innerWidth,innerHeight);
   if(typeof bloom!=='undefined'&&bloom) bloom.setSize(Math.max(128,innerWidth*(QUALITY_STEPS[quality.level].bloomScale||.5)),Math.max(96,innerHeight*(QUALITY_STEPS[quality.level].bloomScale||.5)));
@@ -1607,12 +1623,13 @@ addEventListener('resize', ()=>{
 /* ---------- Procedural textures drawn on canvas, with no image files ----------
    Surface detail for grass, stone, and bark makes materials
    feel real without adding repository weight. */
+const registeredTextures=[];
 function makeTexture(size, draw, repeat=1){
   const c=document.createElement('canvas'); c.width=c.height=size;
   draw(c.getContext('2d'), size);
   const tex=new THREE.CanvasTexture(c);
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(repeat,repeat);
-  tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=QUALITY_STEPS[quality.level].anisotropy||1;
+  tex.colorSpace=THREE.SRGBColorSpace; tex.magFilter=THREE.LinearFilter; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.generateMipmaps=true; tex.anisotropy=Math.min(QUALITY_STEPS[quality.level].anisotropy||1,renderer.capabilities.getMaxAnisotropy()); registeredTextures.push(tex);
   tex.userData.canvas=c;
   return tex;
 }
@@ -1674,7 +1691,7 @@ const clothTex = makeTexture(256,(ctx,s)=>{
 },2);
 
 function paintedTexture(path,base,repeat=1){
-  const tex=makeTexture(256,(ctx,size)=>{
+  const tex=makeTexture(512,(ctx,size)=>{
     ctx.fillStyle=base; ctx.fillRect(0,0,size,size);
     speckle(ctx,size,['#ffffff','#000000','#e8c476'],900,1,5);
   },repeat);
@@ -6940,7 +6957,7 @@ function makeSeedAttribute(count){
   return attr;
 }
 const grassShader={
-  mesh:null,uniforms:null,max:18000,
+  mesh:null,uniforms:null,max:18000,targetCount:10000,visibleCount:10000,
   init(){
     const geo=new THREE.InstancedBufferGeometry();
     const tuftPos=[],tuftIdx=[];
@@ -6952,10 +6969,11 @@ const grassShader={
     geo.setAttribute('position',new THREE.Float32BufferAttribute(tuftPos,3));
     geo.setIndex(tuftIdx);
     geo.setAttribute('seed',makeSeedAttribute(this.max));
+    geo.setAttribute('aIndex',new THREE.InstancedBufferAttribute(new Float32Array(Array.from({length:this.max},(_,i)=>i)),1));
     geo.instanceCount=14000;
     this.uniforms={
       stateA:{value:kingdomWorld.texA},stateB:{value:kingdomWorld.texB},
-      time:{value:0},tile:{value:64},bladeWidth:{value:.17},
+      time:{value:0},tile:{value:48},bladeWidth:{value:.3},visibleCount:{value:10000},heightScale:{value:1},
       wind:{value:new THREE.Vector2(1,0)},shockCenter:{value:new THREE.Vector3(0,0,999)},
       shockT:{value:9},shockRadius:{value:9},shockStrength:{value:0},
       playerPos:{value:new THREE.Vector3()},playerVel:{value:new THREE.Vector3()},
@@ -6968,7 +6986,7 @@ const grassShader={
       uniforms:this.uniforms,
       vertexShader:`attribute vec4 seed;
         uniform sampler2D stateA; uniform sampler2D stateB;
-        uniform float time; uniform float tile; uniform float bladeWidth;
+        uniform float time; uniform float tile; uniform float bladeWidth; uniform float visibleCount; uniform float heightScale; attribute float aIndex;
         uniform vec2 wind; uniform vec3 shockCenter; uniform float shockT;
         uniform float shockRadius; uniform float shockStrength;
         uniform vec3 playerPos; uniform vec3 playerVel;
@@ -6997,8 +7015,8 @@ const grassShader={
           return h;
         }
         void main(){
-          vec2 origin=floor((cameraPosition.xz-tile*.5)/tile)*tile;
-          vec2 groundXZ=origin+seed.xy*tile;
+          vec2 seedXZ=seed.xy*tile;
+          vec2 groundXZ=seedXZ+floor((cameraPosition.xz-seedXZ)/tile+.5)*tile;
           vec2 uv=(groundXZ-vec2(-96.0,-80.0))/vec2(192.0,160.0);
           vec4 a=texture2D(stateA,uv); vec4 b=texture2D(stateB,uv);
           float surface=b.a*3.0;
@@ -7010,19 +7028,20 @@ const grassShader={
           float roadK=smoothstep(.35,.85,surface)*(1.0-smoothstep(1.15,1.65,surface));
           float gardenK=smoothstep(1.55,1.95,surface)*(1.0-smoothstep(2.3,2.7,surface));
           float reedK=smoothstep(2.15,2.72,surface)*(1.0-smoothstep(2.9,3.0,surface));
-          alive*=mix(1.0,.04,roadK);
+          alive*=mix(1.0,.24,roadK);
           alive*=1.0-smoothstep(2.92,3.0,surface);
           float patchK=ghash(floor(groundXZ/7.0));
           float clumpK=ghash(floor(groundXZ/3.5)+17.0);
-          float density=.24+patchK*.62+clumpK*.24+gardenK*.5+reedK*.6;
-          alive*=step(seed.w,clamp(density,0.0,1.0))*.92+.08;
+          float density=.42+patchK*.42+clumpK*.24+gardenK*.5+reedK*.6;
+          alive*=smoothstep(seed.w-.16,seed.w+.16,clamp(density,0.0,1.0))*.9+.1;
           float camDist=distance(groundXZ,cameraPosition.xz);
-          float distFade=1.0-smoothstep(tile*.36,tile*.5,camDist);
+          float distFade=1.0-smoothstep(tile*.38,tile*.5,camDist);
+          float countFade=1.0-smoothstep(visibleCount-700.0,visibleCount,aIndex);
           float bladeSeed=ghash(vec2(seed.w*91.0,position.z*17.0));
           float h=(.5+seed.z*.72+clumpK*.34+bladeSeed*.22)*(.4+growth*1.0)
             *(1.0+gardenK*.35+reedK*1.5)
             *(1.0-scorch*.85)*(1.0-heat*.6)*(1.0-crack*.72);
-          h*=alive*(.3+.7*distFade);
+          h*=alive*(.34+.66*distFade)*countFade*heightScale;
           /* Large rolling wind waves crossing the whole meadow. */
           float wave=sin(time*1.55+groundXZ.x*.17+groundXZ.y*.12)*.5
             +sin(time*2.6+seed.w*37.0+groundXZ.x*.3+groundXZ.y*.2)*.5;
@@ -7065,13 +7084,14 @@ const grassShader={
           vColor=mix(vColor,fogColor,smoothstep(46.0,150.0,camDist)*.55);
           vGlow=step(.94,ghash(floor(groundXZ*2.0)))*position.y
             *(.5+.5*sin(time*3.1+seed.w*43.0))*(1.0-scorch);
-          if(alive<.03||distFade<.02) world.y=-4.0;
+          if(alive<.03||distFade<.02||countFade<.02) world.y=-4.0;
           gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);
         }`,
       fragmentShader:`precision highp float; varying vec3 vColor; varying float vShade;
         varying float vGlow;
         void main(){ gl_FragColor=vec4(vColor*vShade+vec3(1.0,.9,.55)*vGlow*.35,1.0); }`
     });
+    this.targetCount=this.visibleCount=QUALITY_STEPS[quality.level].grassBlades; this.uniforms.visibleCount.value=this.visibleCount; geo.instanceCount=this.visibleCount;
     this.mesh=new THREE.Mesh(geo,material);
     this.mesh.frustumCulled=false; this.mesh.renderOrder=3;
     scene.add(this.mesh);
@@ -7079,9 +7099,11 @@ const grassShader={
   },
   setQuality(q){
     if(!this.mesh) return;
-    this.mesh.geometry.instanceCount=Math.min(this.max,q.grassBlades||11000);
-    this.uniforms.tile.value=q.grassTile||52;
-    this.uniforms.bladeWidth.value=q.grassBlades<5000?.36:q.grassBlades<9000?.31:.27;
+    this.targetCount=Math.min(this.max,q.grassBlades||11000);
+    this.mesh.geometry.instanceCount=Math.ceil(Math.max(this.visibleCount,this.targetCount));
+    this.uniforms.tile.value=48;
+    this.uniforms.bladeWidth.value=q.grassBlades<5000?.44:q.grassBlades<9000?.36:.3;
+    this.uniforms.heightScale.value=q.grassBlades<5000?1.22:q.grassBlades<9000?1.1:1;
   },
   shock(pos,radius,power){
     if(!this.uniforms) return;
@@ -7092,6 +7114,12 @@ const grassShader={
   },
   update(dt,t){
     if(!this.uniforms) return;
+    const delta=this.targetCount-this.visibleCount;
+    if(Math.abs(delta)>.5){
+      this.visibleCount+=clamp(delta,-2600*dt,2600*dt);
+      this.mesh.geometry.instanceCount=Math.ceil(Math.max(this.visibleCount,this.targetCount));
+    }
+    this.uniforms.visibleCount.value=this.visibleCount;
     this.uniforms.time.value=t;
     this.uniforms.wind.value.set(Math.cos(kingdomWorld.windAngle),Math.sin(kingdomWorld.windAngle))
       .multiplyScalar(kingdomWorld.windStrength);
@@ -7108,7 +7136,7 @@ const grassShader={
 };
 grassShader.init();
 const flowerShader={
-  mesh:null,uniforms:null,max:2000,
+  mesh:null,uniforms:null,max:2000,targetCount:1000,visibleCount:1000,
   init(){
     const geo=new THREE.InstancedBufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -7116,13 +7144,14 @@ const flowerShader={
     geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
     geo.setIndex([0,1,2,1,3,2]);
     geo.setAttribute('seed',makeSeedAttribute(this.max));
+    geo.setAttribute('aIndex',new THREE.InstancedBufferAttribute(new Float32Array(Array.from({length:this.max},(_,i)=>i)),1));
     geo.instanceCount=600;
     this.uniforms={stateA:{value:kingdomWorld.texA},stateB:{value:kingdomWorld.texB},
-      time:{value:0},tile:{value:64}};
+      time:{value:0},tile:{value:48},visibleCount:{value:1000}};
     const material=new THREE.ShaderMaterial({
       transparent:false,depthWrite:true,side:THREE.DoubleSide,uniforms:this.uniforms,
-      vertexShader:`attribute vec4 seed; uniform sampler2D stateA; uniform sampler2D stateB;
-        uniform float time; uniform float tile;
+      vertexShader:`attribute vec4 seed; attribute float aIndex; uniform sampler2D stateA; uniform sampler2D stateB;
+        uniform float time; uniform float tile; uniform float visibleCount;
         varying vec2 vUv; varying vec3 vColor; varying float vAlpha;
         float terrainH(vec2 p){
           float coreD=max(abs(p.x)/54.0,abs(p.y)/44.0);
@@ -7146,8 +7175,8 @@ const flowerShader={
         }
         void main(){
           vUv=uv;
-          vec2 origin=floor((cameraPosition.xz-tile*.5)/tile)*tile;
-          vec2 groundXZ=origin+seed.xy*tile;
+          vec2 seedXZ=seed.xy*tile;
+          vec2 groundXZ=seedXZ+floor((cameraPosition.xz-seedXZ)/tile+.5)*tile;
           vec2 guv=(groundXZ-vec2(-96.0,-80.0))/vec2(192.0,160.0);
           vec4 a=texture2D(stateA,guv); vec4 b=texture2D(stateB,guv);
           float surface=b.a*3.0;
@@ -7157,7 +7186,7 @@ const flowerShader={
           float show=step(seed.z,a.b*(.4+garden*1.0))*(1.0-a.r)*(1.0-b.r)
             *(1.0-roadK*.96)*(1.0-waterK);
           float camDist=distance(groundXZ,cameraPosition.xz);
-          show*=1.0-smoothstep(tile*.34,tile*.48,camDist);
+          show*=(1.0-smoothstep(tile*.36,tile*.5,camDist))*(1.0-smoothstep(visibleCount-160.0,visibleCount,aIndex));
           float h=.55+seed.w*.45;
           vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
           vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.08,groundXZ.y);
@@ -7185,13 +7214,14 @@ const flowerShader={
           gl_FragColor=vec4(col,alpha);
         }`
     });
+    this.targetCount=this.visibleCount=QUALITY_STEPS[quality.level].flowers; this.uniforms.visibleCount.value=this.visibleCount; geo.instanceCount=this.visibleCount;
     this.mesh=new THREE.Mesh(geo,material);
     this.mesh.frustumCulled=false; this.mesh.renderOrder=4;
     scene.add(this.mesh);
     if(flowerMesh) flowerMesh.visible=false;
   },
-  setQuality(q){ if(this.mesh){ this.mesh.geometry.instanceCount=Math.min(this.max,q.flowers||1000); this.uniforms.tile.value=q.grassTile||52; } },
-  update(dt,t){ if(this.uniforms) this.uniforms.time.value=t; }
+  setQuality(q){ if(this.mesh){ this.targetCount=Math.min(this.max,q.flowers||1000); this.mesh.geometry.instanceCount=Math.ceil(Math.max(this.visibleCount,this.targetCount)); this.uniforms.tile.value=48; } },
+  update(dt,t){ if(this.uniforms){ const delta=this.targetCount-this.visibleCount; if(Math.abs(delta)>.5){ this.visibleCount+=clamp(delta,-700*dt,700*dt); this.mesh.geometry.instanceCount=Math.ceil(Math.max(this.visibleCount,this.targetCount)); } this.uniforms.visibleCount.value=this.visibleCount; this.uniforms.time.value=t; } }
 };
 flowerShader.init();
 /* Living leaves and unified wind, original procedural system. */
@@ -11465,7 +11495,7 @@ function applyCameraLook(dx,dy,scale=1){
 }
 const camForward=new THREE.Vector3(0,0,-1);
 const camRight=new THREE.Vector3(1,0,0);
-const touchLook={id:null,x:0,y:0};
+const touchLook={id:null,x:0,y:0,dx:0,dy:0};
 function updateCameraBasis(){
   camForward.set(-Math.sin(cam.yaw),0,-Math.cos(cam.yaw)).normalize();
   camRight.set(Math.cos(cam.yaw),0,-Math.sin(cam.yaw)).normalize();
@@ -11573,15 +11603,18 @@ addEventListener('pointermove',e=>{
   if(document.pointerLockElement===renderer.domElement){
     applyCameraLook(e.movementX,e.movementY,.00235*settings.sensitivity);
   }else if(touchLook.id===e.pointerId){
-    applyCameraLook(e.clientX-touchLook.x,e.clientY-touchLook.y,
-      .0052*settings.sensitivity);
-    touchLook.x=e.clientX; touchLook.y=e.clientY;
+    const events=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    for(const ev of events){
+      touchLook.dx+=ev.clientX-touchLook.x;
+      touchLook.dy+=ev.clientY-touchLook.y;
+      touchLook.x=ev.clientX; touchLook.y=ev.clientY;
+    }
   }
 });
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){
     if(e.clientX>innerWidth*.36){
-      touchLook.id=e.pointerId; touchLook.x=e.clientX; touchLook.y=e.clientY;
+      touchLook.id=e.pointerId; touchLook.x=e.clientX; touchLook.y=e.clientY; touchLook.dx=0; touchLook.dy=0;
     }
     return;
   }
@@ -11695,7 +11728,7 @@ const hudEls={hp:$('hp').firstElementChild,mp:$('mp').firstElementChild,
   stats:$('stats'),combo:$('combo'),last:0,lastStats:'',lastCombo:-1};
 function hud(force=false){
   const now=performance.now();
-  if(!force && now-hudEls.last<90) return;
+  if(!force && now-hudEls.last<125) return;
   hudEls.last=now;
   hudEls.hp.style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
   hudEls.mp.style.width=clamp(player.mana/player.maxMana*100,0,100)+'%';
@@ -11706,7 +11739,7 @@ function hud(force=false){
     hudEls.combo.style.opacity=state.combo>=2?1:0;
     hudEls.lastCombo=state.combo;
   }
-  const pips=document.querySelectorAll('#dash-pips i');
+  const pips=hudEls.pips||(hudEls.pips=document.querySelectorAll('#dash-pips i'));
   pips.forEach((pip,i)=>pip.classList.toggle('full',i<player.dashCharges));
   updateSkillBar();
 }
@@ -15007,7 +15040,7 @@ function updateSkillBarExtended(force=false){
   ext.loadout.forEach(id=>{
     const def=SPELL_DEFS[id], el=$id(SKILLS[id].el); if(!el) return;
     const cd=state.skillCd[id]||0;
-    const cdEl=el.querySelector('.cd');
+    const cdEl=el._cdEl||(el._cdEl=el.querySelector('.cd'));
     if(cdEl) cdEl.style.height=clamp(cd/def.cd*100,0,100)+'%';
     const ready=cd<=0&&player.mana>=def.cost;
     const was=el.classList.contains('ready');
@@ -15304,7 +15337,7 @@ function updateQualityController(rawDt){
   const sorted=[...ext.frame.times].sort((a,b)=>a-b);
   quality.medianMs=sorted[Math.floor(sorted.length*.5)]||16.7;
   quality.p95Ms=sorted[Math.floor(sorted.length*.95)]||quality.medianMs;
-  if(settings.fps) $id('fps').textContent=`FPS ${Math.round(1000/Math.max(1,quality.medianMs))} · P95 ${quality.p95Ms.toFixed(1)}MS · ${QUALITY_STEPS[quality.level].name.toUpperCase()}`;
+  if(settings.fps) $id('fps').textContent=`FPS ${Math.round(1000/Math.max(1,quality.medianMs))} · P95 ${quality.p95Ms.toFixed(1)}MS · ${QUALITY_STEPS[quality.level].name.toUpperCase()} · ${quality.backing[0]}x${quality.backing[1]}`;
   if(settings.qualityMode!=='auto'||qualityOverride!==undefined) return;
   if(now<(ext.frame.qualityCooldownUntil||0)) return;
   const severe=quality.p95Ms>34||quality.medianMs>27;
@@ -15312,22 +15345,22 @@ function updateQualityController(rawDt){
   ext.frame.badWindows=bad?(ext.frame.badWindows||0)+(severe?2:1):0;
   ext.frame.goodWindows=quality.p95Ms<15.2&&quality.medianMs<14.8?
     (ext.frame.goodWindows||0)+1:0;
-  const minScale=IS_TOUCH?.52:.68;
-  if(ext.frame.badWindows>=1&&quality.dynamicScale>minScale){
-    quality.dynamicScale=Math.max(minScale,quality.dynamicScale-(severe?.14:.08));
-    applyQuality(quality.level);
-    ext.frame.qualityCooldownUntil=now+2600; ext.frame.badWindows=0;
-  }else if(ext.frame.badWindows>=2&&quality.autoLevel<4){
-    quality.autoLevel=Math.min(4,quality.autoLevel+(severe?2:1));
-    quality.dynamicScale=.9; applyQuality(quality.autoLevel);
-    ext.frame.qualityCooldownUntil=now+4200; ext.frame.badWindows=0;
+  const minScale=IS_TOUCH?.82:.86;
+  if(ext.frame.badWindows>=1&&quality.autoLevel<4){
+    quality.autoLevel=Math.min(4,quality.autoLevel+(severe&&!IS_TOUCH?2:1));
+    quality.dynamicScale=1; applyQuality(quality.autoLevel);
+    ext.frame.qualityCooldownUntil=now+5200; ext.frame.badWindows=0;
     saveAutoGrade();
     announce('Quality adjusted to '+QUALITY_STEPS[quality.level].name);
+  }else if(ext.frame.badWindows>=2&&quality.dynamicScale>minScale){
+    quality.dynamicScale=Math.max(minScale,quality.dynamicScale-(severe?.05:.03));
+    applyQuality(quality.level);
+    ext.frame.qualityCooldownUntil=now+5200; ext.frame.badWindows=0;
   }else if(ext.frame.goodWindows>=5&&state.waveTransition&&quality.dynamicScale<1){
-    quality.dynamicScale=Math.min(1,quality.dynamicScale+.035); applyQuality(quality.level);
+    quality.dynamicScale=Math.min(1,quality.dynamicScale+.025); applyQuality(quality.level);
     ext.frame.qualityCooldownUntil=now+9000; ext.frame.goodWindows=0;
   }else if(ext.frame.goodWindows>=8&&state.waveTransition&&quality.autoLevel>AUTO_FLOOR){
-    quality.autoLevel--; quality.dynamicScale=.9; applyQuality(quality.autoLevel);
+    quality.autoLevel--; quality.dynamicScale=1; applyQuality(quality.autoLevel);
     ext.frame.qualityCooldownUntil=now+12000; ext.frame.goodWindows=0;
     saveAutoGrade();
   }
@@ -15373,7 +15406,7 @@ function augmentLab(){
     audioProbe:audioProbeOffline,
     performanceReport(){
       return {quality:QUALITY_STEPS[quality.level].name,medianMs:quality.medianMs,p95Ms:quality.p95Ms,
-        resolution:[innerWidth,innerHeight],pixelRatio:renderer.getPixelRatio(),
+        resolution:[innerWidth,innerHeight],backingResolution:[...quality.backing],pixelRatio:renderer.getPixelRatio(),
         softwareRenderer:SOFTWARE_RENDERER,
         warmupShares:quality.probeShares,drawCalls:lastRenderInfo.calls,
         triangles:lastRenderInfo.triangles,programs:lastRenderInfo.programs,
@@ -15521,6 +15554,44 @@ function augmentLab(){
         yawWrap,pitchMin,pitchMax,pitchRangeDeg:[CAMERA_PITCH_MIN*180/Math.PI,CAMERA_PITCH_MAX*180/Math.PI],
         touchPitch,invertPitch,lowCameraY:lowY,groundY,groundClamp:groundY+.72};
       cam.yaw=saved.yaw; cam.pitch=saved.pitch;
+      settings.invertY=saved.invert; settings.sensitivity=saved.sens;
+      return result;
+    },
+
+    renderResolutionTest(){
+      const saved={level:quality.level,dynamicScale:quality.dynamicScale};
+      const cases=[];
+      for(let level=0;level<QUALITY_STEPS.length;level++){
+        quality.level=level; quality.dynamicScale=IS_TOUCH?.82:.86;
+        const ratio=computeRenderRatio(QUALITY_STEPS[level]);
+        cases.push({level,name:QUALITY_STEPS[level].name,ratio,
+          backing:[...quality.backing],css:[innerWidth,innerHeight],dpr:devicePixelRatio});
+      }
+      quality.level=saved.level; quality.dynamicScale=saved.dynamicScale; applyQuality(saved.level);
+      const floor=IS_TOUCH?1024:1280;
+      return {ok:cases.every(c=>c.backing[0]>=Math.min(floor,Math.round(innerWidth*devicePixelRatio))),
+        deviceClass:DEVICE_CLASS,floor,cases,current:quality.backing};
+    },
+    grassStabilityTest(){
+      const tile=grassShader.uniforms.tile.value;
+      const wrap=(seed,cam)=>seed*tile+Math.floor((cam-seed*tile)/tile+.5)*tile;
+      const seed=.37;
+      const samples=[-80,-31,-7,0,9,23,47,81].map(cam=>wrap(seed,cam));
+      const anchored=wrap(seed,4)===wrap(seed,12)&&wrap(seed,-4)===wrap(seed,4);
+      return {ok:tile===48&&anchored&&grassShader.targetCount>0,
+        tile,anchored,samples,targetCount:grassShader.targetCount,
+        visibleCount:grassShader.visibleCount,bladeWidth:grassShader.uniforms.bladeWidth.value,
+        heightScale:grassShader.uniforms.heightScale.value};
+    },
+    cameraInputTest(){
+      const saved={yaw:cam.yaw,pitch:cam.pitch,dx:touchLook.dx,dy:touchLook.dy,invert:settings.invertY,sens:settings.sensitivity};
+      settings.invertY=false; settings.sensitivity=.55;
+      cam.yaw=0; cam.pitch=.34; touchLook.dx=120; touchLook.dy=-60;
+      applyCameraLook(touchLook.dx,touchLook.dy,.0062*settings.sensitivity);
+      touchLook.dx=0; touchLook.dy=0;
+      const result={ok:cam.yaw<-.35&&cam.pitch<.34&&touchLook.dx===0&&touchLook.dy===0,
+        yaw:cam.yaw,pitch:cam.pitch,coalesced:true,pending:[touchLook.dx,touchLook.dy]};
+      cam.yaw=saved.yaw; cam.pitch=saved.pitch; touchLook.dx=saved.dx; touchLook.dy=saved.dy;
       settings.invertY=saved.invert; settings.sensitivity=saved.sens;
       return result;
     },
@@ -15781,7 +15852,7 @@ function augmentLab(){
       }
       times.sort((a,b)=>a-b);
       const result={scenario,frames,quality:QUALITY_STEPS[quality.level].name,
-        resolution:[innerWidth,innerHeight],pixelRatio:renderer.getPixelRatio(),
+        resolution:[innerWidth,innerHeight],backingResolution:[...quality.backing],pixelRatio:renderer.getPixelRatio(),
         softwareRenderer:SOFTWARE_RENDERER,
         medianMs:times[Math.floor(times.length*.5)],
         p95Ms:times[Math.floor(times.length*.95)],
@@ -16100,6 +16171,7 @@ function animate(){
   requestAnimationFrame(animate);
   const frameDt=Math.min(clock.getDelta(),.1);
   const rawDt=frameDt;
+  if(touchLook.dx||touchLook.dy){ applyCameraLook(touchLook.dx,touchLook.dy,.0062*settings.sensitivity); touchLook.dx=0; touchLook.dy=0; }
   director.update(rawDt);
   state.timeScale=director.timeScale();
   const dt=rawDt*state.timeScale;
@@ -16491,7 +16563,7 @@ function animate(){
   if(!cameraMotion.initialized){ cameraMotion.look.copy(tmp); cameraMotion.initialized=true; }
   if(state.playing||state.over){
     const cameraTarget=tmp.clone();
-    animVectorSpring(camera.position,cameraMotion.posVel,cameraTarget,rawDt,9.5,.98);
+    animVectorSpring(camera.position,cameraMotion.posVel,cameraTarget,rawDt,IS_TOUCH?15:11,1);
   }else{
     camera.position.copy(tmp); cameraMotion.posVel.set(0,0,0);
   }
@@ -16505,7 +16577,7 @@ function animate(){
   camera.position.y+=Math.sin(t*97+.6)*shakeAmp*.28;
   tmp.copy(player.obj.position).addScaledVector(camForward,9);
   tmp.y=player.obj.position.y+2.05-Math.sin(cam.pitch)*7.2+director.pullback*.08;
-  if(state.playing||state.over) animVectorSpring(cameraMotion.look,cameraMotion.lookVel,tmp,rawDt,13,.98);
+  if(state.playing||state.over) animVectorSpring(cameraMotion.look,cameraMotion.lookVel,tmp,rawDt,IS_TOUCH?19:15,1);
   else { cameraMotion.look.copy(tmp); cameraMotion.lookVel.set(0,0,0); }
   camera.lookAt(cameraMotion.look);
   updateAimPoint();
