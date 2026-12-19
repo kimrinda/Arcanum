@@ -19,6 +19,8 @@ REQUIRED = [
     "RockA", "RockB", "MushroomCluster", "Bridge", "RuinArch",
     "RuinColumn", "FallenLog", "Reeds", "LilyPad",
     "DeadTree", "Sapling", "Stump", "FernTuft",
+    "SplinteredTrunk", "FallenCanopy", "BrokenWall",
+    "BrokenBattlement", "RoofDebris", "TowerChunk",
 ]
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

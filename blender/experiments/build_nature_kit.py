@@ -4,10 +4,12 @@ Run headless:
   blender -b --factory-startup --python build_nature_kit.py -- \
       [--glb <path>] [--metrics <path>] [--contact <path>] [--no-render]
 
-The kit is one GLB with 19 named piece nodes (PineA, BroadleafA, Bridge,
+The kit is one GLB with 25 named piece nodes (PineA, BroadleafA, Bridge,
 RuinArch, DeadTree, Sapling, Stump, FernTuft, and so on). The first 15
-names are the original contract and stay stable for game code; the last
-four are optional extras. Every piece is an Empty root at the origin with mesh
+names are the original contract and stay stable for game code; the rest
+are optional extras, including six broken state pieces for destruction
+swaps: SplinteredTrunk, FallenCanopy, BrokenWall, BrokenBattlement,
+RoofDebris and TowerChunk. Every piece is an Empty root at the origin with mesh
 children grouped by subgroup and shared material, so Three.js code can find
 a piece with getObjectByName, clone it, and place the clone. Tree canopies
 are named subgroups (for example PineA_Canopy) whose origin sits at the
@@ -225,11 +227,14 @@ def make_materials():
     # leaf dabs. Dark and light variants sit side by side inside one crown
     # so the silhouette breaks up instead of reading as one flat mass.
     tex_material("PineNeedles", (0.10, 0.30, 0.20), (0.04, 0.15, 0.10),
-                 (0.22, 0.50, 0.32), 71, "needle", 128, 0.94, 0.55)
+                 (0.22, 0.50, 0.32), 71, "needle", 128, 0.94, 0.55,
+                 double_sided=True)
     tex_material("PineNeedlesLight", (0.17, 0.44, 0.25), (0.07, 0.23, 0.13),
-                 (0.36, 0.66, 0.38), 72, "needle", 64, 0.92, 0.55)
+                 (0.36, 0.66, 0.38), 72, "needle", 64, 0.92, 0.55,
+                 double_sided=True)
     tex_material("PineNeedlesDark", (0.06, 0.20, 0.14), (0.02, 0.09, 0.06),
-                 (0.14, 0.34, 0.22), 76, "needle", 64, 0.96, 0.55)
+                 (0.14, 0.34, 0.22), 76, "needle", 64, 0.96, 0.55,
+                 double_sided=True)
     tex_material("LeafGreen", (0.20, 0.48, 0.18), (0.09, 0.26, 0.09),
                  (0.42, 0.72, 0.28), 73, "leaf", 128, 0.92, 0.5,
                  double_sided=True)
@@ -274,6 +279,11 @@ def make_materials():
     make_material("Cattail", (0.36, 0.22, 0.12), 0.95)
     make_material("LilyPad", (0.18, 0.52, 0.28), 0.75, double_sided=True)
     make_material("Rope", (0.62, 0.50, 0.32), 0.97)
+    # Broken state pieces: fired roof tile and scorched timber.
+    tex_material("RoofTile", (0.62, 0.26, 0.16), (0.34, 0.13, 0.08),
+                 (0.84, 0.46, 0.28), 97, "wood", 64, 0.90, 0.6)
+    tex_material("CharredWood", (0.16, 0.12, 0.10), (0.05, 0.04, 0.03),
+                 (0.34, 0.26, 0.20), 98, "bark", 64, 0.98, 0.5)
 
 # ------------------------------------------------------------- mesh builder
 # Geometry accumulates into buckets keyed by (subgroup, material). Each
@@ -538,7 +548,8 @@ class Piece:
             center = (b + lean * (t * t)
                       + side * (sway * math.sin(t * 2.7 + phase) * t)
                       + Vector((0, 0, -drop * t)))
-            w = width * 0.5 * math.sin(math.pi * (0.10 + 0.90 * t)) ** 0.75
+            w = width * 0.5 * (0.38 + 0.62 * math.sin(
+                math.pi * (0.08 + 0.84 * t)) ** 0.75)
             fold = out * (w * 0.38)
             verts.append(center - side * w - fold)
             verts.append(center + side * w - fold)
@@ -825,38 +836,52 @@ PINE_MATS = ["PineNeedles", "PineNeedles", "PineNeedlesLight",
              "PineNeedlesDark"]
 
 def _pine_whorls(b, levels, trunk_x, wind_yaw):
-    """Asymmetric branch whorls carrying flat drooping needle pads.
+    """Asymmetric branch whorls carrying wide flat needle pads.
 
-    Levels are (height, branch length, branch count). Branch length
-    follows a wind factor, so one side of the tree reaches farther and
-    the opposite side stays short and sparse.
+    Levels are (height, branch length, branch count, pad scale). Pad
+    width deliberately does not taper with height: a middle or upper
+    layer is often the widest, some branches are missing, and the pads
+    are broad shallow shelves with a hanging needle skirt, so the
+    crown outline is a stack of offset shelves and never the straight
+    sided triangle of a cone tree.
     """
     rng = b.rng
-    for wi, (z, length, count) in enumerate(levels):
+    for wi, (z, length, count, pad_scale) in enumerate(levels):
         base_x = trunk_x(z)
         for i in range(count):
+            if rng.random() < 0.16:
+                continue
             a = (2 * math.pi * i / count + wi * 0.83
-                 + rng.uniform(-0.30, 0.30))
-            wind = 0.78 + 0.42 * (0.5 + 0.5 * math.cos(a - wind_yaw))
-            blen = length * wind * rng.uniform(0.82, 1.12)
-            direction = (math.cos(a), math.sin(a), rng.uniform(0.0, 0.22))
-            end = branch(b, (base_x, 0.03, z), direction, blen, 0.070,
-                         "BarkDark", droop=0.34, upturn=0.20, sides=4)
-            pad_r = blen * rng.uniform(0.40, 0.48)
-            center = end + Vector((math.cos(a) * pad_r * 0.35,
-                                   math.sin(a) * pad_r * 0.35,
-                                   rng.uniform(-0.02, 0.14)))
+                 + rng.uniform(-0.34, 0.34))
+            wind = 0.72 + 0.55 * (0.5 + 0.5 * math.cos(a - wind_yaw))
+            blen = length * wind * rng.uniform(0.80, 1.14)
+            direction = (math.cos(a), math.sin(a), rng.uniform(-0.04, 0.18))
+            end = branch(b, (base_x, 0.03, z), direction, blen, 0.075,
+                         "BarkDark", droop=0.30, upturn=0.24, sides=4)
+            pad_r = blen * rng.uniform(0.52, 0.62) * pad_scale
+            center = end + Vector((math.cos(a) * pad_r * 0.30,
+                                   math.sin(a) * pad_r * 0.30,
+                                   rng.uniform(-0.04, 0.16)))
             canopy_cluster(b, tuple(center), pad_r, PINE_MATS,
-                           squash=0.52, lobes=2, droop=0.55, elong=1.18,
+                           squash=0.40, lobes=3, droop=0.62, elong=1.42,
                            yaw=a)
-            # A smaller pad midway along some lower limbs fills the
-            # layer without closing the gaps between whorls.
-            if wi < 2 and rng.random() < 0.35:
-                mid = Vector((base_x, 0.03, z)).lerp(end, 0.52)
-                canopy_cluster(b, (mid.x, mid.y, mid.z + 0.20),
-                               pad_r * 0.72, PINE_MATS, squash=0.50,
-                               seg=5, rings=3, lobes=1, droop=0.5,
-                               elong=1.15, yaw=a + 0.6)
+            # Hanging needle skirt under the pad rim breaks the
+            # underside into uneven teeth instead of a clean cone edge.
+            for k in range(3):
+                sa = a + rng.uniform(-0.85, 0.85)
+                sx = center.x + math.cos(sa) * pad_r * rng.uniform(0.75, 1.15)
+                sy = center.y + math.sin(sa) * pad_r * rng.uniform(0.75, 1.15)
+                b.strand((sx, sy, center.z - pad_r * 0.18),
+                         rng.uniform(0.34, 0.62), rng.uniform(0.26, 0.40),
+                         (math.cos(sa) * 0.16, math.sin(sa) * 0.16, 0),
+                         "PineNeedlesDark" if k else "PineNeedles",
+                         sub="Canopy", rows=3, sway=0.05)
+            if wi < 3 and rng.random() < 0.30:
+                mid = Vector((base_x, 0.03, z)).lerp(end, 0.50)
+                canopy_cluster(b, (mid.x, mid.y, mid.z + 0.24),
+                               pad_r * 0.78, PINE_MATS, squash=0.38,
+                               seg=5, rings=3, lobes=2, droop=0.55,
+                               elong=1.38, yaw=a + 0.6)
 
 def build_pine_a():
     b = new_piece("PineA",
@@ -869,14 +894,18 @@ def build_pine_a():
     roots(b, (0, 0, 0), 6, 1.10, 0.17, "BarkDark", spread=0.78)
     rng = b.rng
     _pine_whorls(b,
-                 [(2.05, 1.90, 4), (2.90, 1.78, 3), (3.75, 1.60, 4),
-                  (4.55, 1.38, 3), (5.30, 1.12, 4), (5.95, 0.84, 3)],
+                 [(2.00, 1.45, 3, 0.92), (2.85, 1.95, 4, 1.14),
+                  (3.70, 1.55, 3, 0.98), (4.55, 1.90, 4, 1.12),
+                  (5.35, 1.40, 3, 1.02), (6.05, 1.55, 3, 1.08)],
                  lambda z: 0.36 * (z / 7.0) ** 2, wind_yaw=0.7)
-    # Crown: three offset pads around the leader, no pointed spike.
-    canopy_cluster(b, (0.40, 0.08, 6.85), 0.52, PINE_MATS, squash=0.62,
-                   lobes=2, droop=0.35, elong=1.1)
-    canopy_cluster(b, (0.18, -0.28, 6.45), 0.46, PINE_MATS, squash=0.48,
-                   lobes=1, droop=0.5, elong=1.25, yaw=2.4)
+    # Crown: a wide flat plateau thrown off the leader axis. The top
+    # shelf is wider than the lowest layer, which kills any cone read.
+    canopy_cluster(b, (0.72, 0.18, 6.82), 0.86, PINE_MATS, squash=0.44,
+                   lobes=3, droop=0.42, elong=1.35, yaw=0.5)
+    canopy_cluster(b, (-0.18, -0.42, 6.48), 0.62, PINE_MATS, squash=0.42,
+                   lobes=2, droop=0.52, elong=1.40, yaw=2.4)
+    canopy_cluster(b, (0.30, 0.62, 6.30), 0.54, PINE_MATS, squash=0.42,
+                   lobes=2, droop=0.52, elong=1.35, yaw=4.1)
     # Bare snapped stubs between the whorls.
     for z, a in ((2.45, 2.9), (3.30, 5.4), (4.15, 1.2), (5.65, 4.0)):
         branch(b, (0.36 * (z / 7.0) ** 2, 0.03, z),
@@ -905,19 +934,20 @@ def build_pine_b():
                (math.cos(a), math.sin(a), 0.26), length, 0.052,
                "BarkPale", droop=0.14, upturn=0.04, sides=4, cap=True)
     _pine_whorls(b,
-                 [(5.30, 1.78, 4), (6.10, 1.58, 3), (6.85, 1.34, 4),
-                  (7.55, 1.04, 3), (8.15, 0.72, 3)],
+                 [(5.15, 1.55, 3, 0.95), (5.95, 2.00, 4, 1.15),
+                  (6.80, 1.50, 3, 1.00), (7.55, 1.80, 4, 1.10),
+                  (8.20, 1.35, 3, 1.05)],
                  lambda z: 0.85 * (z / 8.7) ** 2, wind_yaw=-0.5)
-    canopy_cluster(b, (0.88, -0.16, 8.70), 0.54, PINE_MATS, squash=0.68,
-                   lobes=2, droop=0.32, elong=1.08)
-    canopy_cluster(b, (0.58, 0.22, 8.35), 0.42, PINE_MATS, squash=0.5,
-                   lobes=1, droop=0.5, elong=1.25, yaw=1.1)
+    canopy_cluster(b, (1.22, -0.28, 8.72), 0.88, PINE_MATS, squash=0.44,
+                   lobes=3, droop=0.40, elong=1.38, yaw=-0.4)
+    canopy_cluster(b, (0.42, 0.38, 8.38), 0.60, PINE_MATS, squash=0.42,
+                   lobes=2, droop=0.52, elong=1.40, yaw=1.1)
     # A leaning sapling at the foot keeps the silhouette company.
     b.tube([(1.05, 0.62, -0.1), (1.14, 0.66, 0.85), (1.28, 0.72, 1.65)],
            [0.065, 0.042, 0.018], "Bark", sides=6, ridge=0.04)
     for z, r, yaw in ((0.95, 0.50, 0.4), (1.35, 0.44, 2.2), (1.72, 0.34, 4.0)):
         canopy_cluster(b, (1.10 + z * 0.08, 0.68, z), r, PINE_MATS,
-                       squash=0.46, lobes=2, droop=0.5, elong=1.2, yaw=yaw)
+                       squash=0.40, lobes=2, droop=0.55, elong=1.38, yaw=yaw)
     moss_patches(b, [((-0.52, -0.42, 0.09), 0.26), ((0.64, 0.44, 0.08), 0.22)])
 
 def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(0.92, 1.22),
@@ -928,7 +958,7 @@ def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(0.92, 1.22),
     tips = []
     for a, length, rise in limbs:
         end = branch(b, fork, (math.cos(a), math.sin(a), rise), length,
-                     0.155, bark, droop=0.06, lift=0.20, upturn=0.10,
+                     0.175, bark, droop=0.06, lift=0.20, upturn=0.10,
                      sides=6)
         tips.append((end, 1.0))
         for da, frac in ((-0.58, 0.55), (0.52, 0.46)):
@@ -955,11 +985,11 @@ def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(0.92, 1.22),
         center = end + Vector((rng.uniform(-0.15, 0.15),
                                rng.uniform(-0.15, 0.15),
                                rng.uniform(-0.04, 0.44)))
-        canopy_cluster(b, tuple(center), r, mats, squash=0.82,
+        canopy_cluster(b, tuple(center), r * 0.92, mats, squash=0.70,
                        lobes=3 if scale > 0.9 else 1, droop=0.34,
                        elong=rng.uniform(1.0, 1.22))
     for pos, r in dome:
-        canopy_cluster(b, pos, r, mats, squash=0.78, lobes=2, droop=0.32,
+        canopy_cluster(b, pos, r * 0.88, mats, squash=0.68, lobes=2, droop=0.36,
                        elong=rng.uniform(1.0, 1.2))
 
 def build_broadleaf_a():
@@ -1060,7 +1090,7 @@ def build_willow_a():
         r = rng.uniform(2.05, 2.45)
         x, y = 0.42 + math.cos(a) * r, 0.05 + math.sin(a) * r * 0.94
         b.lobe((x, y, rng.uniform(4.35, 4.75)),
-               (rng.uniform(0.34, 0.46), rng.uniform(0.34, 0.46),
+               (rng.uniform(0.44, 0.58), rng.uniform(0.44, 0.58),
                 rng.uniform(0.62, 0.85)),
                mats[rng.randrange(len(mats))], sub="Canopy", seg=5,
                rings=3, lump=0.24, droop=0.55, under=0.85)
@@ -1074,7 +1104,7 @@ def build_willow_a():
         x, y = 0.42 + math.cos(a) * r, 0.05 + math.sin(a) * r * 0.94
         mat = "WillowLeaf" if rng.random() < 0.72 else "LeafLight"
         b.strand((x, y, rng.uniform(4.30, 5.05)),
-                 rng.uniform(2.15, 3.25), rng.uniform(0.30, 0.47),
+                 rng.uniform(1.95, 3.05), rng.uniform(0.44, 0.64),
                  (math.cos(a) * 0.38, math.sin(a) * 0.38, 0), mat,
                  sub="Canopy", rows=4)
     # Inner shorter layer so the curtain has depth, not one shell.
@@ -1084,7 +1114,7 @@ def build_willow_a():
         x, y = 0.42 + math.cos(a) * r, 0.05 + math.sin(a) * r * 0.94
         mat = "WillowLeaf" if rng.random() < 0.6 else "LeafLight"
         b.strand((x, y, rng.uniform(4.55, 5.25)),
-                 rng.uniform(1.45, 2.35), rng.uniform(0.24, 0.38),
+                 rng.uniform(1.30, 2.15), rng.uniform(0.36, 0.52),
                  (math.cos(a) * 0.30, math.sin(a) * 0.30, 0), mat,
                  sub="Canopy", rows=4)
     moss_patches(b, [((0.88, -0.68, 0.10), 0.32), ((-0.92, 0.58, 0.10), 0.30),
@@ -1108,12 +1138,12 @@ def build_bush_a():
     mats = ["LeafGreen", "LeafLight", "LeafGreen", "LeafLight"]
     # One tall lobe off center, lower lobes spilling to the sides, and
     # a gap low at the front where the twigs show.
-    for pos, r in (((-0.12, 0.05, 0.98), 0.66), ((0.48, -0.30, 0.66), 0.52),
+    for pos, r in (((-0.20, 0.08, 1.08), 0.62), ((0.48, -0.30, 0.66), 0.52),
                    ((-0.58, 0.30, 0.60), 0.50), ((0.22, 0.52, 0.58), 0.46),
-                   ((-0.34, -0.50, 0.52), 0.44), ((0.72, 0.28, 0.48), 0.40),
+                   ((-0.34, -0.50, 0.52), 0.44), ((0.78, 0.30, 0.40), 0.42),
                    ((-0.78, -0.18, 0.44), 0.38)):
-        canopy_cluster(b, pos, r, mats, squash=0.82, seg=5, rings=4,
-                       lobes=2, droop=0.30, elong=1.12)
+        canopy_cluster(b, pos, r, mats, squash=0.72, seg=5, rings=4,
+                       lobes=2, droop=0.36, elong=1.24)
     for i in range(11):
         a = rng.uniform(0, 2 * math.pi)
         r = rng.uniform(0.35, 0.78)
@@ -1327,8 +1357,13 @@ def build_dead_tree():
     roots(b, (0, 0, 0), 5, 1.25, 0.18, "BarkDark", spread=0.85)
     rng = b.rng
     # Snapped crown: a pale splinter cone where the top broke off.
-    b.tube([(-0.40, 0.15, 4.45), (-0.46, 0.17, 4.95), (-0.50, 0.18, 5.22)],
-           [0.11, 0.055, 0.008], "BarkPale", sides=7, ridge=0.08)
+    for dx, dy, top_z, lean in ((0.0, 0.0, 5.05, 0.10), (-0.09, 0.05, 4.82, -0.16),
+                                (0.08, -0.06, 4.90, 0.22), (-0.03, -0.09, 4.68, 0.05),
+                                (0.05, 0.09, 4.74, -0.08)):
+        b.tube([(-0.40 + dx, 0.15 + dy, 4.38),
+                (-0.44 + dx + lean * 0.4, 0.16 + dy, (4.38 + top_z) / 2),
+                (-0.46 + dx + lean, 0.17 + dy, top_z)],
+               [0.055, 0.034, 0.006], "BarkPale", sides=4, ridge=0.08)
     limbs = [(0.5, 3.45, 1.50, 0.48), (1.9, 3.85, 1.32, 0.62),
              (3.3, 3.20, 1.62, 0.40), (4.6, 4.05, 1.15, 0.70),
              (5.7, 2.75, 1.25, 0.34)]
@@ -1375,16 +1410,18 @@ def build_sapling():
     roots(b, (0, 0, 0), 4, 0.42, 0.045, "BarkDark", spread=0.30)
     rng = b.rng
     mats = ["LeafLight", "LeafGreen", "LeafLight"]
-    for a, z, length in ((0.6, 1.55, 0.72), (2.4, 1.85, 0.62),
-                         (4.1, 1.70, 0.80), (5.5, 2.10, 0.52)):
+    for a, z, length in ((0.6, 1.50, 0.85), (2.4, 1.95, 0.55),
+                         (4.4, 1.68, 0.92)): 
         end = branch(b, (0.30 * (z / 2.55) ** 2, 0.03, z),
                      (math.cos(a), math.sin(a), 0.55), length, 0.032,
                      "Bark", droop=0.16, lift=0.14, upturn=0.14, sides=4)
         canopy_cluster(b, (end.x, end.y, end.z + 0.16),
                        rng.uniform(0.40, 0.52), mats, squash=0.78, seg=5,
                        rings=4, lobes=2, droop=0.32, elong=1.12, yaw=a)
-    canopy_cluster(b, (0.34, 0.07, 2.72), 0.46, mats, squash=0.84, seg=5,
-                   rings=4, lobes=2, droop=0.30, elong=1.05)
+    canopy_cluster(b, (0.52, -0.10, 2.66), 0.50, mats, squash=0.66, seg=5,
+                   rings=4, lobes=2, droop=0.38, elong=1.30, yaw=0.4)
+    branch(b, (0.24, 0.05, 2.20), (-0.8, 0.45, 0.55), 0.55, 0.026,
+           "BarkPale", droop=0.12, upturn=0.05, sides=4, cap=True)
     # Fern fronds and moss at the foot.
     for i in range(5):
         a = 2 * math.pi * i / 5 + rng.uniform(-0.3, 0.3)
@@ -1441,14 +1478,14 @@ def build_fern_tuft():
     for i in range(10):
         a = 2 * math.pi * i / 10 + rng.uniform(-0.22, 0.22)
         b.frond((0, 0, 0.10), a, rng.uniform(0.72, 0.92),
-                rng.uniform(0.42, 0.58), rng.uniform(0.24, 0.32),
+                rng.uniform(0.40, 0.56), rng.uniform(0.32, 0.42),
                 "LeafGreen" if i % 3 else "LeafLight", sub="Canopy",
                 rows=5)
     # Inner ring: shorter, more upright fronds.
     for i in range(7):
         a = 2 * math.pi * i / 7 + 0.45 + rng.uniform(-0.25, 0.25)
         b.frond((0, 0, 0.14), a, rng.uniform(0.45, 0.62),
-                rng.uniform(0.52, 0.70), rng.uniform(0.20, 0.27),
+                rng.uniform(0.50, 0.68), rng.uniform(0.26, 0.34),
                 "LeafLight" if i % 2 else "LeafGreen", sub="Canopy",
                 rows=5)
     # Two young fiddleheads curling up from the crown.
@@ -1680,6 +1717,259 @@ def build_ruin_column():
                      ((-0.55, 0.55, 0.30), 0.26)])
     small_mushrooms(b, (-0.85, 0.70, 0), 2, spread=0.3, scale=0.8)
 
+# ------------------------------------------------------- broken state pieces
+# Destruction swaps. Same origin convention: ground center, front -Y.
+# Game code can drop one of these where a tree or structure was smashed
+# and hide the intact piece, so damage reads as a physical aftermath.
+
+def _splinters(b, base, count, height, spread, mat="BarkPale", r0=0.05):
+    rng = b.rng
+    bx, by, bz = base
+    for i in range(count):
+        a = 2 * math.pi * i / count + rng.uniform(-0.3, 0.3)
+        lean = rng.uniform(0.05, spread)
+        top = bz + height * rng.uniform(0.55, 1.0)
+        b.tube([(bx + math.cos(a) * 0.07, by + math.sin(a) * 0.07, bz),
+                (bx + math.cos(a) * lean * 0.5,
+                 by + math.sin(a) * lean * 0.5, (bz + top) / 2),
+                (bx + math.cos(a) * lean, by + math.sin(a) * lean, top)],
+               [r0, r0 * 0.6, 0.006], mat, sides=4, ridge=0.08)
+
+def _rubble(b, count, radius, mats=("RuinStone", "RuinStoneDark"),
+            size=(0.14, 0.34), y_scale=0.75):
+    rng = b.rng
+    for i in range(count):
+        a = rng.uniform(0, 2 * math.pi)
+        r = radius * math.sqrt(rng.uniform(0.08, 1.0))
+        s = rng.uniform(*size)
+        b.blob((math.cos(a) * r, math.sin(a) * r * y_scale, s * 0.32),
+               (s, s * rng.uniform(0.7, 1.0), s * 0.62),
+               mats[rng.randrange(len(mats))], seg=5, rings=3,
+               jitter=0.30, rot=(rng.uniform(-0.4, 0.4),
+                                 rng.uniform(-0.4, 0.4),
+                                 rng.uniform(0, 3.14)))
+
+def build_splintered_trunk():
+    b = new_piece("SplinteredTrunk",
+                  "Ground center at the trunk base. Snapped trunk about "
+                  "2.6 m tall with a fan of pale splinters, scorched "
+                  "bark, torn roots and the fallen top section lying "
+                  "beside it. Swap in where a tree was smashed.",
+                  201)
+    trunk(b, 2.05, 0.40, 0.17, bend=(0.22, -0.06), mat="CharredWood",
+          sides=8, flare=1.45)
+    roots(b, (0, 0, 0), 6, 1.25, 0.18, "CharredWood", spread=0.80)
+    _splinters(b, (0.20, -0.05, 1.95), 9, 0.75, 0.34, r0=0.055)
+    _splinters(b, (0.20, -0.05, 1.90), 5, 0.45, 0.20, mat="Bark", r0=0.04)
+    rng = b.rng
+    # One torn limb still attached, hanging by bark.
+    branch(b, (0.10, 0.02, 1.55), (0.9, -0.35, 0.55), 1.15, 0.075,
+           "CharredWood", droop=0.55, upturn=0.02, sides=5, cap=True)
+    # Fallen top section on the ground, splintered at both ends.
+    b.tube([(0.85, 0.75, 0.20), (1.75, 1.05, 0.17), (2.65, 1.30, 0.15)],
+           [0.16, 0.12, 0.07], "CharredWood", sides=7, ridge=0.06)
+    _splinters(b, (0.85, 0.75, 0.20), 5, 0.34, 0.30, r0=0.035)
+    for i in range(4):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.8, 1.7)
+        b.blob((math.cos(a) * r, math.sin(a) * r, 0.05),
+               (rng.uniform(0.16, 0.30), 0.12, 0.06), "CharredWood",
+               seg=5, rings=3, jitter=0.3)
+    moss_patches(b, [((-0.62, -0.48, 0.09), 0.26), ((0.55, 0.62, 0.08), 0.22)])
+
+def build_fallen_canopy():
+    b = new_piece("FallenCanopy",
+                  "Ground center under the fallen crown. A smashed "
+                  "broadleaf crown lying flat about 5.5 m wide and "
+                  "1.4 m tall: snapped limbs, flattened leaf clusters "
+                  "and scattered leaves. Swap in where a canopy fell.",
+                  202)
+    b.subgroup("Canopy", (0, 0, 0.35))
+    rng = b.rng
+    # Trunk section entering from the -X side, snapped end toward +X.
+    b.tube([(-2.7, 0.25, 0.42), (-1.7, 0.10, 0.38), (-0.8, 0.0, 0.34)],
+           [0.30, 0.25, 0.19], "BarkDark", sides=8, ridge=0.06)
+    _splinters(b, (-0.8, 0.0, 0.34), 6, 0.42, 0.30, r0=0.04)
+    mats = ["LeafGreen", "LeafLight", "LeafGreen", "LeafAutumn"]
+    # Limbs splayed flat on the ground.
+    for a, length in ((0.25, 2.5), (1.15, 2.1), (2.2, 1.9), (3.4, 2.3),
+                      (4.5, 2.0), (5.6, 2.4)):
+        end = branch(b, (-0.7, 0.0, 0.36),
+                     (math.cos(a), math.sin(a), 0.10), length, 0.11,
+                     "Bark", droop=0.30, upturn=0.10, sides=5)
+        canopy_cluster(b, (end.x, end.y, 0.55),
+                       rng.uniform(0.85, 1.15), mats, squash=0.42,
+                       lobes=3, droop=0.45, elong=1.30, yaw=a)
+    canopy_cluster(b, (0.25, -0.15, 0.85), 1.25, mats, squash=0.48,
+                   lobes=3, droop=0.42, elong=1.25)
+    canopy_cluster(b, (-1.15, 0.75, 0.62), 0.95, mats, squash=0.45,
+                   lobes=2, droop=0.45, elong=1.3, yaw=2.0)
+    # Scattered leaf litter around the wreck.
+    for i in range(9):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(1.6, 2.9)
+        b.lobe((math.cos(a) * r, math.sin(a) * r * 0.8, 0.04),
+               (rng.uniform(0.30, 0.52), rng.uniform(0.24, 0.40), 0.07),
+               mats[rng.randrange(len(mats))], seg=6, rings=3,
+               lump=0.22, droop=0.08)
+
+def _wall_courses(b, heights, width, thickness, course_h=0.46,
+                  block_w=0.92, hole=None):
+    """Stacked stone courses with a jagged top profile. Heights are the
+    course count per column; hole is (col, row) blocks to skip."""
+    rng = b.rng
+    cols = len(heights)
+    for col, rows in enumerate(heights):
+        x = -width / 2 + block_w * (col + 0.5)
+        for row in range(rows):
+            if hole and (col, row) in hole:
+                continue
+            z = course_h * (row + 0.5)
+            mat = "RuinStone" if (row + col) % 2 else "RuinStoneDark"
+            _stone_block(b, (x + rng.uniform(-0.02, 0.02),
+                             rng.uniform(-0.02, 0.02), z),
+                         (block_w - 0.05, thickness, course_h - 0.04),
+                         mat, tilt=0.018)
+
+def build_broken_wall():
+    b = new_piece("BrokenWall",
+                  "Ground center under the wall middle. Smashed stone "
+                  "wall about 5.5 m wide, 0.75 m thick, jagged top "
+                  "between 1.4 m and 3.2 m with a breach hole and "
+                  "rubble at the foot. Runs along X, front faces -Y.",
+                  203)
+    _wall_courses(b, [3, 5, 7, 6, 4, 2], 5.52, 0.75,
+                  hole={(2, 2), (3, 2), (3, 3)})
+    # Cracked lintel timber wedged across the breach.
+    b.box((0.35, -0.10, 1.78), (2.3, 0.20, 0.24), "CharredWood",
+          rot=(0.06, -0.14, 0.05))
+    b.box((-1.85, 0.05, 2.62), (1.5, 0.18, 0.20), "BridgeWoodDark",
+          rot=(-0.05, 0.20, -0.04))
+    _rubble(b, 16, 2.9, y_scale=0.42)
+    _stone_block(b, (1.55, -1.05, 0.30), (0.95, 0.72, 0.58), "RuinStone",
+                 yaw=0.6, tilt=0.14)
+    _stone_block(b, (-2.15, -0.95, 0.24), (0.80, 0.65, 0.46),
+                 "RuinStoneDark", yaw=-0.4, tilt=0.12)
+    moss_patches(b, [((-2.2, -0.42, 1.25), 0.30), ((0.9, -0.42, 0.55), 0.26),
+                     ((2.35, -0.40, 0.85), 0.24)])
+
+def build_broken_battlement():
+    b = new_piece("BrokenBattlement",
+                  "Ground center under the wall middle. Castle wall "
+                  "walk segment about 5.5 m wide and 2.9 m tall with "
+                  "merlons standing, snapped and missing, corbels "
+                  "under the parapet and rubble below. Runs along X, "
+                  "front faces -Y.",
+                  204)
+    _wall_courses(b, [4, 4, 4, 4, 4, 4], 5.52, 0.85)
+    # Wall walk slab and corbel row under the parapet.
+    b.box((0, 0.06, 1.98), (5.6, 1.15, 0.26), "RuinStone")
+    for i in range(6):
+        x = -2.3 + i * 0.92
+        b.box((x, -0.52, 1.78), (0.34, 0.30, 0.34), "RuinStoneDark",
+              rot=(0.10, 0, 0))
+    # Merlons: two standing, one snapped low, one tilted, two gone.
+    merlons = [(-2.30, 0.82, 0.0), (-1.38, 0.34, 0.06), (0.46, 0.82, -0.03),
+               (1.38, 0.70, 0.16), (2.30, 0.22, -0.05)]
+    for x, h, tilt in merlons:
+        _stone_block(b, (x, -0.28, 2.11 + h / 2), (0.58, 0.42, h),
+                     "RuinStone", tilt=abs(tilt) + 0.01)
+        if h > 0.6:
+            b.box((x, -0.28, 2.16 + h), (0.66, 0.50, 0.12),
+                  "RuinStoneDark", rot=(0, tilt, 0))
+    # A fallen merlon and rubble in front.
+    _stone_block(b, (-0.65, -1.25, 0.30), (0.60, 0.45, 0.85), "RuinStone",
+                 yaw=0.5, tilt=0.5)
+    _rubble(b, 14, 2.8, y_scale=0.40)
+    moss_patches(b, [((-1.9, -0.50, 1.55), 0.28), ((1.75, -0.50, 0.80), 0.25),
+                     ((0.2, -0.50, 2.05), 0.22)])
+
+def build_roof_debris():
+    b = new_piece("RoofDebris",
+                  "Ground center under the pile. Collapsed roof wreck "
+                  "about 4.6 m wide and 1.3 m tall: crossed charred "
+                  "beams, broken planks, scattered terracotta tiles "
+                  "and stone chunks.",
+                  205)
+    rng = b.rng
+    # Crossed main beams, one snapped and sagging.
+    b.box((0, 0, 0.62), (4.4, 0.26, 0.30), "CharredWood",
+          rot=(0.04, 0.10, 0.28))
+    b.box((-0.25, 0.15, 0.78), (4.0, 0.24, 0.28), "BridgeWoodDark",
+          rot=(-0.05, -0.07, -0.42))
+    b.box((0.9, -0.5, 0.38), (2.2, 0.22, 0.24), "CharredWood",
+          rot=(0.10, 0.28, 1.05))
+    _splinters(b, (-2.05, -0.55, 0.85), 5, 0.30, 0.26, mat="BridgeWood",
+               r0=0.035)
+    # Broken planks leaning and flat.
+    for i in range(9):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.3, 1.7)
+        b.box((math.cos(a) * r, math.sin(a) * r * 0.75,
+               rng.uniform(0.16, 0.72)),
+              (rng.uniform(1.1, 2.0), 0.30, 0.07),
+              "BridgeWood" if i % 3 else "BridgeWoodDark",
+              rot=(rng.uniform(-0.35, 0.35), rng.uniform(-0.30, 0.30),
+                   rng.uniform(0, 3.14)))
+    # Terracotta tiles: curved shards approximated by tilted thin boxes
+    # in two tones, piled thicker on one side.
+    for i in range(26):
+        a = rng.uniform(0, 2 * math.pi)
+        r = 1.95 * math.sqrt(rng.uniform(0.02, 1.0))
+        x = math.cos(a) * r - 0.25
+        y = math.sin(a) * r * 0.72
+        z = 0.10 + max(0.0, 0.55 - r * 0.24) * rng.uniform(0.4, 1.0)
+        b.box((x, y, z), (0.42, 0.30, 0.055),
+              "RoofTile" if i % 4 else "BridgeWoodDark",
+              rot=(rng.uniform(-0.55, 0.55), rng.uniform(-0.45, 0.45),
+                   rng.uniform(0, 3.14)))
+    _rubble(b, 8, 2.2, y_scale=0.65, size=(0.12, 0.28))
+    moss_patches(b, [((1.55, 0.85, 0.10), 0.24), ((-1.75, -0.75, 0.09), 0.22)])
+
+def build_tower_chunk():
+    b = new_piece("TowerChunk",
+                  "Ground center at the tower base. Broken round tower "
+                  "stump about 3.4 m across and 4.1 m tall with an "
+                  "uneven snapped rim, two surviving merlons, a dark "
+                  "window slot and rubble at the foot.",
+                  206)
+    rng = b.rng
+    # Tapered drum in stacked stone bands.
+    b.lathe((0, 0, -0.15),
+            [(1.78, 0.0), (1.72, 0.55), (1.62, 1.45), (1.56, 2.35),
+             (1.52, 3.05)],
+            "RuinStone", seg=16)
+    b.lathe((0, 0, 1.38), [(1.66, 0.0), (1.68, 0.16), (1.60, 0.30)],
+            "RuinStoneDark", seg=16)
+    # Jagged rim blocks at uneven heights around the top edge.
+    rim = [0.55, 0.18, 0.72, 0.30, 0.10, 0.62, 0.38, 0.85, 0.22, 0.48,
+           0.12, 0.66]
+    for i, h in enumerate(rim):
+        a = 2 * math.pi * i / len(rim)
+        x, y = math.cos(a) * 1.42, math.sin(a) * 1.42
+        _stone_block(b, (x, y, 2.90 + h / 2), (0.72, 0.40, h + 0.25),
+                     "RuinStone" if i % 2 else "RuinStoneDark",
+                     yaw=-a, tilt=0.05)
+    # Two surviving merlons on the high side.
+    for a in (2.35, 3.65):
+        x, y = math.cos(a) * 1.42, math.sin(a) * 1.42
+        _stone_block(b, (x, y, 3.85), (0.55, 0.38, 0.62), "RuinStone",
+                     yaw=-a, tilt=0.03)
+    # Dark window slot on the front with a stone sill.
+    b.box((0.35, -1.56, 2.05), (0.52, 0.22, 0.95), "CharredWood")
+    b.box((0.35, -1.62, 1.52), (0.72, 0.30, 0.16), "RuinStoneDark")
+    b.box((0.35, -1.60, 2.60), (0.72, 0.28, 0.18), "RuinStone")
+    # Crack of missing stones running down one side.
+    for z, x in ((2.55, -1.30), (2.05, -1.42), (1.55, -1.36)):
+        b.box((x, -0.72, z), (0.55, 0.30, 0.48), "CharredWood",
+              rot=(0.08, 0.1, 0.5))
+    _rubble(b, 18, 2.6, y_scale=0.85)
+    _stone_block(b, (1.95, -1.15, 0.34), (0.95, 0.70, 0.66), "RuinStone",
+                 yaw=0.7, tilt=0.16)
+    moss_patches(b, [((-1.15, -1.15, 0.85), 0.34), ((1.25, -0.95, 1.65), 0.28),
+                     ((0.15, -1.55, 0.45), 0.30)])
+    small_mushrooms(b, (-1.85, -0.85, 0), 2, spread=0.35, scale=0.85)
+
 # ------------------------------------------------------------- build export
 
 BUILDERS = [
@@ -1688,6 +1978,8 @@ BUILDERS = [
     build_mushroom_cluster, build_fallen_log, build_bridge,
     build_ruin_arch, build_ruin_column, build_reeds, build_lily_pad,
     build_dead_tree, build_sapling, build_stump, build_fern_tuft,
+    build_splintered_trunk, build_fallen_canopy, build_broken_wall,
+    build_broken_battlement, build_roof_debris, build_tower_chunk,
 ]
 
 def create_objects():
@@ -1765,7 +2057,11 @@ def write_metrics(glb_bytes):
             "z=0 at the water surface. DeadTree, Sapling, Stump and "
             "FernTuft are optional extra pieces with the same origin "
             "convention; Sapling and FernTuft also carry a canopy "
-            "subgroup for wind sway."),
+            "subgroup for wind sway. Broken state pieces "
+            "SplinteredTrunk, FallenCanopy, BrokenWall, "
+            "BrokenBattlement, RoofDebris and TowerChunk share the "
+            "ground center origin for destruction swaps; FallenCanopy "
+            "carries a canopy subgroup."),
         "materials": sorted(MATS),
         "textures": [{"name": img.name, "size": list(img.size)}
                      for img in bpy.data.images],
@@ -1787,6 +2083,8 @@ def write_metrics(glb_bytes):
 CONTACT_ROWS = [
     ["PineA", "PineB", "BroadleafA", "BroadleafB", "WillowA"],
     ["BushA", "DeadTree", "Sapling", "Stump", "FernTuft"],
+    ["SplinteredTrunk", "FallenCanopy", "BrokenWall",
+     "BrokenBattlement", "RoofDebris", "TowerChunk"],
 ]
 
 # Forest cluster placements: (piece, x, y, scale, yaw degrees). Ground
@@ -1848,10 +2146,12 @@ def render_contact(roots):
         obj.data.materials.append(mat)
         return obj
 
-    add_box("ReviewBackdrop", (0, 13, 20), (104, 1.5, 60), backdrop_mat)
+    add_box("ReviewBackdrop", (0, 13, 26), (112, 1.5, 78), backdrop_mat)
     piece_by_name = {p.name: p for p in PIECES}
-    col_x = [-27.2, -13.6, 0, 13.6, 27.2]
-    row_base = [27.6, 17.4]
+    row_cols = [[-27.2, -13.6, 0, 13.6, 27.2],
+                [-27.2, -13.6, 0, 13.6, 27.2],
+                [-34.0, -20.4, -6.8, 6.8, 20.4, 34.0]]
+    row_base = [38.6, 28.6, 17.8]
     label_spots = []
     # Forest clones first, while the originals still sit at the origin.
     forest_base = 1.6
@@ -1867,21 +2167,22 @@ def render_contact(roots):
     # Catalog rows: each piece scaled to fit its cell, not relative.
     for row, names in enumerate(CONTACT_ROWS):
         for col, name in enumerate(names):
+            col_x = row_cols[row][col]
             piece = piece_by_name[name]
             lo, hi = piece.bbox()
             size = hi - lo
-            cell_h = 8.2 if row == 0 else 6.4
+            cell_h = (8.2, 7.2, 8.6)[row]
             scale = min(11.6 / max(size.x, 0.01),
                         cell_h / max(size.z, 0.01),
-                        5.2 if row == 0 else 2.6)
+                        (5.2, 3.4, 3.2)[row])
             root = roots[name]
             root.scale = (scale, scale, scale)
-            root.location = (col_x[col] - (lo.x + hi.x) / 2 * scale,
+            root.location = (col_x - (lo.x + hi.x) / 2 * scale,
                              -(lo.y + hi.y) / 2 * scale,
                              row_base[row] + 0.18 - lo.z * scale)
-            add_box("ReviewPlinth_" + name, (col_x[col], 0, row_base[row]),
+            add_box("ReviewPlinth_" + name, (col_x, 0, row_base[row]),
                     (12.4, 6.8, 0.36), plinth_mat)
-            label_spots.append((name, col_x[col], row_base[row] - 1.05))
+            label_spots.append((name, col_x, row_base[row] - 1.05))
     # Pieces not in the catalog rows stay hidden behind the backdrop.
     shown = {n for row in CONTACT_ROWS for n in row}
     for name, root in roots.items():
@@ -1890,12 +2191,12 @@ def render_contact(roots):
 
     cam_data = bpy.data.cameras.new("ReviewCam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = 78.0
+    cam_data.ortho_scale = 92.0
     cam_data.clip_end = 320
     cam = bpy.data.objects.new("ReviewCam", cam_data)
     bpy.context.collection.objects.link(cam)
     scene.camera = cam
-    target = Vector((0, 0, 18.6))
+    target = Vector((0, 0, 24.5))
     direction = Vector((0.300, -0.920, 0.250)).normalized()
     cam.location = target + direction * 100
     cam.rotation_euler = (target - cam.location).to_track_quat(
@@ -1917,9 +2218,9 @@ def render_contact(roots):
 
     for name, x, z in label_spots:
         add_label(name, (x, -4.2, z), 0.92, label_mat)
-    add_label("Arcanum Nature Kit", (0, -4.2, 38.4), 2.1, title_mat)
+    add_label("Arcanum Nature Kit", (0, -4.2, 50.6), 2.1, title_mat)
     add_label("Catalog rows at display scale, forest at relative scale",
-              (0, -4.2, 36.5), 0.95, label_mat)
+              (0, -4.2, 48.7), 0.95, label_mat)
 
     sun_data = bpy.data.lights.new("ReviewSun", "SUN")
     sun_data.energy = 3.4
@@ -1959,7 +2260,7 @@ def render_contact(roots):
     scene.cycles.caustics_reflective = False
     scene.cycles.caustics_refractive = False
     scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1240
+    scene.render.resolution_y = 1500
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
     os.makedirs(os.path.dirname(CONTACT_PATH), exist_ok=True)

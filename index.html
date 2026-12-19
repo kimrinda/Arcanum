@@ -558,6 +558,521 @@
   .menu-actions button:hover{color:#4d0f14;border-color:#7a1f24;filter:brightness(1.05)}
   @media (max-height:500px){.wax-seal{width:40px;height:40px;font-size:20px}
     .eyebrow{padding:6px 26px}}
+
+/* ==========================================================================
+   Arcanum 2.3.0 phone landscape UI override proposal
+   Append this block at the very end of the existing style element.
+   It changes no colors or artwork. It only reserves non-overlapping zones,
+   bounds every dialog, and keeps close controls visible while content scrolls.
+
+   DOM notes for the integrator:
+   1. No new DOM is required for this block. Modal state is detected with
+      body:has(...), supported by current Chrome on Android and Safari 16.4+.
+   2. Optional robust fallback: toggle body.modal-open from openPanel,
+      closePanel, openSettings, closeSettings, openStats, and closeStats,
+      then add body.modal-open beside each body:has(...) selector below.
+   3. Optional panel structure for a true fixed header and footer:
+      .panel-head, .panel-body, .panel-foot inside each panel, with the
+      existing h3 in the head, existing content in the body, and the existing
+      close button in the foot. Rules for those classes are included.
+   4. Remove the two inline margin-top styles on #bars .label, or keep them;
+      the override below uses !important only for those two labels.
+   5. Joystick JS still hardcodes a 29px nub center. Change stickMove and
+      stickEnd to use (stick.clientWidth - nub.clientWidth) / 2, and use a
+      28px travel radius on coarse landscape. CSS alone cannot fix that offset.
+   6. Game over and duel results reuse #overlay .card, so the bounded menu
+      rules also bound game over. There is no separate pause panel in the DOM;
+      settings is the pause surface and is bounded below.
+   ========================================================================== */
+
+/* Bounded dialogs on any short screen, including a short desktop window. */
+@media (max-height: 560px) {
+  .panel,
+  #stats-panel {
+    width: min(860px, 92vw);
+    max-height: 86dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass) rgba(20, 16, 12, .85);
+  }
+  #grimoire-panel {
+    width: min(880px, 92vw);
+    height: 86dvh;
+    max-height: 86dvh;
+  }
+  #codex-panel { width: min(820px, 92vw); }
+  #duel-panel { width: min(560px, 92vw); }
+  #overlay { padding: 0; }
+  #overlay .card {
+    width: min(680px, 92vw);
+    max-height: 86dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Sticky close: visible before, during, and after internal scrolling. */
+  .panel .panel-close,
+  #stats-close,
+  #settings-close {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    min-height: 44px;
+    box-shadow: 0 -10px 18px rgba(42, 33, 24, .28), 0 6px 16px rgba(0, 0, 0, .35);
+  }
+  .panel > h3,
+  #stats-panel > h3,
+  #settings-panel > h3 {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  /* Optional fixed head, scrolling body, fixed foot structure. */
+  .panel:has(> .panel-body),
+  #stats-panel:has(> .panel-body),
+  #settings-panel:has(> .panel-body) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-head, .panel-foot { flex: 0 0 auto; }
+  .panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass) rgba(20, 16, 12, .85);
+  }
+  .panel-foot .panel-close,
+  .panel-foot #stats-close,
+  .panel-foot #settings-close { position: static; }
+}
+
+/* Phone landscape: the four audited viewports all land in this block. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    /* Reserved bottom zones. Skills live only between these two zones. */
+    --zone-l: calc(var(--safe-l) + 102px); /* 8 margin + 88 stick + 6 gap */
+    --zone-r: calc(var(--safe-r) + 182px); /* 6 gap + 168 cluster + 8 margin */
+    --zone-center: calc(var(--zone-l) + (100vw - var(--zone-l) - var(--zone-r)) / 2);
+    --skill-h: clamp(52px, 14dvh, 58px);
+  }
+  body.left-handed {
+    --zone-l: calc(var(--safe-l) + 182px);
+    --zone-r: calc(var(--safe-r) + 102px);
+  }
+
+  /* Scale sliders must not push fixed zones into each other on a phone.
+     The stored setting still applies on larger screens. */
+  #top, #bars, #combo, #skills, #stick, .tbtns button { transform: none; }
+  #skills { transform: translateX(-50%); }
+
+  /* Top row: title plate left, wave plate right, gear in its own rail. */
+  #top {
+    top: calc(8px + var(--safe-t));
+    left: calc(8px + var(--safe-l));
+    right: calc(54px + var(--safe-r));
+    gap: 8px;
+  }
+  body.left-handed #top {
+    left: calc(54px + var(--safe-l));
+    right: calc(8px + var(--safe-r));
+  }
+  .plate { padding: 6px 16px 6px 10px; max-width: 36vw; }
+  .title { font-size: 16px; letter-spacing: .24em; white-space: nowrap; }
+  .sub { font-size: 8px; letter-spacing: .26em; white-space: nowrap; }
+  #stats {
+    padding: 6px 10px 6px 16px;
+    font-size: 14px;
+    letter-spacing: .1em;
+    white-space: nowrap;
+  }
+  #stats small { font-size: 9px; letter-spacing: .12em; }
+  #settings-btn {
+    top: calc(8px + var(--safe-t));
+    right: calc(8px + var(--safe-r));
+    width: 40px;
+    height: 40px;
+    z-index: 18;
+  }
+  #settings-btn svg { width: 22px; height: 22px; }
+  body.left-handed #settings-btn {
+    left: calc(8px + var(--safe-l));
+    right: auto;
+  }
+
+  /* Vitality plate: compact, top left, clear of boss and joystick. */
+  #bars {
+    top: calc(54px + var(--safe-t));
+    bottom: auto;
+    left: calc(8px + var(--safe-l));
+    width: 192px;
+    padding: 7px 12px 7px 10px;
+  }
+  body.left-handed #bars {
+    left: auto;
+    right: calc(8px + var(--safe-r));
+  }
+  #bars .label { font-size: 8px; letter-spacing: .18em; margin-top: 5px !important; }
+  #bars .label:first-child { margin-top: 0 !important; }
+  #bars .bar { height: 9px; margin-top: 3px; }
+  #bars .label:nth-child(5) { display: none; } /* dash word, pips remain */
+  #dash-pips { margin-top: 5px; }
+  #dash-pips i { width: 22px; height: 6px; }
+  #fps {
+    top: calc(128px + var(--safe-t));
+    left: calc(8px + var(--safe-l));
+  }
+  body.left-handed #fps { left: auto; right: calc(8px + var(--safe-r)); }
+  #device-prompt { display: none !important; }
+
+  /* Boss and wave banner: centered, below the top row, clear of #bars. */
+  #boss-hud {
+    top: calc(54px + var(--safe-t));
+    width: min(440px, 42vw);
+  }
+  #boss-hud .boss-name { font-size: 12px; letter-spacing: .22em; white-space: nowrap; }
+  #boss-bar { height: 8px; margin-top: 4px; }
+  #boss-stagger { height: 5px; margin-top: 3px; }
+  #banner { padding: 0 12vw; }
+  #banner > div { transform: translateY(-4dvh); }
+  #banner h1 { font-size: clamp(30px, 11dvh, 54px); letter-spacing: .1em; }
+  #banner p { font-size: 12px; }
+  #badge-toast {
+    top: calc(96px + var(--safe-t));
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    padding: 8px 16px;
+  }
+  #combo {
+    top: calc(96px + var(--safe-t));
+    right: calc(12px + var(--safe-r));
+    bottom: auto;
+    font-size: 22px;
+  }
+  body.left-handed #combo { right: auto; left: calc(12px + var(--safe-l)); }
+  body.focus-bars .letterbox { height: min(6dvh, 24px); }
+  .letterbox { z-index: 3; }
+
+  /* Bottom row, three reserved zones: stick, nine skills, action cluster. */
+  #touch {
+    inset: auto 0 0 0;
+    padding: 0 calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
+    align-items: flex-end;
+  }
+  #stick { width: 88px; height: 88px; flex: 0 0 88px; }
+  #nub { width: 40px; height: 40px; left: 24px; top: 24px; }
+  .tbtns {
+    display: grid;
+    grid-template-columns: 48px 48px 60px;
+    grid-template-rows: 48px 56px;
+    gap: 6px;
+    flex: 0 0 168px;
+  }
+  .tbtns button {
+    width: 100%;
+    height: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 10px;
+    letter-spacing: .06em;
+  }
+  #btn-jump { grid-area: 1 / 1; }
+  #btn-dash { grid-area: 1 / 2; }
+  #btn-ult { grid-area: 1 / 3; width: 100%; height: 100%; font-size: 10px; }
+  #btn-ward { grid-area: 2 / 1 / 3 / 3; border-radius: 999px; }
+  #btn-cast { grid-area: 2 / 3; font-size: 11px; }
+  body.left-handed .tbtns { direction: rtl; }
+  body.left-handed .tbtns button { direction: ltr; }
+
+  #skills {
+    left: var(--zone-center);
+    bottom: calc(8px + var(--safe-b));
+    width: min(560px, calc(100vw - var(--zone-l) - var(--zone-r)));
+    gap: 4px;
+    padding: 6px;
+  }
+  .skill {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: var(--skill-h);
+    gap: 1px;
+  }
+  .skill svg { width: 22px; height: 22px; flex: 0 0 auto; }
+  .skill .name { font-size: 7px; letter-spacing: .02em; line-height: 1.1; }
+  .skill .cost { font-size: 7px; letter-spacing: .02em; line-height: 1.1; }
+  .skill .key {
+    left: 2px;
+    top: 2px;
+    min-width: 14px;
+    padding: 1px 2px;
+    font-size: 8px;
+  }
+  .skill .clip { right: 2px; top: 2px; padding: 1px 2px; font-size: 8px; }
+
+  /* Transient center text sits above the skill bar, inside its zone. */
+  #active-spell {
+    left: var(--zone-center);
+    bottom: calc(82px + var(--safe-b));
+    max-width: calc(100vw - var(--zone-l) - var(--zone-r));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+  #tutorial-hint {
+    left: var(--zone-center);
+    bottom: calc(112px + var(--safe-b));
+    max-width: min(520px, calc(100vw - var(--zone-l) - var(--zone-r)));
+    font-size: 11px;
+    padding: 7px 12px;
+  }
+  body:has(#active-spell.show) #tutorial-hint { opacity: 0; }
+  #update-prompt {
+    left: var(--zone-center);
+    bottom: calc(112px + var(--safe-b));
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+  }
+  #cast-cancel {
+    left: calc(8px + var(--safe-l));
+    right: auto;
+    bottom: calc(104px + var(--safe-b));
+    min-width: 88px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  body.left-handed #cast-cancel {
+    left: auto;
+    right: calc(8px + var(--safe-r));
+  }
+
+  /* Menu and game over card: bounded, scrollable, one action row. */
+  #overlay { z-index: 20; }
+  #overlay .card { padding: 14px 22px 12px; }
+  .eyebrow { padding: 5px 24px; font-size: 9px; letter-spacing: .34em; }
+  .card h1 { font-size: clamp(34px, 10dvh, 46px); margin-top: 6px; }
+  .card h2 { font-size: 10px; letter-spacing: .36em; margin-top: 5px; }
+  .rule { margin: 10px auto 9px; }
+  .card p { font-size: 12.5px; line-height: 1.42; max-width: 580px; }
+  .keys { display: none; }
+  #start {
+    min-width: min(340px, 80vw);
+    min-height: 48px;
+    margin-top: 10px;
+    padding: 8px 26px;
+    font-size: 14px;
+  }
+  .wax-seal { width: 36px; height: 36px; font-size: 18px; }
+  .menu-actions {
+    flex-wrap: nowrap;
+    gap: 7px;
+    margin-top: 9px;
+  }
+  .menu-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 11px;
+    letter-spacing: .08em;
+  }
+  #stats-open { margin-left: 0; }
+  .card .fineprint { margin-top: 8px; font-size: 10px; }
+
+  /* Panels: parchment sheet with a visible kingdom margin on every side. */
+  .panel, #stats-panel {
+    z-index: 40;
+    padding: 0 12px;
+    border-width: 2px;
+    box-shadow: 0 0 0 100vmax rgba(6, 4, 3, .58),
+      0 26px 64px rgba(0, 0, 0, .7), inset 0 0 44px rgba(120, 90, 40, .28);
+  }
+  .panel > h3, #stats-panel > h3 {
+    margin: 0;
+    padding: 8px 2px 4px;
+    font-size: 18px;
+    background: linear-gradient(180deg, #efe3c2 78%, rgba(239, 227, 194, 0));
+  }
+  .panel .panel-sub { margin-bottom: 8px; font-size: 11px; }
+  .panel .panel-close, #stats-close {
+    margin: 6px 0 8px;
+    background: linear-gradient(180deg, #322a23, #1c1712);
+  }
+
+  /* Grimoire and Tab picker are the same panel. Fixed budget:
+     head 34 + loadout 52 + detail 68 + grid + close 58 + gaps.
+     Grid height is whatever remains inside 86dvh, and it scrolls alone. */
+  #grimoire-panel { display: block; }
+  #grimoire-panel.hidden { display: none !important; }
+  #loadout-slots { gap: 6px; margin: 4px 0; }
+  .loadout-slot { min-height: 44px; padding: 4px 2px 3px; }
+  .loadout-slot svg { width: 22px; height: 22px; }
+  .loadout-slot span { font-size: 7.5px; letter-spacing: .04em; }
+  .loadout-slot b { left: 5px; top: 3px; font-size: 11px; }
+  #grimoire-detail {
+    min-height: 68px;
+    grid-template-columns: 58px 1fr auto;
+    gap: 10px;
+    padding: 5px 10px;
+  }
+  .grimoire-hero { width: 50px; height: 50px; }
+  .grimoire-hero svg { width: 34px; height: 34px; }
+  .grimoire-title { font-size: 17px; }
+  .grimoire-verb { margin-top: 3px; padding: 2px 7px; font-size: 8.5px; }
+  .grimoire-glyphs { margin-top: 4px; gap: 5px; }
+  .grimoire-glyph { width: 18px; height: 18px; font-size: 11px; }
+  .grimoire-stats { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .grimoire-stat { min-width: 56px; padding: 4px 7px; }
+  .grimoire-stat b { font-size: 15px; }
+  #grimoire-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 7px;
+    max-height: calc(86dvh - 218px);
+    min-height: 76px;
+    margin-top: 6px !important;
+    padding: 3px 3px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass) rgba(20, 16, 12, .85);
+  }
+  .spell-card { min-height: 84px; padding: 8px 5px 7px; }
+  .spell-card::before { width: 48px; height: 48px; top: 8px; }
+  .spell-card svg { width: 36px; height: 36px; margin-top: 3px; }
+  .spell-card b { margin-top: 8px; font-size: 9.5px; }
+  .spell-card .spell-meta { margin-top: 5px; }
+  .spell-card .role-glyph { width: 20px; height: 20px; font-size: 11px; }
+  .spell-card.locked::after { bottom: 25px; font-size: 7.5px; }
+
+  /* Codex, stats, duel. */
+  #codex-content { grid-template-columns: 1fr 1fr; gap: 10px 20px; font-size: 11.5px; line-height: 1.42; }
+  #stats-content { grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 12px; }
+  .profile-tools { grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+  .profile-tools button, .profile-tools label {
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+  #duel-panel .menu-actions { margin-bottom: 12px; }
+
+  /* Settings is the pause surface: bounded sheet, sticky head and close. */
+  #settings-panel {
+    z-index: 41;
+    top: 50%;
+    right: calc(4vw + var(--safe-r));
+    transform: translateY(-50%);
+    width: min(380px, 92vw);
+    max-height: 86dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass) rgba(20, 16, 12, .85);
+    box-shadow: 0 0 0 100vmax rgba(6, 4, 3, .58),
+      0 26px 64px rgba(0, 0, 0, .7), inset 0 0 44px rgba(120, 90, 40, .28);
+  }
+  body.left-handed #settings-panel {
+    left: calc(4vw + var(--safe-l));
+    right: auto;
+  }
+  #settings-panel > h3 {
+    margin: 0;
+    padding: 12px 2px 6px;
+    background: linear-gradient(180deg, #efe3c2 78%, rgba(239, 227, 194, 0));
+  }
+  .setting-row { min-height: 44px; margin: 4px 0; gap: 12px; }
+  .setting-row label { font-size: 11px; }
+  .setting-select, .setting-toggle, #sound-toggle {
+    min-width: 92px;
+    min-height: 44px;
+  }
+  #settings-panel input[type="range"] { height: 32px; margin: 0; }
+  .setting-actions { gap: 7px; }
+  .setting-actions button { min-height: 44px; padding: 8px 5px; font-size: 11px; }
+  #settings-close { margin: 10px 0 12px; }
+
+  /* A modal owns the screen. Nothing behind it stays tappable. */
+  body:has(.panel:not(.hidden)),
+  body:has(#stats-panel:not(.hidden)),
+  body:has(#settings-panel:not(.hidden)) {
+    --modal-open: 1;
+  }
+  body:has(.panel:not(.hidden)) :is(#top, #bars, #combo, #boss-hud, #skills, #touch, #settings-btn, #cast-cancel, #tutorial-hint, #active-spell, #badge-toast, #update-prompt, #fps),
+  body:has(#stats-panel:not(.hidden)) :is(#top, #bars, #combo, #boss-hud, #skills, #touch, #settings-btn, #cast-cancel, #tutorial-hint, #active-spell, #badge-toast, #update-prompt, #fps),
+  body:has(#settings-panel:not(.hidden)) :is(#top, #bars, #combo, #boss-hud, #skills, #touch, #cast-cancel, #tutorial-hint, #active-spell, #badge-toast, #update-prompt, #fps) {
+    visibility: hidden;
+    pointer-events: none !important;
+  }
+  body:has(.panel:not(.hidden)) #game,
+  body:has(#stats-panel:not(.hidden)) #game,
+  body:has(#settings-panel:not(.hidden)) #game,
+  body:has(#overlay:not(.hidden)) #game { pointer-events: none; }
+
+  /* Menu and game over own the screen too. Gear stays for settings access. */
+  body:has(#overlay:not(.hidden)) :is(#top, #bars, #combo, #boss-hud, #skills, #touch, #cast-cancel, #tutorial-hint, #active-spell, #fps) {
+    visibility: hidden;
+    pointer-events: none !important;
+  }
+}
+
+/* Narrower landscape phones than the audited set: shrink zones first,
+   keep nine skills in one row, accept smaller medallions below 700px. */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 739px) {
+  :root {
+    --zone-l: calc(var(--safe-l) + 94px);
+    --zone-r: calc(var(--safe-r) + 165px);
+  }
+  body.left-handed {
+    --zone-l: calc(var(--safe-l) + 165px);
+    --zone-r: calc(var(--safe-r) + 94px);
+  }
+  #stick { width: 80px; height: 80px; flex-basis: 80px; }
+  #nub { width: 36px; height: 36px; left: 22px; top: 22px; }
+  .tbtns {
+    grid-template-columns: 44px 44px 54px;
+    grid-template-rows: 44px 52px;
+    gap: 5px;
+    flex-basis: 152px;
+  }
+  #skills { gap: 3px; padding: 5px; }
+  #bars { width: 172px; }
+  #boss-hud { width: min(380px, 40vw); }
+}
+
+/* Portrait: rotate gate above every game surface except boot failure.
+   HUD and panels are hidden outright, not merely covered. */
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate {
+    display: grid;
+    z-index: 90;
+    padding: calc(24px + env(safe-area-inset-top, 0px))
+      calc(24px + env(safe-area-inset-right, 0px))
+      calc(24px + env(safe-area-inset-bottom, 0px))
+      calc(24px + env(safe-area-inset-left, 0px));
+  }
+  #rotate > div { max-width: min(420px, 92vw); }
+  #rotate h2 { font-size: clamp(22px, 7vw, 32px); }
+  #rotate p { font-size: 15px; }
+  #top, #bars, #combo, #boss-hud, #banner, #skills, #touch,
+  #settings-btn, #settings-panel, #stats-panel, .panel, #overlay,
+  #cast-cancel, #tutorial-hint, #active-spell, #badge-toast,
+  #update-prompt, #fps, #crosshair {
+    display: none !important;
+  }
+}
+
 </style>
 <script type="importmap">
 {"imports":{
@@ -648,7 +1163,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.2.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.3.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -691,7 +1206,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.2.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.3.0</p>
   </div>
 </div>
 
@@ -819,7 +1334,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.2.0';
+const ARCANUM_VERSION='2.3.0';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -1191,6 +1706,7 @@ const colliders=[];
 const banners=[], torches=[], crystals=[], reactiveProps=[], detailMeshes=[], trees=[], buildingParts=[], supportQueue=[], gates=[];
 const castlePlacements=[], castleFallbackMeshes=[], castleInstanceParts=[];
 const naturePlacements=[], natureInstanceRefs=[];
+let natureBrokenPieces={}; const brokenAftermath=[];
 let natureKitStatus={loaded:false,pieces:[],instancedMeshes:0,placements:0};
 const riverUniforms={time:{value:0},ripple:{value:new THREE.Vector4(0,0,-99,0)}};
 const livingWorld={birds:[],butterflies:null,leaves:null,waterfall:null,icePatches:[]};
@@ -1414,8 +1930,8 @@ function towerAt(x,z,h=18,r=3.2,roof=0){
     windowGlow(g,Math.sin(a)*(r+.04),4.5+level*4.4,Math.cos(a)*(r+.04),a);
   }
   world.add(g); const towerCollider=addCollider(x,z,r+.25,{height:h+5});
-  const towerPart=registerBuildingPart(towerBody,'tower section',620,[],{collider:towerCollider,boundsRadius:r+1.2,material:'stone'});
-  registerBuildingPart(towerRoof,'tower roof',240,[towerPart],{boundsRadius:r+1.4,material:'tile'});
+  const towerPart=registerBuildingPart(towerBody,'tower section',460,[],{collider:towerCollider,boundsRadius:r+1.2,material:'stone'});
+  registerBuildingPart(towerRoof,'tower roof',170,[towerPart],{boundsRadius:r+1.4,material:'tile'});
   registerCastlePlacement(h>=20.5?'CornerTower':'MidTower',g,
     {instanced:true,scale:[r/(h>=20.5?4.1:3.4),h/(h>=20.5?21:18),r/(h>=20.5?4.1:3.4)]});
   return g;
@@ -1458,8 +1974,8 @@ function house(x,z,ry=0,w=8,d=7,h=5.5,wall=0xd8c7a3,roof=0){
   world.add(g); const houseCollider=addBoxCollider(x,z,w/2+.18,d/2+.18,ry,{height:h+3,owner:'house'});
   registerCastlePlacement(w>=10?'GuildHall':(roof%2?'HouseB':'HouseA'),g,
     {instanced:true,scale:[w/(w>=10?10:8),h/(w>=10?6.5:5.5),d/(w>=10?8:7)]});
-  const wallPart=registerBuildingPart(wallMesh,'house wall',420,[],{collider:houseCollider,boundsRadius:Math.max(w,d)*.62,material:'wood'});
-  const roofPart=registerBuildingPart(roofMesh,'house roof',260,[wallPart],{boundsRadius:Math.max(w,d)*.66,material:'tile'});
+  const wallPart=registerBuildingPart(wallMesh,'house wall',300,[],{collider:houseCollider,boundsRadius:Math.max(w,d)*.62,material:'wood'});
+  const roofPart=registerBuildingPart(roofMesh,'house roof',180,[wallPart],{boundsRadius:Math.max(w,d)*.66,material:'tile'});
   registerBuildingPart(chimneyMesh,'chimney',120,[roofPart],{boundsRadius:1.4,material:'stone'});
   return g;
 }
@@ -1485,17 +2001,35 @@ function marketStall(x,z,ry,color){
   registerBuildingPart(counterMesh,'stall counter',130,postParts,{collider:stallCollider,boundsRadius:2.8,material:'wood'});
 }
 function pine(x,z,s=1){
-  const g=new THREE.Group(); g.position.set(x,terrainHeight(x,z),z);
-  cyl(g,.2*s,.36*s,1.7*s,woodMat,0,.85*s,0,9);
+  const g=new THREE.Group(); g.position.set(x,terrainHeight(x,z),z); g.rotation.y=rand(0,6.28);
+  const trunk=cyl(g,.18*s,.42*s,4.6*s,woodMat,0,2.3*s,0,9); trunk.rotation.z=rand(-.05,.05);
   const canopy=[];
-  [[1.55,2.5,2.25,0x1c5c3e],[1.15,2.1,3.65,0x23704a],[.72,1.7,4.95,0x2b8555]]
-  .forEach(([r,h,y,c])=>canopy.push(cone(g,r*s,h*s,mat(c,{roughness:.95,flatShading:false}),0,y*s,0,11)));
+  const greens=[0x1c5c3e,0x23704a,0x2b8555,0x2f7a4b];
+  const pads=[
+    [-.85,2.55,.25,1.75,.42,1.35],[.8,2.95,-.35,1.55,.4,1.25],
+    [-.65,3.65,-.45,1.42,.38,1.12],[.62,4.05,.38,1.28,.36,1.02],
+    [-.35,4.72,.1,1.05,.34,.88],[.28,5.28,-.08,.82,.3,.72]
+  ];
+  pads.forEach(([px,py,pz,rx,ry,rz],i)=>{
+    const branch=cyl(g,.045*s,.085*s,Math.hypot(px,pz)*s+1.15*s,woodMat,px*s*.48,(py-.28)*s,pz*s*.48,7);
+    branch.rotation.z=Math.PI/2-Math.atan2(py-1.7,Math.max(.4,Math.hypot(px,pz)))*.55;
+    branch.rotation.y=-Math.atan2(pz,px);
+    const pad=mesh(new THREE.IcosahedronGeometry(1,1),
+      mat(greens[i%greens.length],{roughness:.96}),px*s,py*s,pz*s);
+    pad.scale.set(rx*s,ry*s,rz*s); pad.rotation.set(rand(-.12,.12),rand(0,3),rand(-.1,.1));
+    pad.castShadow=true; pad.receiveShadow=true; g.add(pad); canopy.push(pad);
+  });
   world.add(g); const collider=addCollider(x,z,.34*s,{height:7*s,owner:'tree-trunk'});
   trees.push({obj:g,canopy,x,z,s,hp:150,maxHp:150,collider,baseY:g.position.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,leanDir:1,fallen:false,phase:rand(0,6.28)});
 }
 function broadleaf(x,z,s=1){
   const g=new THREE.Group(); g.position.set(x,terrainHeight(x,z),z);
   cyl(g,.3*s,.55*s,3.2*s,woodMat,0,1.6*s,0,10);
+  for(let i=0;i<5;i++){
+    const a=i/5*Math.PI*2+rand(-.25,.25);
+    const branch=cyl(g,.07*s,.16*s,2.15*s,woodMat,Math.cos(a)*.72*s,3.55*s,Math.sin(a)*.72*s,7);
+    branch.rotation.z=Math.cos(a)*.82; branch.rotation.x=-Math.sin(a)*.82;
+  }
   const greens=[0x2e7d46,0x37955a,0x43a866,0x256b3c,0x5da24a];
   const canopy=[];
   for(let i=0;i<7;i++){
@@ -1532,7 +2066,10 @@ function rockCluster(x,z,s=1){
     const rock=mesh(new THREE.DodecahedronGeometry(r*s,1),stoneMat,px*s,py*s,pz*s);
     rock.scale.set(1.15,.72,.9); rock.rotation.set(i*.4,i*.9,i*.25); g.add(rock);
   });
-  world.add(g); addCollider(x,z,.95*s); detailMeshes.push(g);
+  world.add(g); const collider=addCollider(x,z,.95*s); detailMeshes.push(g);
+  const part=registerBuildingPart(g,'rock cluster',220*s,[],
+    {collider,boundsRadius:1.6*s,material:'stone',structureId:'rock-cluster'});
+  part.worldPos.set(x,terrainHeight(x,z)+.6*s,z); part.homeWorldY=part.worldPos.y;
 }
 function flowerCart(x,z,ry=0){
   const g=new THREE.Group(); g.position.set(x,terrainHeight(x,z),z); g.rotation.y=ry;
@@ -1599,11 +2136,11 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     mat(0xb8b0d8,{map:stoneTex,bumpMap:stoneTex,bumpScale:.45,roughness:.86,flatShading:false}),0,.025,0);
   courtyard.rotation.x=-Math.PI/2; courtyard.castShadow=false; world.add(courtyard);
   const roadMat=mat(0x8f86b8,{map:stoneTex,bumpMap:stoneTex,bumpScale:.65,roughness:.9,flatShading:false});
-  const roadX=mesh(new THREE.PlaneGeometry(CORE.halfW*2,9),roadMat,0,.055,0);
+  const roadX=mesh(new THREE.PlaneGeometry(CORE.halfW*2,13),roadMat,0,.055,0);
   roadX.rotation.x=-Math.PI/2; roadX.castShadow=false; world.add(roadX);
-  const roadZ=mesh(new THREE.PlaneGeometry(9,CORE.halfD*2),roadMat,0,.06,0);
+  const roadZ=mesh(new THREE.PlaneGeometry(13,CORE.halfD*2),roadMat,0,.06,0);
   roadZ.rotation.x=-Math.PI/2; roadZ.castShadow=false; world.add(roadZ);
-  const plaza=mesh(new THREE.CircleGeometry(11.5,56),roadMat,0,.075,0);
+  const plaza=mesh(new THREE.CircleGeometry(14,56),roadMat,0,.075,0);
   plaza.rotation.x=-Math.PI/2; plaza.castShadow=false; world.add(plaza);
   const ring=mesh(new THREE.RingGeometry(9.7,10.25,64),
     new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.55,side:THREE.DoubleSide}),
@@ -1620,12 +2157,12 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     castleFallbackMeshes.push(body);
     const dx=Math.cos(ry)*4,dz=-Math.sin(ry)*4;
     const collider=addSegmentCollider(cx-dx,cz-dz,cx+dx,cz+dz,1.75,{height:wallH,owner:'wall'});
-    const part=registerBuildingPart(body,'wall segment',980,[],
+    const part=registerBuildingPart(body,'wall segment',800,[],
       {collider,boundsRadius:4.6,material:'stone',structureId:'core-wall'});
     for(let i=-1;i<=1;i++){
       const merlon=box(g,1.7,1.7,wallT+.35,darkStoneMat,i*2.7,wallH+.8,0);
       castleFallbackMeshes.push(merlon);
-      registerBuildingPart(merlon,'battlement',150,[part],{boundsRadius:1.8,material:'stone'});
+      registerBuildingPart(merlon,'battlement',110,[part],{boundsRadius:1.8,material:'stone'});
     }
     return part;
   };
@@ -1665,10 +2202,10 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       const lx=i?-4.1:4.1;
       const wx=x+lx*Math.cos(ry),wz=z-lx*Math.sin(ry);
       const postCollider=addBoxCollider(wx,wz,.78,.9,ry,{height:10.5,owner:'gate-post'});
-      return registerBuildingPart(post,'gate post',520,[],{collider:postCollider,boundsRadius:2.2,material:'stone'});
+      return registerBuildingPart(post,'gate post',380,[],{collider:postCollider,boundsRadius:2.2,material:'stone'});
     });
-    registerBuildingPart(lintel,'gate lintel',420,gateParts,{boundsRadius:4.8,material:'stone'});
-    const part=registerBuildingPart(barsGroup,'portcullis',760,gateParts,
+    registerBuildingPart(lintel,'gate lintel',300,gateParts,{boundsRadius:4.8,material:'stone'});
+    const part=registerBuildingPart(barsGroup,'portcullis',520,gateParts,
       {collider,boundsRadius:4.2,material:'metal',structureId:'kingdom-gate'});
     part.worldPos.set(x,4.4,z); part.homeWorldY=4.4;
     gates.push({x,z,ry,group:g,barsGroup,clonePortcullis:null,cloneBaseY:0,
@@ -1697,23 +2234,21 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     detailMeshes.push(column);
   });
   const keepCollider=addBoxCollider(0,-25,13.7,5.8,0,{height:20,owner:'keep'}); registerCastlePlacement('RoyalKeep',keep);
-  const keepPart=registerBuildingPart(keepBody,'keep wall',1800,[],{collider:keepCollider,boundsRadius:13,material:'stone',structureId:'royal-keep'});
-  registerBuildingPart(keepCrown,'keep battlement',520,[keepPart],{boundsRadius:13,material:'stone'});
-  registerBuildingPart(keepRoof,'keep roof',760,[keepPart],{boundsRadius:13,material:'tile'});
+  const keepPart=registerBuildingPart(keepBody,'keep wall',1200,[],{collider:keepCollider,boundsRadius:13,material:'stone',structureId:'royal-keep'});
+  registerBuildingPart(keepCrown,'keep battlement',340,[keepPart],{boundsRadius:13,material:'stone'});
+  registerBuildingPart(keepRoof,'keep roof',480,[keepPart],{boundsRadius:13,material:'tile'});
   towerAt(-16,-27,23,3.8,0); towerAt(16,-27,23,3.8,1);
 
   // Explorable districts: homes, guild halls, market, gardens, and towers.
-  house(-27,-20,.12,10,8,6.5,0xd8c7a3,1); house(-37,-12,-.08,8,7,5.5,0xc9b8d8,2);
-  house(27,-20,-.1,10,8,6.5,0xd8c7a3,3); house(37,-12,.08,8,7,5.5,0xb8c9d8,0);
-  house(-28,15,.05,9,8,6,0xd8c7a3,2); house(-38,24,-.12,8,7,5.2,0xc9b8d8,3);
-  house(28,15,-.05,9,8,6,0xd8c7a3,0); house(38,24,.12,8,7,5.2,0xb8c9d8,1);
-  house(-16,27,0,9,7,5.8,0xd8c7a3,3); house(16,27,0,9,7,5.8,0xd8c7a3,2);
-  house(-36,4,Math.PI/2,8,7,5.4,0xc9b8d8,0); house(36,4,-Math.PI/2,8,7,5.4,0xb8c9d8,1);
-  towerAt(-18,-13,17,3.0,2); towerAt(18,-13,17,3.0,3);
-  towerAt(-18,21,16,2.8,1); towerAt(18,21,16,2.8,0);
-  marketStall(-16,12,.18,0x7a2e4d); marketStall(16,12,-.18,0x274e7d);
-  marketStall(-16,-12,-.12,0x5b2ea6); marketStall(16,-12,.12,0x8a4a24);
-  marketStall(-25,27,.08,0x274e7d); marketStall(25,27,-.08,0x7a2e4d);
+  house(-34,-23,.12,10,8,6.5,0xd8c7a3,1);
+  house(34,-23,-.1,10,8,6.5,0xd8c7a3,3);
+  house(-35,22,.05,9,8,6,0xd8c7a3,2);
+  house(35,22,-.05,9,8,6,0xd8c7a3,0);
+  house(-39,-3,Math.PI/2,8,7,5.4,0xc9b8d8,0);
+  house(39,-3,-Math.PI/2,8,7,5.4,0xb8c9d8,1);
+  towerAt(-24,-18,17,3.0,2); towerAt(24,18,16,2.8,0);
+  marketStall(-24,14,.18,0x7a2e4d); marketStall(24,-14,.12,0x8a4a24);
+  marketStall(27,28,-.08,0x7a2e4d);
 
   // Central fountain.
   const fountain=new THREE.Group(); fountain.position.set(0,0,0); world.add(fountain);
@@ -1728,22 +2263,20 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   fountainGem.castShadow=false; fountain.add(fountainGem);
   world.userData.fountainWater=water; world.userData.fountainGem=fountainGem;
   const fountainCollider=addCollider(0,0,4.9,{height:5.4}); registerCastlePlacement('Fountain',fountain);
-  const fountainPart=registerBuildingPart(fountainRim,'fountain rim',520,[],{collider:fountainCollider,boundsRadius:5,material:'stone'});
+  const fountainPart=registerBuildingPart(fountainRim,'fountain rim',360,[],{collider:fountainCollider,boundsRadius:5,material:'stone'});
   const fountainPillarPart=registerBuildingPart(fountainPillar,'fountain pillar',340,[fountainPart],{boundsRadius:2,material:'stone'});
   registerBuildingPart(fountainBowl,'fountain bowl',260,[fountainPillarPart],{boundsRadius:2,material:'stone'});
 
-  [[-8,-16],[8,-16],[-8,16],[8,16],[-20,-6],[20,-6],[-20,6],[20,6],
-   [-32,-27],[32,-27],[-32,31],[32,31]].forEach(([x,z])=>torch(x,z));
-  [[-31,-29],[31,-29],[-41,14],[41,14],[-10,31],[10,31]].forEach(([x,z],i)=>pine(x,z,1.05+i*.08));
-  [[-22,-29],[22,-29],[-41,-24],[41,-24],[-7,-20],[7,-20]].forEach(([x,z],i)=>broadleaf(x,z,1+i*.06));
-  [[-12,15],[12,15],[-20,-15],[20,-15],[-24,24],[24,24],[-9,-20],[9,20]].forEach(([x,z])=>barrelAt(x,z));
-  [[-13,9],[13,9],[-19,-9],[19,-9],[-21,30],[21,30],[-31,10],[31,-16]].forEach(([x,z],i)=>crateAt(x,z,i*.37));
-  crystal(-34,-30,1.15,0x7ae7ff); crystal(34,-30,1.15,0xff7ad9);
-  crystal(-40,29,.95,0xb45cff); crystal(40,29,.95,0xffd76a);
-  signpost(-7,7,.5); signpost(7,-7,-2.2); signpost(-18,2,1.2); signpost(18,-2,-1.8);
-  lanternPost(-9,-9); lanternPost(9,9); lanternPost(-24,12); lanternPost(24,-12); lanternPost(-6,24); lanternPost(6,-19);
-  rockCluster(-33,18,1.15); rockCluster(33,-18,1.05); rockCluster(-14,-29,.9); rockCluster(14,31,.95);
-  flowerCart(-20,9,.25); flowerCart(20,-9,-.3); flowerCart(-32,-7,1.35); flowerCart(32,7,-1.25);
+  [[-14,-16],[14,16],[-32,-27],[32,31]].forEach(([x,z])=>torch(x,z));
+  [[-41,16],[41,-16]].forEach(([x,z],i)=>pine(x,z,1.05+i*.08));
+  [[-41,-25],[41,25]].forEach(([x,z],i)=>broadleaf(x,z,1+i*.06));
+  [[-27,27],[27,-27]].forEach(([x,z])=>barrelAt(x,z));
+  [[-28,-9],[28,9]].forEach(([x,z],i)=>crateAt(x,z,i*.37));
+  crystal(-40,-30,1.15,0x7ae7ff); crystal(40,29,.95,0xffd76a);
+  signpost(-13,10,.5); signpost(13,-10,-2.2);
+  lanternPost(-15,-15); lanternPost(15,15); lanternPost(-30,12); lanternPost(30,-12);
+  rockCluster(-38,27,1.15); rockCluster(38,-27,1.05);
+  flowerCart(-29,8,.25); flowerCart(29,-8,-.3);
 
 
   // Outer kingdom: meadow, forest, river, lake, ruins, and boundary.
@@ -1888,39 +2421,39 @@ function crystal(x,z,s=1,color=0x7ae7ff){
 
     house(54,-30,.18,9,7,5.6,0xd8c7a3,1);
     house(-60,36,-.22,9,7,5.4,0xc9b8d8,3);
-    house(82,14,-Math.PI/2,8,7,5.3,0xb8c9d8,0);
-    marketStall(82,5,-Math.PI/2,0x274e7d);
-    marketStall(-56,-24,.35,0x7a2e4d);
+    house(84,22,-Math.PI/2,8,7,5.3,0xb8c9d8,0);
+    marketStall(84,13,-Math.PI/2,0x274e7d);
     towerAt(84,-34,17,3.1,2);
     towerAt(-78,52,16,2.9,1);
-    [[52,5],[76,5],[52,-5],[76,-5],[-52,-14],[-68,-22],[8,-52],[24,52],[-38,48],[58,40]]
+    [[52,7],[76,-7],[-52,-14],[24,52]]
       .forEach(([x,z])=>torch(x,z));
-    [[50,7,.4],[78,-7,-2.4],[-50,-13,1.2],[6,-50,.2],[22,50,-.5],[44,46,.8]]
+    [[50,9,.4],[-50,-15,1.2],[44,46,.8]]
       .forEach(([x,z,ry])=>signpost(x,z,ry));
-    [[56,-12],[72,24],[-64,8],[-42,-48],[34,58],[66,-46]]
-      .forEach(([x,z],i)=>crystal(x,z,1+i*.08,[0x7ae7ff,0xff7ad9,0xb45cff,0xffd76a][i%4]));
-    [[58,-18,1.3],[80,34,1.5],[-70,-38,1.6],[-34,58,1.2],[28,-58,1.4],[42,34,1.1]]
+    [[56,-14],[-64,10],[34,60]]
+      .forEach(([x,z],i)=>crystal(x,z,1+i*.08,[0x7ae7ff,0xff7ad9,0xffd76a][i%3]));
+    [[58,-20,1.3],[-70,-40,1.6],[42,36,1.1]]
       .forEach(([x,z,s])=>rockCluster(x,z,s));
-    [[53,8],[79,8],[-54,-20],[12,-48],[25,48],[45,43]].forEach(([x,z])=>barrelAt(x,z));
-    [[55,9],[77,3],[-52,-27],[10,-45],[27,55],[50,44]].forEach(([x,z],i)=>crateAt(x,z,i*.4));
-    flowerCart(58,7,.2); flowerCart(-58,-15,1.1); flowerCart(24,46,-.4);
+    [[79,10],[-54,-22],[45,45]].forEach(([x,z])=>barrelAt(x,z));
+    [[55,11],[-52,-29],[50,46]].forEach(([x,z],i)=>crateAt(x,z,i*.4));
+    flowerCart(58,9,.2);
 
     // Deterministic nature scatter. Placements are instanced later from the
     // Blender nature kit, with a procedural instanced fallback.
     let seed=1837465;
     const srand=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
     const sr=(a,b)=>a+srand()*(b-a);
-    const clearings=[[-68,-38,13],[-70,12,15],[-64,48,12],[0,-56,14],[22,56,13],
-      [48,52,15],[80,-42,12],[82,34,11],[-24,-56,11],[34,-52,10]];
+    const clearings=[[-68,-38,17],[-70,12,19],[-64,48,16],[0,-56,18],[22,56,17],
+      [48,52,19],[80,-42,16],[82,34,15],[-24,-56,15],[34,-52,14],[-58,-8,15],[58,24,15],
+      [0,-46,13],[0,46,13],[-56,-18,13],[56,0,13]];
     const blocked=(x,z,pad=0)=>{
       if(Math.abs(x)<CORE.halfW+4&&Math.abs(z)<CORE.halfD+4) return true;
       if(Math.abs(x)>WORLD.halfW-2||Math.abs(z)>WORLD.halfD-2) return true;
       if(isRiver(x,z,3.2+pad)||isLake(x,z,1.6+pad)) return true;
       if(x>46&&x<81&&Math.abs(z)<7+pad) return true;
-      if(Math.abs(z)<7+pad&&x>36) return true;
-      if(Math.abs(z+18)<6+pad&&x<-36) return true;
-      if(Math.abs(x)<6.5+pad&&z<-26) return true;
-      if(Math.abs(x-18)<6.5+pad&&z>26) return true;
+      if(Math.abs(z)<10+pad&&x>36) return true;
+      if(Math.abs(z+18)<9+pad&&x<-36) return true;
+      if(Math.abs(x)<9.5+pad&&z<-26) return true;
+      if(Math.abs(x-18)<9.5+pad&&z>26) return true;
       if(Math.abs(z+38)<4.2+pad&&x<-46&&x>-88) return true;
       if(Math.abs(x+68)<4.2+pad&&z>-52&&z<58) return true;
       if(Math.abs(z-34)<4.5+pad&&x>42) return true;
@@ -1930,7 +2463,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     };
     const spaced=(x,z,minDist)=>{
       for(const placement of naturePlacements){
-        if(!/Pine|Broadleaf|Willow/.test(placement.piece)) continue;
+        if(!/Pine|Broadleaf|Willow|DeadTree|Sapling/.test(placement.piece)) continue;
         if(Math.hypot(x-placement.x,z-placement.z)<minDist) return false;
       }
       return true;
@@ -1943,13 +2476,14 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       let placed=0,guard=0;
       while(placed<count&&guard++<count*80){
         const x=sr(region[0],region[1]),z=sr(region[2],region[3]);
-        if(blocked(x,z,1.2)||!spaced(x,z,5.4)) continue;
+        if(blocked(x,z,1.6)||!spaced(x,z,7.2)) continue;
         const piece=pieces[Math.floor(srand()*pieces.length)];
-        const scale=sr(.82,1.42);
+        const scale=sr(.68,1.05);
         addNature(piece,x,z,scale);
         const placement=naturePlacements[naturePlacements.length-1];
         const collider=addCollider(x,z,.4*scale,{height:9*scale,owner:'nature-tree'});
-        const tree={obj:null,canopy:[],x,z,s:scale,hp:170,maxHp:170,collider,
+        const treeHp=piece==='Sapling'?70:piece==='DeadTree'?110:Math.round(155*scale);
+        const tree={obj:null,canopy:[],x,z,s:scale,hp:treeHp,maxHp:treeHp,collider,
           baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,
           leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true};
         placement.tree=tree; trees.push(tree);
@@ -1957,21 +2491,22 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       }
       return placed;
     };
-    scatterTrees(88,[-90,-50,-68,68],['PineA','PineB','BroadleafA','BroadleafB','PineA','BroadleafA','DeadTree','Sapling']);
-    scatterTrees(38,[-52,48,-70,-42],['PineA','BroadleafA','BroadleafB']);
-    scatterTrees(30,[48,90,-68,-14],['BroadleafA','BroadleafB','PineB']);
-    scatterTrees(30,[-48,42,42,70],['BroadleafA','PineA','BroadleafB']);
-    scatterTrees(16,[76,90,18,68],['WillowA','BroadleafB']);
+    scatterTrees(58,[-90,-54,-68,68],['PineA','PineB','BroadleafA','BroadleafB','PineA','BroadleafA','DeadTree','Sapling']);
+    scatterTrees(24,[-52,48,-70,-46],['PineA','BroadleafA','BroadleafB']);
+    scatterTrees(20,[54,90,-68,-18],['BroadleafA','BroadleafB','PineB']);
+    scatterTrees(20,[-48,42,46,70],['BroadleafA','PineA','BroadleafB']);
+    scatterTrees(12,[80,90,22,68],['WillowA','BroadleafB']);
     for(let z=-64;z<=64;z+=5.5){
       const cx=riverCenterX(z);
       [-1,1].forEach(side=>{
-        if(srand()<.38){
+        if(srand()<.2){
           const x=cx+side*sr(8.5,12),zz=z+sr(-2,2);
-          if(!blocked(x,zz,.5)&&spaced(x,zz,6)){
-            addNature(srand()<.55?'WillowA':'BroadleafB',x,zz,sr(.85,1.25));
+          if(!blocked(x,zz,1.2)&&spaced(x,zz,9)){
+            addNature(srand()<.55?'WillowA':'BroadleafB',x,zz,sr(.7,1.0));
             const placement=naturePlacements[naturePlacements.length-1];
             const collider=addCollider(x,zz,.42,{height:9,owner:'nature-tree'});
-            const tree={obj:null,canopy:[],x,z:zz,s:placement.scale,hp:170,maxHp:170,
+            const treeHp=Math.round(155*placement.scale);
+            const tree={obj:null,canopy:[],x,z:zz,s:placement.scale,hp:treeHp,maxHp:treeHp,
               collider,baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,
               lean:0,leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true};
             placement.tree=tree; trees.push(tree);
@@ -1985,34 +2520,52 @@ function crystal(x,z,s=1,color=0x7ae7ff){
       let placed=0,guard=0;
       while(placed<count&&guard++<count*60){
         const x=sr(region[0],region[1]),z=sr(region[2],region[3]);
-        if(blocked(x,z,.4)||!spaced(x,z,3.2)) continue;
+        if(blocked(x,z,1.1)||!spaced(x,z,5.2)) continue;
         const piece=pieces[Math.floor(srand()*pieces.length)];
         const sc=sr(.75,1.45);
         addNature(piece,x,z,sc);
-        if(piece==='RockA'||piece==='RockB')
-          addCollider(x,z,.55*sc,{height:1.1,owner:'rock'});
-        else if(piece==='FallenLog')
-          addCollider(x,z,.5*sc,{height:.8,owner:'log'});
+        const placement=naturePlacements[naturePlacements.length-1];
+        if(piece==='Sapling'){
+          const collider=addCollider(x,z,.3*sc,{height:5*sc,owner:'nature-tree'});
+          const tree={obj:null,canopy:[],x,z,s:sc,hp:70,maxHp:70,collider,
+            baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,
+            leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true};
+          placement.tree=tree; trees.push(tree);
+        }else if(piece==='RockA'||piece==='RockB'){
+          placement.hp=90; placement.maxHp=90;
+          placement.collider=addCollider(x,z,.55*sc,{height:1.1,owner:'rock'});
+        }else if(piece==='FallenLog'){
+          placement.hp=60; placement.maxHp=60;
+          placement.collider=addCollider(x,z,.5*sc,{height:.8,owner:'log'});
+        }
         placed++;
       }
     };
-    scatterSmall(104,['BushA','BushA','RockA','RockB','FernTuft','Stump','Sapling']);
-    scatterSmall(42,['MushroomCluster','FallenLog','FernTuft','Stump'],[-90,-46,-68,68]);
-    scatterSmall(34,['RockA','RockB','BushA'],[34,90,34,70]);
+    scatterSmall(42,['BushA','BushA','RockA','RockB','FernTuft','Stump','Sapling']);
+    scatterSmall(18,['MushroomCluster','FallenLog','FernTuft','Stump'],[-90,-52,-68,68]);
+    scatterSmall(14,['RockA','RockB','BushA'],[40,90,38,70]);
     for(let i=0;i<30;i++){
       const a=sr(0,Math.PI*2),r=Math.sqrt(srand());
       const x=74+Math.cos(a)*r*13,z=50+Math.sin(a)*r*8.5;
       addNature('LilyPad',x,z,sr(.7,1.3),sr(0,6.28),-.56);
     }
-    for(let i=0;i<64;i++){
+    for(let i=0;i<90;i++){
       const side=i%4;
       let x,z;
-      if(side===0){ x=sr(-90,90); z=-sr(66,71); }
-      else if(side===1){ x=sr(-90,90); z=sr(66,71); }
-      else if(side===2){ x=-sr(86,91); z=sr(-70,70); }
-      else { x=sr(86,91); z=sr(-70,70); }
-      if(isRiver(x,z,1)) continue;
-      addNature(srand()<.6?'PineA':'PineB',x,z,sr(1.15,1.7));
+      if(side===0){ x=sr(-88,88); z=-sr(65,69); }
+      else if(side===1){ x=sr(-88,88); z=sr(65,69); }
+      else if(side===2){ x=-sr(85,89); z=sr(-68,68); }
+      else { x=sr(85,89); z=sr(-68,68); }
+      if(isRiver(x,z,2)||!spaced(x,z,6)) continue;
+      const scale=sr(.85,1.15);
+      addNature(srand()<.55?'PineA':'BroadleafA',x,z,scale);
+      const placement=naturePlacements[naturePlacements.length-1];
+      const collider=addCollider(x,z,.42*scale,{height:10*scale,owner:'nature-tree'});
+      const treeHp=Math.round(155*scale);
+      const tree={obj:null,canopy:[],x,z,s:scale,hp:treeHp,maxHp:treeHp,collider,
+        baseY:placement.y,burnt:0,frost:0,burning:0,warm:0,shake:0,lean:0,
+        leanDir:1,fallen:false,phase:sr(0,6.28),placement,nature:true,boundary:true};
+      placement.tree=tree; trees.push(tree);
     }
     addNature('Bridge',63.5,0,1,0,-.08); naturePlacements[naturePlacements.length-1].scaleVec=[2.35,1,1.55];
     addNature('RuinArch',48,49,1.15,-.35,terrainHeight(48,49));
@@ -2140,13 +2693,13 @@ function nearestCollider(x,z,maxDist=1.2){
 }
 function castlePartSpec(piece){
   const specs={
-    WallStraight:['wall segment',980,4.6,'stone',7],
-    WallCorner:['wall corner',1100,4.8,'stone',7],
-    CornerTower:['tower section',900,5.2,'stone',10],
-    MidTower:['tower section',760,4.6,'stone',9],
-    HouseA:['house wall',460,5.4,'wood',3],
-    HouseB:['house wall',460,5.4,'wood',3],
-    GuildHall:['guild hall wall',720,6.4,'wood',3.6],
+    WallStraight:['wall segment',800,4.6,'stone',7],
+    WallCorner:['wall corner',720,4.8,'stone',7],
+    CornerTower:['tower section',620,5.2,'stone',10],
+    MidTower:['tower section',540,4.6,'stone',9],
+    HouseA:['house wall',320,5.4,'wood',3],
+    HouseB:['house wall',320,5.4,'wood',3],
+    GuildHall:['guild hall wall',500,6.4,'wood',3.6],
     SignPost:['signpost',90,1.4,'wood',1.6],
     Fence:['fence',110,2.2,'wood',.8],
     Gravestone:['gravestone',160,1.4,'stone',.8],
@@ -2179,18 +2732,13 @@ async function loadCastleKit(){
         addExtra('WallStraight',CORE.halfW,z,-Math.PI/2);
       }
     }
-    [[-CORE.halfW,-CORE.halfD],[CORE.halfW,-CORE.halfD],
-     [-CORE.halfW,CORE.halfD],[CORE.halfW,CORE.halfD]]
-      .forEach(([x,z])=>addExtra('WallCorner',x,z,Math.atan2(x,z)));
-    [[-28,-CORE.halfD+2,0],[28,-CORE.halfD+2,0],[-28,CORE.halfD-2,Math.PI],
-     [28,CORE.halfD-2,Math.PI]].forEach(([x,z,ry])=>addExtra('BannerMount',x,z,ry));
-    [[-20,18,.4],[-18.4,18,.4],[20,-18,-2.7],[18.4,-18,-2.7],[-34,28,1.1],[34,-28,-2],
-     [56,10,.2],[57.6,10,.2],[-56,-12,1.2],[44,44,-.4]]
+    [[-28,-CORE.halfD+2,0],[28,CORE.halfD-2,Math.PI]]
+      .forEach(([x,z,ry])=>addExtra('BannerMount',x,z,ry));
+    [[56,12,.2],[-56,-30,1.2],[44,44,-.4]]
       .forEach(([x,z,ry])=>addExtra('Fence',x,z,ry));
-    [[-39,-29,.3],[-37.6,-29.8,-.2],[39,29,2.8],[37.6,29.8,3.3],[-14,32,.1],[14,-32,3],
-     [42,58,.4],[45,60,-.3]]
+    [[-39,-29,.3],[39,29,2.8],[42,58,.4]]
       .forEach(([x,z,ry])=>addExtra('Gravestone',x,z,ry));
-    [[-11.5,11.5],[11.5,11.5],[-11.5,-11.5],[11.5,-11.5],[-23.5,28.5],[23.5,28.5]]
+    [[-23.5,28.5],[23.5,-28.5]]
       .forEach(([x,z])=>addExtra('Sack',x,z,x*.1));
     const allPlacements=[...castlePlacements,...extraPlacements]
       .filter(placement=>pieces[placement.piece]);
@@ -2320,18 +2868,31 @@ async function loadCastleKit(){
           part.homeWorldY=part.worldPos.y;
           parts.push(part);
         });
+        const byRole=new Map();
+        parts.forEach(part=>{
+          if(!byRole.has(part.role)) byRole.set(part.role,[]);
+          byRole.get(part.role).push(part);
+        });
+        byRole.forEach(group=>group.forEach(part=>part.siblings=group));
+        const ownerRole={RoyalKeep:'keep wall',GateArch:'portcullis',
+          Fountain:'fountain rim',MarketStall:'stall counter'}[placement.piece];
+        const owner=parts.find(part=>part.role===ownerRole);
+        if(owner&&collider){
+          parts.forEach(part=>{ if(part!==owner&&part.collider===collider) part.collider=null; });
+          owner.collider=collider; collider.part=owner;
+        }
         return parts;
       };
       if(placement.piece==='RoyalKeep'){
         registerCloneParts(name=>/roof/.test(name)?'keep roof':
           /battlement|crown/.test(name)?'keep battlement':'keep wall',
-          role=>role==='keep roof'?760:role==='keep battlement'?520:1800,
+          role=>role==='keep roof'?480:role==='keep battlement'?340:1100,
           role=>role==='keep roof'?'tile':'stone');
       }else if(placement.piece==='GateArch'){
         const gateState=gates.find(gate=>gate.group===placement.group);
         const parts=registerCloneParts(name=>/portcullis|bar/.test(name)?'portcullis':
-          /lintel|arch|top/.test(name)?'gate lintel':'gate post',
-          role=>role==='portcullis'?760:520,
+          /lintel|top/.test(name.replace(/^gatearch_/,''))?'gate lintel':'gate post',
+          role=>role==='portcullis'?520:380,
           role=>role==='portcullis'?'metal':'stone');
         const portcullisPart=parts.find(part=>part.role==='portcullis');
         if(gateState&&portcullisPart){
@@ -2358,12 +2919,12 @@ async function loadCastleKit(){
           /gem/.test(name)?'fountain gem':
           /bowl/.test(name)?'fountain bowl':
           /pillar|column|stem/.test(name)?'fountain pillar':'fountain rim',
-          role=>role==='fountain rim'?520:300);
+          role=>role==='fountain rim'?360:220);
       }else if(placement.piece==='MarketStall'){
         const parts=registerCloneParts(name=>/canopy/.test(name)?'stall canopy':
           /counter/.test(name)?'stall counter':
           /post/.test(name)?'stall post':'stall timber',
-          role=>role==='stall canopy'?170:130,'wood');
+          role=>role==='stall canopy'?120:95,'wood');
         const posts=parts.filter(part=>part.role==='stall post');
         parts.filter(part=>part.role!=='stall post').forEach(part=>{
           part.supports=posts;
@@ -2421,7 +2982,11 @@ function syncNaturePlacement(placement){
   if(!placement.refs.length) return;
   const tree=placement.tree;
   let matrix=null;
-  if(tree&&(tree.lean>0||tree.shake>0||tree.burnt>0)){
+  if(placement.destroyed){
+    matrix=new THREE.Matrix4().makeScale(.001,.001,.001);
+  }else if(tree&&tree.aftermath){
+    matrix=new THREE.Matrix4().makeScale(.001,.001,.001);
+  }else if(tree&&(tree.lean>0||tree.shake>0||tree.burnt>0)){
     const shrink=1-tree.burnt*.42;
     const delta=new THREE.Matrix4()
       .makeTranslation(placement.x,placement.y,placement.z)
@@ -2437,6 +3002,44 @@ function syncNaturePlacement(placement){
     ref.instanceMesh.instanceMatrix.needsUpdate=true;
   }
 }
+
+function spawnBrokenAftermath(piece,x,y,z,scale=1,ry=0){
+  const template=natureBrokenPieces[piece];
+  if(!template||brokenAftermath.length>90) return null;
+  const clone=template.clone(true);
+  clone.position.set(x,y,z); clone.rotation.y=ry; clone.scale.setScalar(scale);
+  clone.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+  world.add(clone); brokenAftermath.push(clone);
+  return clone;
+}
+function clearBrokenAftermath(){
+  brokenAftermath.forEach(clone=>world.remove(clone));
+  brokenAftermath.length=0;
+}
+function spawnTreeAftermath(tree){
+  if(tree.aftermath) return;
+  tree.aftermath=true;
+  const dir=tree.leanDir||1;
+  spawnBrokenAftermath('SplinteredTrunk',tree.x,tree.baseY||0,tree.z,tree.s,tree.phase||0);
+  spawnBrokenAftermath('FallenCanopy',tree.x+dir*3.2*tree.s,tree.baseY||0,
+    tree.z+Math.sin(tree.phase||0)*1.4,tree.s,(tree.phase||0)+dir*.7);
+  if(tree.obj) tree.obj.visible=false;
+  if(tree.placement) syncNaturePlacement(tree.placement);
+}
+function spawnPartAftermath(part){
+  if(part.aftermath) return;
+  part.aftermath=true;
+  const role=part.role||'';
+  const piece=/battlement/.test(role)?'BrokenBattlement':
+    /roof/.test(role)?'RoofDebris':
+    /tower|keep/.test(role)?'TowerChunk':
+    /wall|gate|house|guild|ruin/.test(role)?'BrokenWall':null;
+  if(!piece) return;
+  const scale=/tower|keep/.test(role)?.72:/wall|gate/.test(role)?.9:.8;
+  spawnBrokenAftermath(piece,part.worldPos.x,
+    groundHeightAt(part.worldPos.x,part.worldPos.z),part.worldPos.z,
+    scale,part.homeRot?part.homeRot.y:0);
+}
 async function loadNatureKit(){
   const treePieces=new Set(['PineA','PineB','BroadleafA','BroadleafB','WillowA','DeadTree','Sapling']);
   try{
@@ -2444,6 +3047,9 @@ async function loadNatureKit(){
     const pieces={};
     gltf.scene.traverse(o=>{ if(o.name&&!pieces[o.name]) pieces[o.name]=o; });
     if(!pieces.PineA||!pieces.BroadleafA||!pieces.Bridge) throw new Error('nature kit incomplete');
+    natureBrokenPieces=Object.fromEntries(['SplinteredTrunk','FallenCanopy','BrokenWall',
+      'BrokenBattlement','RoofDebris','TowerChunk'].filter(name=>pieces[name])
+      .map(name=>[name,pieces[name]]));
     let instancedMeshes=0;
     const byPiece=new Map();
     naturePlacements.filter(p=>pieces[p.piece]&&!['Bridge','RuinArch','RuinColumn'].includes(p.piece))
@@ -2494,11 +3100,15 @@ async function loadNatureKit(){
           const partRole=placement.piece==='Bridge'?
             (/rail/.test(lower)?'bridge rail':/post/.test(lower)?'bridge post':'bridge deck'):
             (/arch/.test(lower)?'ruin arch':'ruin column');
-          const part=registerBuildingPart(o,partRole,placement.piece==='Bridge'?460:560,
+          const part=registerBuildingPart(o,partRole,placement.piece==='Bridge'?380:460,
             [],{boundsRadius:placement.piece==='Bridge'?6:3,
             material:placement.piece==='Bridge'?'wood':'stone',
             structureId:placement.piece});
           o.getWorldPosition(part.worldPos); part.homeWorldY=part.worldPos.y;
+          if(/rail|column|arch/.test(partRole)&&typeof nearestCollider==='function'){
+            const collider=nearestCollider(part.worldPos.x,part.worldPos.z,2.2);
+            if(collider&&!collider.part){ part.collider=collider; collider.part=part; }
+          }
         });
       });
     if(world.userData.bridgeFallback){
@@ -2524,12 +3134,26 @@ async function loadNatureKit(){
 function buildNatureFallback(){
   if(natureKitStatus.fallback) return;
   natureKitStatus.fallback=true;
-  const trunkGeo=new THREE.CylinderGeometry(.22,.42,3.4,8); trunkGeo.translate(0,1.7,0);
-  const pineGeo=new THREE.ConeGeometry(1.7,5.6,10); pineGeo.translate(0,5.2,0);
-  const leafGeo=new THREE.IcosahedronGeometry(2.05,1); leafGeo.translate(0,5.4,0); leafGeo.scale(1,.82,1);
-  const bushGeo=new THREE.IcosahedronGeometry(.85,1); bushGeo.translate(0,.65,0);
+  const trunkGeo=new THREE.CylinderGeometry(.2,.46,4.4,8); trunkGeo.translate(0,2.2,0);
+  const branchGeo=new THREE.CylinderGeometry(.05,.11,2.3,7);
+  branchGeo.translate(0,1.15,0); branchGeo.rotateZ(.92); branchGeo.translate(.72,3.15,0);
+  const padGeo=(x,y,z,sx,sy,sz)=>{
+    const geo=new THREE.IcosahedronGeometry(1,1);
+    geo.scale(sx,sy,sz); geo.translate(x,y,z); return geo;
+  };
+  const pinePads=[
+    padGeo(-.85,2.65,.25,1.75,.42,1.35),padGeo(.8,3.1,-.35,1.55,.4,1.25),
+    padGeo(-.62,3.85,-.42,1.42,.38,1.12),padGeo(.58,4.35,.36,1.24,.35,1),
+    padGeo(-.3,4.95,.08,1.02,.32,.86),padGeo(.24,5.48,-.06,.78,.28,.68)
+  ];
+  const leafPads=[
+    padGeo(-1.15,4.75,.2,1.55,.9,1.35),padGeo(1.05,5.05,-.35,1.45,.95,1.25),
+    padGeo(-.25,5.85,-.75,1.5,1,1.3),padGeo(.45,6.25,.55,1.25,.88,1.1),
+    padGeo(0,5.25,.95,1.35,.82,1.05)
+  ];
+  const bushGeo=new THREE.IcosahedronGeometry(.85,1); bushGeo.scale(1.25,.68,1); bushGeo.translate(0,.58,0);
   const rockGeo=new THREE.DodecahedronGeometry(.85,0); rockGeo.translate(0,.45,0);
-  const reedGeo=new THREE.ConeGeometry(.32,1.7,7); reedGeo.translate(0,.85,0);
+  const reedGeo=new THREE.CylinderGeometry(.035,.09,1.7,6); reedGeo.translate(0,.85,0);
   const lilyGeo=new THREE.CircleGeometry(.55,10); lilyGeo.rotateX(-Math.PI/2);
   const groups={
     trunk:[],pine:[],leaf:[],bush:[],rock:[],reed:[],lily:[]
@@ -2555,13 +3179,16 @@ function buildNatureFallback(){
     world.add(instanced);
   };
   make(groups.trunk,trunkGeo,woodMat,132,true);
-  make(groups.pine,pineGeo,mat(0x1f6b45,{roughness:.95,flatShading:false}),132,true);
-  make(groups.leaf,leafGeo,mat(0x37955a,{roughness:.95}),132,true);
+  make([...groups.pine,...groups.leaf],branchGeo,woodMat,132,true);
+  pinePads.forEach((geo,i)=>make(groups.pine,geo,
+    mat([0x1c5c3e,0x23704a,0x2b8555][i%3],{roughness:.96}),132,true));
+  leafPads.forEach((geo,i)=>make(groups.leaf,geo,
+    mat([0x2e7d46,0x37955a,0x43a866,0x256b3c][i%4],{roughness:.96}),132,true));
   make(groups.bush,bushGeo,mat(0x2e7d46,{roughness:.95}),78);
   make(groups.rock,rockGeo,stoneMat,82);
   make(groups.reed,reedGeo,mat(0x4f9a52,{roughness:.95,flatShading:false}),78);
   make(groups.lily,lilyGeo,mat(0x2e8a5a,{roughness:.8,flatShading:false}),78);
-  natureKitStatus={loaded:false,fallback:true,pieces:[],instancedMeshes:7,
+  natureKitStatus={loaded:false,fallback:true,pieces:[],instancedMeshes:17,
     placements:naturePlacements.length};
 }
 setTimeout(loadNatureKit,650);
@@ -5400,7 +6027,7 @@ const kingdomWorld={
       fire:{wood:1.75,tile:1.05,stone:.42,metal:.55},
       meteor:{wood:1.9,tile:1.8,stone:1.55,metal:1.1},
       lightning:{wood:1.25,tile:.9,stone:1.05,metal:1.7},
-      frost:{wood:.55,tile:.75,stone:.62,metal:.8},
+      frost:{wood:.3,tile:.45,stone:.28,metal:.45},
       wind:{wood:.72,tile:.95,stone:.12,metal:.2},
       root:{wood:.8,tile:.65,stone:.72,metal:.35},
       earth:{wood:1.45,tile:1.55,stone:1.5,metal:.9},
@@ -5409,6 +6036,8 @@ const kingdomWorld={
       shock:{wood:1.15,tile:1.1,stone:.82,metal:.7},
     };
     const factors=table[type]||table.shock;
+    const baseDamage={meteor:300,earth:300,fire:160,lightning:170,cut:220,
+      soul:220,shock:200,root:220,frost:150,wind:140}[type]||200;
     const wetBonus=type==='lightning'&&(isRiver(pos.x,pos.z,4)||this.average(pos,radius,'wet')>70)?1.65:1;
     let checked=0;
     for(const part of buildingParts){
@@ -5416,26 +6045,32 @@ const kingdomWorld={
       const worldPos=part.worldPos;
       const dx=worldPos.x-pos.x,dz=worldPos.z-pos.z;
       const flatDist=Math.hypot(dx,dz);
-      const reach=radius+(part.boundsRadius||3);
-      if(flatDist>reach) continue;
+      const surfaceDist=Math.max(0,flatDist-(part.boundsRadius||3)*.58);
+      const reach=radius+(part.boundsRadius||3)*.42;
+      if(surfaceDist>reach) continue;
       const vertical=Math.abs(worldPos.y-pos.y);
-      if(vertical>radius+9) continue;
+      if(vertical>radius+10) continue;
       checked++;
-      const fall=clamp(1-flatDist/reach,.06,1);
+      const fall=clamp(1-surfaceDist/reach,.08,1);
+      const core=clamp(1-surfaceDist/Math.max(2.5,radius*.48),0,1);
       const brittle=(part.brittle>0?1.55:1)*(type==='soul'&&part.hp<part.maxHp*.65?1.28:1);
       const materialFactor=(factors[part.material]||.8)*brittle*wetBonus;
-      part.hp-=power*fall*175*materialFactor;
+      part.hp-=power*(fall*.72+core*.58)*baseDamage*materialFactor;
       if(typeof brokenPartDamaged==='function') brokenPartDamaged(part,type,power,fall);
       if(type==='fire'&&part.material==='wood') part.burning=Math.max(part.burning||0,3+power*2);
       if(type==='frost'){ part.frozen=3.5; part.brittle=4.5; }
       if(type==='lightning'&&part.material==='wood') part.burning=Math.max(part.burning||0,2.2);
-      if(part.hp<=part.maxHp*.55&&part.state==='intact'){
+      if(part.hp<=part.maxHp*.68&&part.state==='intact'){
         part.state='cracked';
         fx.smoke(worldPos,5,1.4,2,.85,1.2,0x6b6288);
         fx.debris(worldPos,7,4.5);
       }
       if(part.hp<=0&&part.state!=='loose'&&part.state!=='falling'){
         loosenPart(part,0);
+        (part.siblings||[]).forEach(sib=>{
+          if(sib!==part&&sib.state!=='rubble'&&sib.state!=='gone'&&!sib.retired)
+            loosenPart(sib,rand(.05,.3));
+        });
         const away=flatDist>.1?new THREE.Vector3(dx/flatDist,0,dz/flatDist)
           :new THREE.Vector3(rand(-1,1),0,rand(-1,1)).normalize();
         part.vel.addScaledVector(away,power*fall*1.7);
@@ -5558,6 +6193,7 @@ const groundGrid=kingdomWorld;
 function loosenPart(part,delay=0){
   if(part.state==='loose'||part.state==='falling'||part.state==='rubble'||part.retired) return;
   part.state=delay>0?'loose':'falling'; part.delay=delay;
+  if(delay<=0&&part.collider) part.collider.enabled=false;
   if(typeof brokenPartLoosened==='function') brokenPartLoosened(part);
   if(/wall|tower|house|keep|gate|bridge|guild/.test(part.role)){
     part.dependents.forEach(dep=>{
@@ -5605,7 +6241,7 @@ function updateBuildingParts(dt){
     const targetY=part.homePos.y-fallDistance;
     if(part.obj.position.y<=targetY){
       part.obj.position.y=targetY;
-      part.state='rubble';
+      part.state='rubble'; spawnPartAftermath(part);
       if(part.collider) part.collider.enabled=false;
       const worldPos=part.worldPos.clone(); worldPos.y=groundY+.6;
       fx.debris(worldPos,14,5.5); fx.smoke(worldPos,8,2,2.6,1.1,1.7,0x6b6288);
@@ -5625,7 +6261,11 @@ function updateBuildingParts(dt){
   }
 }
 function resetBuildingParts(){
-  supportQueue.length=0;
+  supportQueue.length=0; clearBrokenAftermath();
+  buildingParts.forEach(part=>{ part.aftermath=false; });
+  trees.forEach(tree=>{ if(tree.aftermath){ tree.aftermath=false;
+    if(tree.obj) tree.obj.visible=true;
+    if(tree.placement) syncNaturePlacement(tree.placement); } });
   buildingParts.forEach(part=>{
     if(part.retired||part.state==='gone') return;
     part.state='intact'; part.hp=part.maxHp; part.delay=0;
@@ -6856,10 +7496,10 @@ function freezeWater(pos,radius=4){
   fx.sparks(pos.clone().setY(level+.35),0xbfeaff,22,5,4,.38,.7);
   return true;
 }
-function impactWorld(pos,radius=8,power=1,element='shock'){
+function impactWorld(pos,radius=8,power=1,element='shock',opts={}){
   const groundPos=pos.clone();
   groundPos.y=groundHeightAt(pos.x,pos.z);
-  blastReaction(pos,radius,power,element);
+  blastReaction(pos,radius,power,element,opts);
   if(typeof brokenImpact==='function') brokenImpact(pos,radius,power,element);
   if(element==='fire'||element==='meteor'){
     if(!splashWater(pos,power,element)) kingdomWorld.applyHeat(groundPos,radius*.72,power,element);
@@ -6883,18 +7523,22 @@ function impactWorld(pos,radius=8,power=1,element='shock'){
     splashWater(pos,power*.7,element);
   return groundPos;
 }
-function blastReaction(center,radius=9,power=1,element='shock'){
+function blastReaction(center,radius=9,power=1,element='shock',opts={}){
   grassWave.center.copy(center); grassWave.t=0; grassWave.radius=radius; grassWave.strength=power;
   if(typeof grassShader!=='undefined'&&grassShader) grassShader.shock(center,radius,power);
-  kingdomWorld.damageStructure(center,radius,power,element);
+  kingdomWorld.damageStructure(center,radius,power*(opts.structureScale??1),element);
   trees.forEach(tree=>{
     const d=Math.hypot(tree.x-center.x,tree.z-center.z);
     if(d<radius+3){
       const fall=fallDamage(d,radius);
       tree.shake=Math.max(tree.shake,power*fall);
-      const elementFactor=element==='fire'||element==='meteor'?1.65:
-        element==='lightning'?1.35:element==='cut'?1.5:element==='wind'?.55:1;
-      tree.hp-=power*fall*52*elementFactor;
+      const elementFactor=element==='meteor'?1.75:element==='fire'?1.55:
+        element==='lightning'?2.0:element==='cut'?2.0:element==='earth'?2.0:
+        element==='frost'?1.15:element==='wind'?.75:1.25;
+      const brittleTree=tree.frost>.45?1.8:1;
+      tree.hp-=power*Math.max(fall,fallDamage(d,radius*.55))*58*elementFactor*brittleTree;
+      if(element==='meteor'&&d<radius*.42) tree.hp=Math.min(tree.hp,-1);
+      if(element==='lightning'&&d<radius*.5) tree.hp=Math.min(tree.hp,tree.maxHp*.18);
       tree.leanDir=tree.x>=center.x?1:-1;
       if(element==='fire'||element==='meteor'||element==='lightning')
         tree.warm+=power*fall*1.8;
@@ -6920,6 +7564,21 @@ function blastReaction(center,radius=9,power=1,element='shock'){
       }
     }
   });
+  naturePlacements.forEach(placement=>{
+    if(!placement.hp||placement.destroyed) return;
+    const d=Math.hypot(placement.x-center.x,placement.z-center.z);
+    if(d>radius+1.5) return;
+    const fall=clamp(1-d/(radius+1.5),0,1);
+    placement.hp-=power*Math.max(fall,.35)*
+      (element==='meteor'?240:element==='fire'?170:element==='earth'?200:110);
+    if(placement.hp<=0){
+      placement.destroyed=true;
+      if(placement.collider) placement.collider.enabled=false;
+      syncNaturePlacement(placement);
+      fx.debris(new THREE.Vector3(placement.x,placement.y+.7,placement.z),18,6.5);
+      scatterDebris(new THREE.Vector3(placement.x,placement.y,placement.z),8,5,14);
+    }
+  });
   banners.forEach(b=>{
     const p=new THREE.Vector3(); b.getWorldPosition(p);
     const d=p.distanceTo(center);
@@ -6939,18 +7598,19 @@ function blastReaction(center,radius=9,power=1,element='shock'){
     const fall=clamp(1-d/(radius+1.5),0,1);
     if(prop.kind==='stall'){
       prop.shake=Math.max(prop.shake||0,power*fall);
-      prop.hp-=power*fall*(element==='fire'?72:42);
+      prop.hp-=power*Math.max(fall,.35)*(element==='fire'?190:element==='meteor'?260:95);
       if(element==='fire') prop.burning=Math.max(prop.burning||0,3.5);
       if(prop.hp<=0&&!prop.broken){
         prop.broken=true;
         if(prop.collider) prop.collider.enabled=false;
-        fx.debris(prop.obj.position.clone().setY(prop.base.y+1.4),24,7);
+        prop.obj.rotation.z=.38; prop.obj.position.y=prop.base.y-.55;
+        fx.debris(prop.obj.position.clone().setY(prop.base.y+1.4),34,8);
         scatterDebris(prop.obj.position,12,6,16);
         if(typeof sfx!=='undefined') sfx.propBreak(prop.obj.position);
       }
       return;
     }
-    prop.hp-=power*fall*(element==='fire'?68:46);
+    prop.hp-=power*Math.max(fall,.35)*(element==='fire'?170:element==='meteor'?240:110);
     const away=prop.obj.position.clone().sub(center).setY(0);
     if(away.lengthSq()<.01) away.set(rand(-1,1),0,rand(-1,1));
     away.normalize();
@@ -7018,7 +7678,7 @@ function updateKingdomReaction(dt,t,active=true){
     tree.warm=Math.max(0,tree.warm-dt*.22);
     if(tree.warm>1&&tree.burning<=0) tree.burning=4;
     if(tree.burning>0){
-      tree.burning-=dt; tree.burnt=clamp(tree.burnt+dt*.09,0,1); tree.hp-=dt*16;
+      tree.burning-=dt; tree.burnt=clamp(tree.burnt+dt*.13,0,1); tree.hp-=dt*30;
       if(Math.random()<dt*7){
         const p=new THREE.Vector3(tree.x,(tree.baseY||0)+3.4*tree.s,tree.z);
         fx.flame(p,1,1.1,2.4,.8,.7,0xff7a2a);
@@ -7027,12 +7687,26 @@ function updateKingdomReaction(dt,t,active=true){
       kingdomWorld.applyHeat(new THREE.Vector3(tree.x,tree.baseY||0,tree.z),2.1,dt*.55,'tree');
     }
     if(tree.hp<=0&&!tree.fallen){
-      tree.fallen=true; tree.shake=1.4;
+      tree.fallen=true; tree.shake=1.4; tree.burnt=Math.max(tree.burnt,.35);
+      if(typeof leafDabs!=='undefined'&&leafDabs.userData.dabTree){
+        const treeIndex=trees.indexOf(tree);
+        const posAttr=leafDabs.geometry.getAttribute('position');
+        for(let i=0;i<leafDabs.userData.dabTree.length;i++)
+          if(leafDabs.userData.dabTree[i]===treeIndex) posAttr.setY(i,-99);
+        posAttr.needsUpdate=true;
+      }
       if(tree.collider) tree.collider.enabled=false;
-      fx.debris(new THREE.Vector3(tree.x,(tree.baseY||0)+1.2,tree.z),18,6);
-      scatterDebris(new THREE.Vector3(tree.x,tree.baseY||0,tree.z),10,5,18);
+      fx.debris(new THREE.Vector3(tree.x,(tree.baseY||0)+1.2,tree.z),30,8);
+      scatterDebris(new THREE.Vector3(tree.x,tree.baseY||0,tree.z),16,6,20);
+      if(typeof spawnMaterialShards==='function'){
+        spawnMaterialShards(new THREE.Vector3(tree.x,(tree.baseY||0)+2.6*tree.s,tree.z),'wood',22,7,{life:18,scale:1.25});
+        spawnMaterialShards(new THREE.Vector3(tree.x,(tree.baseY||0)+4.6*tree.s,tree.z),'leaf',30,7,{life:12});
+      }
+      if(typeof sfx!=='undefined'&&sfx.treeSnap)
+        sfx.treeSnap(new THREE.Vector3(tree.x,(tree.baseY||0)+2,tree.z));
     }
     if(tree.fallen) tree.lean=Math.min(1.28,tree.lean+dt*.55);
+    if(tree.fallen&&tree.lean>1.05) spawnTreeAftermath(tree);
     if(tree.obj){
       tree.obj.rotation.z=(tree.leanDir||1)*tree.lean+Math.sin(t*9+tree.phase)*.035*tree.shake;
       tree.obj.rotation.x=Math.cos(t*7.4+tree.phase)*.025*tree.shake;
@@ -7041,7 +7715,7 @@ function updateKingdomReaction(dt,t,active=true){
     }
     tree.canopy.forEach((puff,i)=>{
       const shrink=(1-tree.burnt*.62)*(1+tree.frost*.08);
-      puff.scale.set(shrink,shrink*(puff.geometry.type==='ConeGeometry'?1:.82),shrink);
+      puff.scale.set(shrink,shrink*.82,shrink);
     });
     if(tree.shake>.25&&Math.random()<dt*3)
       fx.motes(new THREE.Vector3(tree.x+rand(-1.4,1.4),(tree.baseY||0)+4.4*tree.s,tree.z+rand(-1.4,1.4)),
@@ -8180,12 +8854,13 @@ function stickMove(e){
   const r=stick.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
   let dx=e.clientX-cx, dy=e.clientY-cy; const d=Math.hypot(dx,dy), max=34;
   if(d>max){dx*=max/d;dy*=max/d;}
-  nub.style.left=(29+dx)+'px'; nub.style.top=(29+dy)+'px';
+  const nubCenter=(stick.clientWidth-nub.clientWidth)/2;
+  nub.style.left=(nubCenter+dx)+'px'; nub.style.top=(nubCenter+dy)+'px';
   joy.x=dx/max; joy.y=dy/max;
 }
 stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);stickMove(e);});
 stick.addEventListener('pointermove',e=>joy.active&&stickMove(e));
-const stickEnd=()=>{joy.active=false;joy.x=joy.y=0;nub.style.left='29px';nub.style.top='29px';};
+const stickEnd=()=>{joy.active=false;joy.x=joy.y=0;const c=(stick.clientWidth-nub.clientWidth)/2;nub.style.left=c+'px';nub.style.top=c+'px';};
 stick.addEventListener('pointerup',stickEnd); stick.addEventListener('pointercancel',stickEnd);
 const hold=(id,fn)=>{const el=document.getElementById(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true);});
@@ -9546,10 +10221,21 @@ function reset(){
   shockwaves.forEach(f=>{f.active=false;f.obj.visible=false;}); shockwaves.length=0;
   fx.clear(); kingdomWorld.clear(); debrisPool.clear(); resetBuildingParts(); if(typeof clearBrokenWorld==='function') clearBrokenWorld();
   crustPool.forEach(item=>item.obj.visible=false);
+  if(typeof leafDabs!=='undefined'&&leafDabs.userData.dabBaseY){
+    const posAttr=leafDabs.geometry.getAttribute('position');
+    for(let i=0;i<leafDabs.userData.dabBaseY.length;i++)
+      posAttr.setY(i,leafDabs.userData.dabBaseY[i]);
+    posAttr.needsUpdate=true;
+  }
+  naturePlacements.forEach(placement=>{
+    if(placement.maxHp){ placement.hp=placement.maxHp; placement.destroyed=false;
+      if(placement.collider) placement.collider.enabled=true;
+      syncNaturePlacement(placement); }
+  });
   trees.forEach(tree=>{ tree.hp=tree.maxHp||180; tree.burnt=0; tree.frost=0; tree.burning=0; tree.warm=0;
-    tree.shake=0; tree.lean=0; tree.fallen=false;
+    tree.shake=0; tree.lean=0; tree.fallen=false; tree.aftermath=false;
     if(tree.collider) tree.collider.enabled=true;
-    if(tree.obj) tree.obj.rotation.set(0,0,0);
+    if(tree.obj){ tree.obj.visible=true; tree.obj.rotation.set(0,0,0); }
     if(tree.placement) syncNaturePlacement(tree.placement); });
   livingWorld.icePatches.forEach(patch=>{ patch.obj.visible=false; patch.t=99; });
   reactiveProps.forEach(prop=>{
@@ -9993,11 +10679,14 @@ function updateWorldUniforms(dt,t){
 /* Leaf dabs and distant woods: two efficient painted layers. */
 const leafDabs=(()=>{
   const max=2600, pos=new Float32Array(max*3), col=new Float32Array(max*3);
+  const dabTree=new Int32Array(max), dabBaseY=new Float32Array(max);
   const c=new THREE.Color();
   for(let i=0;i<max;i++){
     const tree=trees[i%Math.max(1,trees.length)]||{x:0,z:0,s:1};
     const a=rand(0,Math.PI*2), r=rand(.4,2.1)*tree.s;
-    pos.set([tree.x+Math.cos(a)*r,rand(2.8,5.6)*tree.s,tree.z+Math.sin(a)*r],i*3);
+    const dabY=rand(2.8,5.6)*tree.s;
+    dabTree[i]=trees.length?i%trees.length:-1; dabBaseY[i]=dabY;
+    pos.set([tree.x+Math.cos(a)*r,dabY,tree.z+Math.sin(a)*r],i*3);
     c.setHSL(.32+rand(-.05,.08),.62,rand(.2,.42));
     col.set([c.r,c.g,c.b],i*3);
   }
@@ -10014,25 +10703,40 @@ const leafDabs=(()=>{
   const mat=new THREE.PointsMaterial({size:1.55,map:tex,vertexColors:true,transparent:true,
     alphaTest:.18,depthWrite:false,sizeAttenuation:true});
   const points=new THREE.Points(geo,mat); points.frustumCulled=false; points.renderOrder=5;
+  points.userData={dabTree,dabBaseY};
   scene.add(points); return points;
 })();
 const distantWoods=(()=>{
-  const count=190, dummy=new THREE.Object3D();
-  const canopy=new THREE.InstancedMesh(new THREE.ConeGeometry(2.2,6.5,7),
-    new THREE.MeshStandardMaterial({color:0x1d4d38,roughness:.95,flatShading:true}),count);
-  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.34,2.4,6),
+  const count=96, dummy=new THREE.Object3D();
+  const padMats=[0x1d4d38,0x256b3c,0x2e7d46].map(color=>
+    new THREE.MeshStandardMaterial({color,roughness:.96,flatShading:true}));
+  const pads=[
+    [-1.15,3.15,.2,1.85,.48,1.45],[1.05,3.7,-.35,1.65,.46,1.32],
+    [-.55,4.45,-.5,1.45,.42,1.15],[.45,5.05,.3,1.2,.38,.98],
+    [0,5.7,0,.88,.34,.76]
+  ].map(([x,y,z,sx,sy,sz],i)=>{
+    const geo=new THREE.IcosahedronGeometry(1,1);
+    geo.scale(sx,sy,sz); geo.translate(x,y,z);
+    const mesh=new THREE.InstancedMesh(geo,padMats[i%padMats.length],count);
+    mesh.castShadow=false; mesh.receiveShadow=false; mesh.frustumCulled=false;
+    scene.add(mesh); return mesh;
+  });
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.42,4.4,7),
     new THREE.MeshStandardMaterial({color:0x3a281c,roughness:.95}),count);
+  trunk.geometry.translate(0,2.2,0);
   for(let i=0;i<count;i++){
-    const side=i%4; let x=rand(-92,92),z=rand(-78,78);
-    if(side===0) z=rand(-78,-48); if(side===1) z=rand(48,78);
-    if(side===2) x=rand(-92,-58); if(side===3) x=rand(58,92);
-    const s=rand(.8,1.9);
-    dummy.position.set(x,4.6*s,z); dummy.scale.setScalar(s); dummy.rotation.y=rand(0,3);
-    dummy.updateMatrix(); canopy.setMatrixAt(i,dummy.matrix);
-    dummy.position.y=1.2*s; dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
+    const side=i%4; let x=rand(-112,112),z=rand(-94,94);
+    if(side===0) z=rand(-94,-80); if(side===1) z=rand(80,94);
+    if(side===2) x=rand(-112,-98); if(side===3) x=rand(98,112);
+    const s=rand(1,1.9);
+    dummy.position.set(x,terrainHeight(clamp(x,-90,90),clamp(z,-70,70))-.2,z);
+    dummy.scale.setScalar(s); dummy.rotation.set(rand(-.04,.04),rand(0,3),rand(-.05,.05));
+    dummy.updateMatrix();
+    pads.forEach(pad=>pad.setMatrixAt(i,dummy.matrix));
+    trunk.setMatrixAt(i,dummy.matrix);
   }
-  canopy.castShadow=false; trunk.castShadow=false;
-  scene.add(canopy,trunk); return {canopy,trunk};
+  trunk.castShadow=false; trunk.receiveShadow=false; trunk.frustumCulled=false;
+  scene.add(trunk); return {canopy:pads[0],pads,trunk};
 })();
 /* Flame cards sampled from heat cells. */
 const flameCards=(()=>{
@@ -10258,8 +10962,9 @@ function updateChunks(){
     mesh.visible=q.details&&(!p||p.distanceTo(camera.position)<58);
   });
   leafDabs.geometry.setDrawRange(0,q.leafDabs||1000);
-  distantWoods.canopy.count=quality.level>=3?110:190;
-  distantWoods.trunk.count=distantWoods.canopy.count;
+  const distantCount=quality.level>=3?64:96;
+  distantWoods.pads.forEach(pad=>pad.count=distantCount);
+  distantWoods.trunk.count=distantCount;
 }
 ext.onQuality=q=>{ updateChunks(); };
 ext.onResize=()=>{ const c=$id('draw-layer'); if(c){ c.width=innerWidth; c.height=innerHeight; } };
@@ -10735,7 +11440,7 @@ function updatePourSpell(kind,dt){
   spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.16,.18,.22,true);
   if(kind==='gravechill'){
     const burning=kingdomWorld.average(center,5,'heat')>45;
-    impactWorld(center,5.6,.72,'frost');
+    impactWorld(center,5.6,.72,'frost',{structureScale:.25});
     enemiesInCone(origin,dir,range,angle).forEach(e=>{
       e.slowT=Math.max(e.slowT||0,1.5); e.extSlowFactor=.48;
       damageEnemy(e,burning?13:8,false,'gravechill');
@@ -10759,7 +11464,7 @@ function updatePourSpell(kind,dt){
     if(Math.random()<.6) spawnMagicProp('WindBlade',
       center.clone().setY(rand(.8,2.2)),rand(.9,1.5),1.1,3);
     fx.motes(center.clone().setY(center.y+1.2),def.color,16,6,3,.4,.65);
-    impactWorld(center,7,.55,'wind');
+    impactWorld(center,7,.55,'wind',{structureScale:.3});
     reactiveProps.forEach(prop=>{
       if(!prop.broken&&prop.kind!=='stall'&&prop.obj.position.distanceTo(center)<7){
         prop.vel.addScaledVector(dir,5.5); prop.vel.y+=2.4;
@@ -10767,7 +11472,7 @@ function updatePourSpell(kind,dt){
       }
     });
   }else{
-    impactWorld(center,6,.8,'root');
+    impactWorld(center,6,.8,'root',{structureScale:.18});
     const soul=kingdomWorld.average(center,5,'soul');
     enemiesInCone(origin,dir,range,angle).forEach(e=>{
       e.extSlowFactor=.38; e.slowT=Math.max(e.slowT||0,1.2);
@@ -11890,8 +12595,13 @@ function augmentLab(){
       Object.values(zones).forEach(zone=>zone.avgRadius=zone.radiusSum/Math.max(1,zone.colliders));
       return {zones,trees:trees.length,naturePlacements:naturePlacements.length,
         colliders:colliders.length,
-        lanes:{coreRoad:9,eastRoad:14,westTrail:12,northRoad:13,southRoad:13,forestTrail:8.4,bridge:6.1,ford:9},
-        clearings:[[-68,-38,13],[-70,12,15],[-64,48,12],[0,-56,14],[48,52,15]]};
+        lanes:{coreRoad:13,eastRoad:20,westTrail:18,northRoad:19,southRoad:19,forestTrail:14,bridge:6.1,ford:12},
+        clearings:[[-68,-38,17],[-70,12,19],[-64,48,16],[0,-56,18],[48,52,19]],
+        natureByPiece:naturePlacements.reduce((out,item)=>{
+          out[item.piece]=(out[item.piece]||0)+1; return out;},{}),
+        treeSources:{registered:trees.length,nature:trees.filter(tree=>tree.nature).length,
+          procedural:trees.filter(tree=>tree.obj).length,boundary:trees.filter(tree=>tree.boundary).length,
+          distantOutsidePlayable:distantWoods.trunk.count}};
     },
     skillTest(){
       const before=[...ext.loadout];
@@ -11922,6 +12632,81 @@ function augmentLab(){
       resetBuildingParts();
       result.reset={state:wall.state,collider:wall.collider.enabled};
       return result;
+    },
+
+    destructionAcceptanceTest(){
+      const results={};
+      const stepParts=(frames=300)=>{
+        for(let i=0;i<frames;i++){ updateBuildingParts(1/60); syncCastleInstanceParts(); }
+      };
+      const resetAll=()=>{
+        resetBuildingParts(); clearBrokenWorld(); kingdomWorld.clear();
+        trees.forEach(tree=>{
+          tree.hp=tree.maxHp; tree.fallen=false; tree.lean=0; tree.burnt=0; tree.aftermath=false;
+          tree.frost=0; tree.burning=0; tree.warm=0; tree.split=false;
+          if(tree.collider) tree.collider.enabled=true;
+          if(tree.obj){ tree.obj.visible=true; tree.obj.rotation.set(0,tree.obj.rotation.y,0); }
+          if(tree.placement) syncNaturePlacement(tree.placement);
+        });
+        reactiveProps.forEach(prop=>{
+          prop.hp=prop.maxHp; prop.broken=false; prop.burning=0;
+          prop.obj.visible=true; prop.obj.position.copy(prop.base);
+          prop.obj.rotation.set(0,prop.baseRotY,0);
+          if(prop.collider) prop.collider.enabled=true;
+        });
+      };
+      resetAll();
+      const tree=trees.find(item=>item.nature&&!item.boundary)||trees[0];
+      impactWorld(new THREE.Vector3(tree.x,(tree.baseY||0)+1,tree.z),15,2.2,'meteor');
+      for(let i=0;i<180;i++) updateKingdomReaction(1/60,i/60,true);
+      results.meteorTree={fallen:tree.fallen,collider:tree.collider?.enabled,hp:tree.hp,lean:tree.lean};
+      resetAll();
+      impactWorld(new THREE.Vector3(tree.x,(tree.baseY||0)+1,tree.z),10.96,1.297,'meteor');
+      results.tapTree={hpRatio:tree.hp/tree.maxHp,burning:tree.burning>0||tree.warm>0,shake:tree.shake};
+      impactWorld(new THREE.Vector3(tree.x,(tree.baseY||0)+1,tree.z),10.96,1.297,'meteor');
+      for(let i=0;i<180;i++) updateKingdomReaction(1/60,i/60,true);
+      results.tapTree.secondFallen=tree.fallen;
+      resetAll();
+      const wall=buildingParts.find(part=>!part.retired&&part.role==='wall segment'&&part.collider);
+      impactWorld(wall.worldPos.clone(),15,2.2,'meteor'); stepParts();
+      const probe=new THREE.Vector3(wall.worldPos.x,groundHeightAt(wall.worldPos.x,wall.worldPos.z),wall.worldPos.z);
+      const probeBefore=probe.clone(); resolveCollisions(probe,.72);
+      results.meteorWall={state:wall.state,collider:wall.collider.enabled,
+        gap:Math.hypot(probe.x-probeBefore.x,probe.z-probeBefore.z)<.05};
+      resetAll();
+      const tower=buildingParts.find(part=>!part.retired&&/tower section/.test(part.role));
+      const house=buildingParts.find(part=>!part.retired&&/house wall|guild hall/.test(part.role));
+      if(tower){ impactWorld(tower.worldPos.clone(),15,2.2,'meteor'); stepParts(); }
+      results.meteorTower=tower?{state:tower.state,hp:tower.hp}:null;
+      resetAll();
+      if(house){ impactWorld(house.worldPos.clone(),15,2.2,'meteor'); stepParts(); }
+      results.meteorHouse=house?{state:house.state,hp:house.hp}:null;
+      resetAll();
+      const stall=reactiveProps.find(prop=>prop.kind==='stall');
+      const crate=reactiveProps.find(prop=>prop.kind==='crate');
+      if(stall) impactWorld(stall.obj.position.clone().setY(stall.base.y+1),7.5,.85,'fire');
+      if(crate) impactWorld(crate.obj.position.clone().setY(crate.base.y+.6),7.5,.85,'fire');
+      results.fireballProps={stallBroken:!!stall?.broken,crateBroken:!!crate?.broken};
+      resetAll();
+      impactWorld(new THREE.Vector3(tree.x,(tree.baseY||0)+2,tree.z),10.5,1.35,'lightning');
+      for(let i=0;i<240;i++) updateKingdomReaction(1/60,i/60,true);
+      results.lightningTree={split:!!tree.split,fallen:tree.fallen,hpRatio:tree.hp/tree.maxHp};
+      resetAll();
+      const brittleWall=buildingParts.find(part=>!part.retired&&part.role==='wall segment'&&part.collider);
+      impactWorld(brittleWall.worldPos.clone(),8,1.2,'frost');
+      const brittle=brittleWall.brittle>0;
+      impactWorld(brittleWall.worldPos.clone(),10,1.5,'earth'); stepParts();
+      results.frostShatter={brittle,state:brittleWall.state};
+      resetAll();
+      const ok=results.meteorTree.fallen&&!results.meteorTree.collider&&
+        results.tapTree.hpRatio<.45&&results.tapTree.secondFallen&&
+        results.meteorWall.state==='rubble'&&results.meteorWall.gap&&
+        ['falling','rubble'].includes(results.meteorTower?.state)&&
+        ['falling','rubble'].includes(results.meteorHouse?.state)&&
+        results.fireballProps.stallBroken&&results.fireballProps.crateBroken&&
+        results.lightningTree.split&&results.frostShatter.brittle&&
+        ['falling','rubble'].includes(results.frostShatter.state);
+      return {ok,results};
     },
     resetIntegrity(){
       resetBuildingParts();

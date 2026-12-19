@@ -26,7 +26,7 @@ else{const c=spawnSync(process.execPath,['--check','--input-type=module'],{input
 const sw=await readFile(path.join(root,'sw.js'),'utf8');
 const swc=spawnSync(process.execPath,['--check',path.join(root,'sw.js')],{encoding:'utf8'});
 if(swc.status!==0)failures.push('sw.js syntax failed\n'+swc.stderr);
-const required=['CAST_GRAMMAR','ENEMY_AI','kingdomWorld','grassShader','debrisPool','ArcanumLab','gradePass','WorldUniforms','flameCards','billows','spawnSigil','spawnRibbon','scheduleCollapsePlan','replayParityTest','gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still','grimoire-panel','codex-panel','startDuel','pollGamepad','tutorial-hint','playtestReport','manifest.webmanifest','serviceWorker','ArcanumReady','audioProbeOffline','enemyAimPoint','sweptEnemyHit','selectAimEnemy','aimTest','locomotionPose','grimoireInfo','audioInfo','paintedTexture','playSample','WORLD','CORE','riverCenterX','impactWorld','queueJump','updatePlayerVertical','loadNatureKit','benchmark','destructionTest','jumpTest','riverTest','worldInfo','aquiferScore','craterPonds','spawnMaterialShards','craterTest','brokenTest','registerMeteorCrater','DEFAULT_SPELLS','updateGates','waterDepthAt','gateTest','layoutMetrics','skillTest','openSkillPicker'];
+const required=['CAST_GRAMMAR','ENEMY_AI','kingdomWorld','grassShader','debrisPool','ArcanumLab','gradePass','WorldUniforms','flameCards','billows','spawnSigil','spawnRibbon','scheduleCollapsePlan','replayParityTest','gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still','grimoire-panel','codex-panel','startDuel','pollGamepad','tutorial-hint','playtestReport','manifest.webmanifest','serviceWorker','ArcanumReady','audioProbeOffline','enemyAimPoint','sweptEnemyHit','selectAimEnemy','aimTest','locomotionPose','grimoireInfo','audioInfo','paintedTexture','playSample','WORLD','CORE','riverCenterX','impactWorld','queueJump','updatePlayerVertical','loadNatureKit','benchmark','destructionTest','jumpTest','riverTest','worldInfo','aquiferScore','craterPonds','spawnMaterialShards','craterTest','brokenTest','registerMeteorCrater','DEFAULT_SPELLS','updateGates','waterDepthAt','gateTest','layoutMetrics','skillTest','openSkillPicker','destructionAcceptanceTest'];
 for(const token of required)if(!html.includes(token))failures.push(`index.html missing ${token}`);
 if(!html.includes('flex-wrap:nowrap'))failures.push('skill bar nowrap missing');
 if(!html.includes('three@0.160.0'))failures.push('Three.js not pinned');
@@ -48,7 +48,7 @@ for(const item of ['index.html','.nojekyll','manifest.webmanifest','sw.js','CRED
  else{stagedBytes+=info.size;staged.push([item,info.size]);}}
 const indexBytes=(await stat(path.join(root,'index.html'))).size;
 if(indexBytes>820000)failures.push(`index budget exceeded ${indexBytes}`);
-if(stagedBytes>13600000)failures.push(`staged budget exceeded ${stagedBytes}`);
+if(stagedBytes>13800000)failures.push(`staged budget exceeded ${stagedBytes}`);
 for(const [name] of staged)if(/cover|reference|__pycache__|\.(fbx|blend|pyc)$/i.test(name))failures.push('staged forbidden '+name);
 const manifest=JSON.parse(await readFile(path.join(root,'assets/manifest.json'),'utf8'));
 if(manifest.gameVersion!==version)failures.push('asset manifest version mismatch');
