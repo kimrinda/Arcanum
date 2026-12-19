@@ -602,31 +602,7 @@
   body:not(.playing) #compass{opacity:0}
   #compass{transition:opacity .3s}
 
-/* ==========================================================================
-   Arcanum 2.4.1 phone landscape UI override proposal
-   Append this block at the very end of the existing style element.
-   It changes no colors or artwork. It only reserves non-overlapping zones,
-   bounds every dialog, and keeps close controls visible while content scrolls.
-
-   DOM notes for the integrator:
-   1. No new DOM is required for this block. Modal state is detected with
-      body:has(...), supported by current Chrome on Android and Safari 16.4+.
-   2. Optional robust fallback: toggle body.modal-open from openPanel,
-      closePanel, openSettings, closeSettings, openStats, and closeStats,
-      then add body.modal-open beside each body:has(...) selector below.
-   3. Optional panel structure for a true fixed header and footer:
-      .panel-head, .panel-body, .panel-foot inside each panel, with the
-      existing h3 in the head, existing content in the body, and the existing
-      close button in the foot. Rules for those classes are included.
-   4. Remove the two inline margin-top styles on #bars .label, or keep them;
-      the override below uses !important only for those two labels.
-   5. Joystick JS still hardcodes a 29px nub center. Change stickMove and
-      stickEnd to use (stick.clientWidth - nub.clientWidth) / 2, and use a
-      28px travel radius on coarse landscape. CSS alone cannot fix that offset.
-   6. Game over and duel results reuse #overlay .card, so the bounded menu
-      rules also bound game over. There is no separate pause panel in the DOM;
-      settings is the pause surface and is bounded below.
-   ========================================================================== */
+/* Arcanum systems. */
 
 /* Bounded dialogs on any short screen, including a short desktop window. */
 @media (max-height: 560px) {
@@ -1208,7 +1184,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.6.2</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.6.3</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1251,7 +1227,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.2</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.3</p>
   </div>
 </div>
 
@@ -1275,13 +1251,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-/* ============================================================
-   ARCANUM
-   Static game with no backend. Everything runs in the browser,
-   so it can be hosted as-is on GitHub Pages.
-   Blender model: place a .glb file in assets/models/.
-   skeleton.glb is used automatically when present.
-   ============================================================ */
+/* Arcanum systems. */
 
 const WORLD = {halfW:92, halfD:72};
 const CORE = {halfW:46, halfD:36};
@@ -1417,7 +1387,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.6.2';
+const ARCANUM_VERSION='2.6.3';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1437,11 +1407,7 @@ const quality = {level: qualityOverride??savedAutoGrade??AUTO_START,
   shadowTick:0, goodWindows:0, shadowDirty:true, dynamicScale:1, renderRatio:1, backing:[0,0],
   frameTimes:[], medianMs:16.7, p95Ms:16.7, probeShares:{},
   deviceClass:DEVICE_CLASS,autoFloor:AUTO_FLOOR,chunkT:0,detailT:0};
-/* Budgets are deliberately separated by device class. Touch starts
-   at lowest, not low. Desktop starts at medium and can rise only after
-   sustained headroom. Grass counts are tuft instances, and each tuft is
-   three tapered blades in one nine triangle tuft, so the visible blade
-   count is higher than the instance count without paying for 46k blades. */
+/* Systems. */
 const QUALITY_STEPS = [
   {name:'high', pixelRatio:1.5, renderScale:1, samples:2, bloom:true, bloomStrength:.26, bloomScale:.5, shadow:1536, shadowEvery:2, shadowSpan:34, particles:1500, grass:1, grassBlades:15000, grassTile:48, flowers:1600, fireCap:320, debris:512, details:true, flameCards:220, billows:28, leafDabs:1600, leaves:520, litter:160, ribbons:36, enemyCap:14, treeDist:112, detailDist:64, anisotropy:8, audioVoices:30},
   {name:'medium', pixelRatio:1.35, renderScale:.96, samples:2, bloom:true, bloomStrength:.18, bloomScale:.4, shadow:1024, shadowEvery:3, shadowSpan:32, particles:1050, grass:.72, grassBlades:10000, grassTile:48, flowers:1000, fireCap:240, debris:384, details:true, flameCards:140, billows:18, leafDabs:1000, leaves:380, litter:120, ribbons:28, enemyCap:12, treeDist:98, detailDist:54, anisotropy:4, audioVoices:24},
@@ -1656,7 +1622,7 @@ const grassTex = makeTexture(512,(ctx,s)=>{
     ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+rand(-2,2),y-rand(3,7)); ctx.stroke();
   }
   ctx.globalAlpha=1;
-},14);
+},34);
 const stoneTex = makeTexture(512,(ctx,s)=>{
   ctx.fillStyle='#a79e8b'; ctx.fillRect(0,0,s,s);
   speckle(ctx,s,['#8f8672','#bcb29c','#7d7663','#c8bda4','#6f7a58','#8a6f4d'],3200,3,14);
@@ -1666,6 +1632,12 @@ const stoneTex = makeTexture(512,(ctx,s)=>{
     ctx.beginPath();ctx.moveTo(x,r*64);ctx.lineTo(x,r*64+64);ctx.stroke();
   }
 },2);
+const slabTex=(base,seam,hi,rep)=>makeTexture(512,(c,z)=>{c.fillStyle=base;c.fillRect(0,0,z,z);speckle(c,z,[hi,seam,'#6d624e','#e7dcc0'],4200,1,7);c.strokeStyle=seam;c.lineWidth=5;for(let y=0;y<=z;y+=86){c.beginPath();c.moveTo(0,y);c.lineTo(z,y);c.stroke();}for(let r=0;r<6;r++)for(let x=(r%2)*86;x<=z;x+=172){c.beginPath();c.moveTo(x,r*86);c.lineTo(x,r*86+86);c.stroke();}c.strokeStyle='rgba(255,250,230,.28)';c.lineWidth=1;for(let y=3;y<z;y+=86){c.beginPath();c.moveTo(0,y);c.lineTo(z,y);c.stroke();}},rep);
+const courtyardTex=slabTex('#8f8068','#5d5342','#b3a284',18);
+const plazaTex=slabTex('#c9bda2','#7d7260','#e4d8bc',6);
+const pathTex=makeTexture(512,(c,z)=>{c.fillStyle='#7b5636';c.fillRect(0,0,z,z);for(let y=0;y<z;y+=64){c.fillStyle=y%128?'#8a623d':'#75502f';c.fillRect(0,y,z,60);c.fillStyle='#3f2b1a';c.fillRect(0,y+60,z,4);for(let i=0;i<34;i++){c.strokeStyle=i%3?'rgba(55,35,20,.45)':'rgba(214,164,105,.35)';c.lineWidth=1+Math.random()*2;const yy=y+6+Math.random()*50;c.beginPath();c.moveTo(0,yy);c.bezierCurveTo(z*.3,yy+Math.random()*5-2,z*.7,yy+Math.random()*5-2,z,yy);c.stroke();}c.fillStyle='#2f2116';[28,z-28].forEach(x=>{c.beginPath();c.arc(x,y+30,4,0,7);c.fill();});}},1);
+pathTex.repeat.set(2,18);
+const soilTex=makeTexture(256,(c,z)=>{c.fillStyle='#4c3826';c.fillRect(0,0,z,z);speckle(c,z,['#2f2117','#6b4d31','#7d6542','#3d5a2e'],3600,1,6);},5);
 const barkTex = makeTexture(256,(ctx,s)=>{
   ctx.fillStyle='#5d3d24'; ctx.fillRect(0,0,s,s);
   for(let i=0;i<130;i++){                           // vertical bark fibers
@@ -1795,10 +1767,7 @@ function roundedSlab(parent,w,h,d,material,x=0,y=0,z=0){
   m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
 }
 
-/* ---------- Bright sky shader, sun, soft clouds, and day phases ----------
-   First impression is a clean late morning. Later waves slide toward a
-   warm afternoon, a sunset boss light, then a readable blue night. The
-   menu always returns to morning. All palette work here is original. */
+/* Systems. */
 const skyUniforms={
   top:{value:new THREE.Color(0x2e86d8)},
   mid:{value:new THREE.Color(0x7ec3ee)},
@@ -2428,9 +2397,9 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   const tPos=terrainGeo.getAttribute('position');
   const tColors=new Float32Array(tPos.count*3);
   const cGrass=new THREE.Color(0x4c9a48),cForest=new THREE.Color(0x357a42),
-    cMeadow=new THREE.Color(0x6fb84e),cDirt=new THREE.Color(0x86643f),
+    cMeadow=new THREE.Color(0x6fb84e),cDirt=new THREE.Color(0x745232),
     cSand=new THREE.Color(0xc9ad72),cRock=new THREE.Color(0x7e8a8e),
-    cRoad=new THREE.Color(0xb99a68),cWet=new THREE.Color(0x6f5c40),
+    cRoad=new THREE.Color(0xc7a873),cWet=new THREE.Color(0x6f5c40),
     tmpColor=new THREE.Color();
   for(let i=0;i<tPos.count;i++){
     const x=tPos.getX(i),z=tPos.getZ(i);
@@ -2459,14 +2428,33 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   ground.receiveShadow=true; ground.castShadow=false; world.add(ground);
   world.userData.terrain=ground;
   const courtyard=mesh(new THREE.PlaneGeometry(CORE.halfW*2,CORE.halfD*2),
-    mat(0xb8ad96,{map:stoneTex,bumpMap:stoneTex,bumpScale:.4,roughness:.88,flatShading:false}),0,.025,0);
+    mat(0xa99a80,{map:courtyardTex,bumpMap:courtyardTex,bumpScale:.22,roughness:.94,flatShading:false}),0,.025,0);
   courtyard.rotation.x=-Math.PI/2; courtyard.castShadow=false; world.add(courtyard);
-  const roadMat=mat(0xc2b49a,{map:stoneTex,bumpMap:stoneTex,bumpScale:.55,roughness:.9,flatShading:false});
+  const roadMat=mat(0xb7a98f,{map:courtyardTex,bumpMap:courtyardTex,bumpScale:.25,roughness:.92,flatShading:false});
   const roadX=mesh(new THREE.PlaneGeometry(CORE.halfW*2,9.5),roadMat,0,.055,0);
   roadX.rotation.x=-Math.PI/2; roadX.castShadow=false; world.add(roadX);
-  const roadZ=mesh(new THREE.PlaneGeometry(9.5,CORE.halfD*2),roadMat,0,.06,0);
+  const roadZ=mesh(new THREE.PlaneGeometry(9.5,CORE.halfD*2),
+    mat(0xffffff,{map:pathTex,bumpMap:pathTex,bumpScale:.18,roughness:.96,flatShading:false}),0,.06,0);
   roadZ.rotation.x=-Math.PI/2; roadZ.castShadow=false; world.add(roadZ);
-  const plaza=mesh(new THREE.CircleGeometry(11.5,56),roadMat,0,.075,0);
+  const plaza=mesh(new THREE.CircleGeometry(11.5,56),
+    mat(0xd8cbb2,{map:plazaTex,bumpMap:plazaTex,bumpScale:.2,roughness:.9,flatShading:false}),0,.075,0);
+  { /* Four organic beds replace rectangular core grass plots. */
+    const soilMat=mat(0xffffff,{map:soilTex,bumpMap:soilTex,bumpScale:.25,roughness:1,flatShading:false});
+    const beds=[[-13,18,.16],[13,18,-.14],[-13,-18,-.12],[13,-18,.18]];
+    const stones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.24,0),darkStoneMat,beds.length*34);
+    const dummy=new THREE.Object3D(); let si=0;
+    beds.forEach(([x,z,ry],bi)=>{
+      const soil=mesh(new THREE.CircleGeometry(1,40),soilMat,x,.095,z);
+      soil.rotation.x=-Math.PI/2; soil.rotation.z=ry; soil.scale.set(5.3,3.15,1);
+      soil.castShadow=false; world.add(soil);
+      for(let i=0;i<34;i++){const a=i/34*Math.PI*2+Math.sin(i*7.3+bi)*.025;
+        const lx=Math.cos(a)*5.35,lz=Math.sin(a)*3.2;
+        dummy.position.set(x+lx*Math.cos(ry)-lz*Math.sin(ry),.16,z+lx*Math.sin(ry)+lz*Math.cos(ry));
+        dummy.rotation.set(i*.37,i*.71,i*.19); dummy.scale.set(1.15,.55,.85).multiplyScalar(.8+((i*37+bi*11)%5)*.11);
+        dummy.updateMatrix(); stones.setMatrixAt(si++,dummy.matrix);}
+    });
+    stones.castShadow=false; stones.receiveShadow=true; world.add(stones);
+  }
   plaza.rotation.x=-Math.PI/2; plaza.castShadow=false; world.add(plaza);
   const ring=mesh(new THREE.RingGeometry(8.2,8.7,64),
     new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.55,side:THREE.DoubleSide}),
@@ -2710,6 +2698,20 @@ function crystal(x,z,s=1,color=0x7ae7ff){
     ripple.rotation.x=-Math.PI/2; ripple.castShadow=false; ripple.receiveShadow=false;
     ripple.renderOrder=4; ripple.userData.phase=i/3; world.add(ripple); return ripple;
   });
+  world.userData.fountainSurface=mesh(new THREE.CircleGeometry(4.18,48),
+    new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+      uniforms:{time:{value:0}},
+      vertexShader:'varying vec2 vP; void main(){vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:`precision highp float; uniform float time; varying vec2 vP;
+        void main(){ float r=length(vP)/4.18; float a=atan(vP.y,vP.x);
+          float ripple=sin(r*34.0-time*3.4+sin(a*6.0+time)*1.4)*.5+.5;
+          float foam=smoothstep(.72,.98,ripple)*.34+smoothstep(.9,1.0,r)*.5;
+          foam+=smoothstep(.16,.02,abs(r-.84))*smoothstep(.45,.9,sin(a*12.0+time*2.2)*.5+.5)*.55;
+          vec3 col=mix(vec3(.08,.42,.66),vec3(.55,.86,.96),ripple*.55);
+          gl_FragColor=vec4(mix(col,vec3(.96,.99,1.0),clamp(foam,0.0,1.0)),.82); }`}),0,1.16,0);
+  world.userData.fountainSurface.rotation.x=-Math.PI/2;
+  world.userData.fountainSurface.castShadow=false; world.userData.fountainSurface.receiveShadow=false;
+  world.userData.fountainSurface.renderOrder=6; world.add(world.userData.fountainSurface);
   const fountainCollider=addCollider(0,0,4.9,{height:5.4}); registerCastlePlacement('Fountain',fountain);
   const fountainPart=registerBuildingPart(fountainRim,'fountain rim',360,[],{collider:fountainCollider,boundsRadius:5,material:'stone'});
   const fountainPillarPart=registerBuildingPart(fountainPillar,'fountain pillar',340,[fountainPart],{boundsRadius:2,material:'stone'});
@@ -3177,11 +3179,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   }
 }
 
-/* Original modular Blender castle kit. Procedural architecture is built
-   first as the fallback with the same colliders and layout. When the kit
-   loads, repeated static pieces become InstancedMesh batches and reactive
-   props receive a cloned kit visual inside their existing group, so
-   collision, camera collision, prop physics, and banners keep working. */
+/* Systems. */
 function castlePlacementMatrix(placement){
   const pos=placement.position?new THREE.Vector3(...placement.position)
     :placement.group.position.clone();
@@ -3449,7 +3447,9 @@ async function loadCastleKit(){
         };
         const water=findMesh(clone,'Fountain_Water')||findMesh(clone,'Water');
         const gem=findMesh(clone,'Fountain_Gem')||findMesh(clone,'Gem');
-        if(water) world.userData.fountainWater=water;
+        if(water){ world.userData.fountainWater=water;
+          water.material=water.material.clone(); water.material.transparent=true;
+          water.material.opacity=.42; water.material.depthWrite=false; water.renderOrder=5; }
         if(gem){ world.userData.fountainGem=gem; gem.userData.baseY=gem.position.y; }
         registerCloneParts(name=>/water/.test(name)?null:
           /gem/.test(name)?'fountain gem':
@@ -4503,11 +4503,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
     for(const key of EXTERNAL_CLIPS) targets[key]/=targetSum;
     anim.targetWeights={...targets};
 
-    /* Walk and Run share one gait phase. Contact sits at phase 0 and .5
-       in both clips, so blending never puts one foot in heel strike while
-       the other is in toe off. Cycle distance grows from the walk stride
-       to a slightly long run stride, trading a little skate for a cadence
-       that does not look frantic at full speed. */
+    /* Systems. */
     const cycleDistance=1.91+(4.9-1.91)*runK;
     if(moveWeight>.04&&localForward>.12&&actor.alive!==false)
       anim.gaitPhase=(anim.gaitPhase+dt*anim.speed/cycleDistance)%1;
@@ -4990,6 +4986,27 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
 
 /* ---------- Enemies ---------- */
 const enemies=[];
+const contactShadows=(()=>{
+  const tex=makeTexture(128,(c,z)=>{const g=c.createRadialGradient(64,64,4,64,64,62);
+    g.addColorStop(0,'rgba(0,0,0,.72)');g.addColorStop(.55,'rgba(0,0,0,.38)');g.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=g;c.fillRect(0,0,z,z);},1);
+  const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}),24);
+  mesh.rotation.x=0; mesh.frustumCulled=false; mesh.renderOrder=2; mesh.count=0; scene.add(mesh);
+  const dummy=new THREE.Object3D();
+  return {mesh,update(){
+    let n=0;
+    const put=(x,z,r,op=1)=>{ if(n>=24)return;
+      dummy.position.set(x,groundHeightAt(x,z)+.115,z);
+      dummy.rotation.set(-Math.PI/2,0,0); dummy.scale.set(r*2.25,r*1.55,1);
+      dummy.updateMatrix(); mesh.setMatrixAt(n++,dummy.matrix); };
+    put(player.obj.position.x,player.obj.position.z,.78,1);
+    for(const e of enemies){ if(e.state==='dead')continue;
+      const h=e.kind==='bat'?Math.max(0,e.obj.position.y-groundHeightAt(e.obj.position.x,e.obj.position.z)):0;
+      put(e.obj.position.x,e.obj.position.z,(e.r||.8)*(e.kind==='golem'?1.65:1.08)+h*.08); }
+    mesh.count=n; mesh.instanceMatrix.needsUpdate=true;
+  }};
+})();
 function disposeEnemyObject(obj){
   if(obj?.userData?.externalEnemy){
     obj.userData.mixer?.stopAllAction();
@@ -5358,10 +5375,7 @@ function pickKind(wave){
   return 'slime';
 }
 
-/* Original Blender monster GLBs. Templates load once at boot; each spawn
-   clones the skinned hierarchy with SkeletonUtils so bones stay bound to
-   the clone, while materials are cloned per enemy for hit flash. The
-   procedural buildEnemy roster remains the fallback for every kind. */
+/* Systems. */
 const MONSTER_MODEL_FILES={
   slime:'assets/models/slime.glb', bat:'assets/models/bat.glb',
   goblin:'assets/models/goblin.glb', wolf:'assets/models/dire-wolf.glb',
@@ -6114,12 +6128,7 @@ function spawnEnemy(kind){
   fx.motes(obj.position.clone().setY(1),0x7ae7ff,10,2.8,4,.42,.9);
 }
 
-/* ============================================================
-   Original instanced billboard FX engine.
-   Two pools share one simulation shape: additive light marks and
-   soft smoke or dust marks. Typed arrays keep spell casts from
-   creating meshes, geometries, or materials during gameplay.
-   ============================================================ */
+/* Arcanum systems. */
 const FX_KIND={flame:0,spark:1,smoke:2,mote:3,streak:4,rune:5,glow:6,debris:7};
 class BillboardPool{
   constructor(capacity,additive){
@@ -7004,6 +7013,12 @@ const grassShader={
         uniform vec3 fogColor;
         varying vec3 vColor; varying float vShade; varying float vGlow;
         float ghash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        float bedMask(vec2 p,vec2 c,float rot){
+          vec2 d=p-c; float cs=cos(rot),sn=sin(rot);
+          vec2 q=vec2(d.x*cs+d.y*sn,-d.x*sn+d.y*cs)/vec2(5.3,3.15);
+          float edge=ghash(floor(p*1.7))*.1+ghash(floor(p*.43)+9.0)*.12;
+          return 1.0-smoothstep(.78,1.02,length(q)+edge);
+        }
         float terrainH(vec2 p){
           float coreD=max(abs(p.x)/54.0,abs(p.y)/44.0);
           float outer=smoothstep(.82,1.24,coreD);
@@ -7038,10 +7053,7 @@ const grassShader={
           float roadK=smoothstep(.35,.85,surface)*(1.0-smoothstep(1.15,1.65,surface));
           float gardenK=smoothstep(1.55,1.95,surface)*(1.0-smoothstep(2.3,2.7,surface));
           float reedK=smoothstep(2.15,2.72,surface)*(1.0-smoothstep(2.9,3.0,surface));
-          /* Stone grass is a coherent fringe, never a uniform shard field.
-             Inside the plaza it survives only near the outer rim, in a thin
-             crack ring outside the fountain, and in clumped edge patches.
-             Central paths and the fountain apron stay clear. */
+          /* Core grass: beds and fringe only. */
           float plazaR=length(groundXZ);
           float plazaFringe=smoothstep(9.6,12.4,plazaR)*(1.0-smoothstep(14.2,16.2,plazaR));
           float fountainCracks=smoothstep(4.95,5.45,plazaR)*(1.0-smoothstep(6.15,6.9,plazaR));
@@ -7050,13 +7062,18 @@ const grassShader={
           centralPath=clamp(centralPath,0.0,1.0)*step(plazaR,15.5);
           float stoneFringe=max(plazaFringe,fountainCracks*.55);
           stoneFringe*=1.0-centralPath*.96;
-          float stoneGate=mix(1.0,max(stoneFringe*.16,fountainCracks*.38*(1.0-centralPath)),roadK);
+          float coreK=step(abs(groundXZ.x),46.0)*step(abs(groundXZ.y),36.0);
+          float bedK=max(max(bedMask(groundXZ,vec2(-13.0,18.0),.16),bedMask(groundXZ,vec2(13.0,18.0),-.14)),
+            max(bedMask(groundXZ,vec2(-13.0,-18.0),-.12),bedMask(groundXZ,vec2(13.0,-18.0),.18)));
+          gardenK*=mix(1.0,bedK,coreK);
+          float stoneGate=mix(1.0,max(bedK,max(stoneFringe*.14,fountainCracks*.3*(1.0-centralPath))),coreK);
+          stoneGate=mix(stoneGate,max(stoneFringe*.14,fountainCracks*.3*(1.0-centralPath)),roadK*coreK);
           alive*=stoneGate;
           alive*=1.0-smoothstep(2.92,3.0,surface);
           float patchK=ghash(floor(groundXZ/7.0));
           float clumpK=ghash(floor(groundXZ/3.5)+17.0);
           float density=.42+patchK*.42+clumpK*.24+gardenK*.5+reedK*.6;
-          density=mix(density,density*.34+clumpK*.3,roadK);
+          density=mix(density,density*.34+clumpK*.3,roadK); density=mix(density,.3+bedK*.62+clumpK*.18,coreK);
           alive*=smoothstep(seed.w-.16,seed.w+.16,clamp(density,0.0,1.0))*.9+.1;
           alive*=mix(1.0,smoothstep(.48,.78,clumpK),roadK);
           float camDist=distance(groundXZ,cameraPosition.xz);
@@ -7066,7 +7083,7 @@ const grassShader={
           float h=(.42+seed.z*.56+clumpK*.26+bladeSeed*.16)*(.4+growth*1.0)
             *(1.0+gardenK*.3+reedK*1.35)*(1.0-roadK*.58)
             *(1.0-scorch*.85)*(1.0-heat*.6)*(1.0-crack*.72);
-          h*=alive*(.34+.66*distFade)*countFade*heightScale;
+          h*=alive*(.34+.66*distFade)*countFade*heightScale*mix(1.0,.58+.24*bedK,coreK);
           /* Large rolling wind waves crossing the whole meadow. */
           float wave=sin(time*1.55+groundXZ.x*.17+groundXZ.y*.12)*.5
             +sin(time*2.6+seed.w*37.0+groundXZ.x*.3+groundXZ.y*.2)*.5;
@@ -7092,12 +7109,12 @@ const grassShader={
           vec2 bladeRight=vec2(-bladeDir.y,bladeDir.x);
           vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.055,groundXZ.y);
           world.xz+=bladeDir*(.05+bladeSeed*.11);
-          world.xz+=bladeRight*position.x*bladeWidth*(1.0-roadK*.42)*(1.0-position.y*.68);
+          world.xz+=bladeRight*position.x*bladeWidth*(1.0-roadK*.42)*mix(1.0,.62,coreK)*(1.0-position.y*.82);
           world.y+=position.y*h;
           world.xz+=(lean+bladeDir*(.08+bladeSeed*.14)*(1.0-roadK*.55))*bend*h;
           vShade=.62+position.y*.62;
           vec3 root=mix(vec3(.06,.22,.09),vec3(.13,.32,.12),clumpK);
-          vec3 tip=mix(vec3(.22,.54,.25),vec3(.48,.74,.3),seed.z*.65+clumpK*.35);
+          vec3 tip=mix(vec3(.18,.46,.2),vec3(.42,.68,.27),seed.z*.65+clumpK*.35);
           tip=mix(tip,vec3(.78,.72,.38),step(.86,bladeSeed)*.72);
           tip=mix(tip,vec3(.72,.78,.42),reedK*.65);
           tip=mix(tip,vec3(.7,.62,.34),roadK*.38);
@@ -7208,7 +7225,11 @@ const flowerShader={
           float garden=step(1.5,surface)*step(surface,2.5);
           float roadK=smoothstep(.35,.85,surface)*(1.0-smoothstep(1.15,1.65,surface));
           float waterK=smoothstep(2.82,3.0,surface);
-          float show=step(seed.z,a.b*(.4+garden*1.0))*(1.0-a.r)*(1.0-b.r)
+          float coreK=step(abs(groundXZ.x),46.0)*step(abs(groundXZ.y),36.0);
+          float bedD=min(min(length((groundXZ-vec2(-13.0,18.0))/vec2(5.3,3.15)),length((groundXZ-vec2(13.0,18.0))/vec2(5.3,3.15))),
+            min(length((groundXZ-vec2(-13.0,-18.0))/vec2(5.3,3.15)),length((groundXZ-vec2(13.0,-18.0))/vec2(5.3,3.15))));
+          float bedK=1.0-smoothstep(.72,1.0,bedD);
+          float show=step(seed.z,a.b*(.4+garden*1.0))*mix(1.0,bedK,coreK)*(1.0-a.r)*(1.0-b.r)
             *(1.0-roadK*.96)*(1.0-waterK);
           float camDist=distance(groundXZ,cameraPosition.xz);
           show*=(1.0-smoothstep(tile*.36,tile*.5,camDist))*(1.0-smoothstep(visibleCount-160.0,visibleCount,aIndex));
@@ -7278,8 +7299,8 @@ const ArcanumLeaves = (() => {
     [0.85, 0.57, 0.20], [0.45, 0.20, 0.08], [0.70, 0.36, 0.16]
   ];
   const GREEN_COLORS = [
-    [0.24, 0.55, 0.18], [0.34, 0.66, 0.20], [0.18, 0.47, 0.16],
-    [0.47, 0.72, 0.24], [0.28, 0.60, 0.26]
+    [0.2, 0.46, 0.16], [0.3, 0.56, 0.18], [0.16, 0.4, 0.14],
+    [0.4, 0.62, 0.22], [0.24, 0.52, 0.22]
   ];
   const GROUND_COLORS = [
     [0.55, 0.32, 0.13], [0.42, 0.48, 0.18], [0.66, 0.42, 0.17],
@@ -7390,7 +7411,7 @@ const ArcanumLeaves = (() => {
     }
     const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
     tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.needsUpdate = true;
@@ -7515,8 +7536,8 @@ const ArcanumLeaves = (() => {
     for (let i = 0; i < CAPACITY; i++) {
       kind[i] = PATTERN[i % PATTERN.length];
       seed[i] = random();
-      scale[i] = rand(0.3, 0.46);
-      widthK[i] = rand(0.82, 1.18);
+      scale[i] = rand(0.48, 0.68);
+      widthK[i] = rand(0.95, 1.3);
       py[i] = -99;
     }
     const leafTexture = makeLeafTexture(THREE);
@@ -7680,6 +7701,7 @@ const ArcanumLeaves = (() => {
         if (!ok) break;
         if (Math.abs(x) > 90 || Math.abs(z) > 70) continue;
         if (waterDepthAt(x, z) > 0.05) continue;
+        if (Math.hypot(x, z) < 14 || (Math.abs(x) < 46 && Math.abs(z) < 36 && (Math.abs(x) < 6 || Math.abs(z) < 6))) continue;
         dummy.position.set(x, groundAt(x, z) + 0.035, z);
         dummy.rotation.set(0, rand(0, Math.PI * 2), 0);
         const s = rand(1.7, 3.3);
@@ -7803,8 +7825,8 @@ const ArcanumLeaves = (() => {
         }
       }
       if (Math.abs(p.x) < 48 && Math.abs(p.z) < 38 && random() < 0.55) {
-        if (random() < 0.5) { out.x = (random() < 0.5 ? -5.7 : 5.7) + rand(-0.7, 0.7); out.z = p.z + rand(-26, 26); }
-        else { out.x = p.x + rand(-26, 26); out.z = (random() < 0.5 ? -5.7 : 5.7) + rand(-0.7, 0.7); }
+        const bed = [[-13,18],[13,18],[-13,-18],[13,-18]][Math.floor(random()*4)];
+        out.x = bed[0] + rand(-4.4, 4.4); out.z = bed[1] + rand(-2.4, 2.4);
         return out;
       }
       const a = rand(0, Math.PI * 2), r = rand(5, 32);
@@ -7853,6 +7875,8 @@ const ArcanumLeaves = (() => {
       const side = rand(-19, 19);
       px[i] = clamp(p.x - sampleOut.dirX * back - sampleOut.dirZ * side, -90, 90);
       pz[i] = clamp(p.z - sampleOut.dirZ * back + sampleOut.dirX * side, -70, 70);
+      const plazaD = Math.hypot(px[i], pz[i]);
+      if (plazaD < 15) { const push = (15 + rand(0, 7)) / Math.max(plazaD, 0.1); px[i] *= push; pz[i] *= push; }
       py[i] = groundAt(px[i], pz[i]) + rand(0.5, 4.4);
       vx[i] = sampleOut.x * rand(0.8, 1.25);
       vz[i] = sampleOut.z * rand(0.8, 1.25);
@@ -8214,6 +8238,11 @@ const ArcanumLeaves = (() => {
             rx[i] = -Math.PI / 2; rz[i] = 0;
             if (life[i] - age[i] < 10) life[i] = age[i] + rand(12, 24);
           } else if (py[i] <= groundY + 0.045) {
+            const fountainD = Math.hypot(px[i], pz[i]);
+            if (fountainD < 13.5) {
+              const push = (13.5 + seed[i] * 3) / Math.max(fountainD, 0.1);
+              px[i] *= push; pz[i] *= push;
+            }
             state[i] = STATE.ground;
             py[i] = groundY + 0.035 + seed[i] * 0.025;
             vy[i] = 0;
@@ -9898,8 +9927,8 @@ function createLivingWorld260(deps) {
     const pos = new Float32Array(MAX_SPRAY * 3);
     const seed = new Float32Array(MAX_SPRAY * 4);
     for (let i = 0; i < MAX_SPRAY; i++) {
-      seed.set([seeded(i, 1) * Math.PI * 2, 0.65 + seeded(i, 2) * 0.7,
-        seeded(i, 3), i % 5 === 0 ? 1 : 0], i * 4);
+      seed.set([(i % 6) * Math.PI / 3 + 0.26 + (seeded(i, 1) - .5) * .12, 0.65 + seeded(i, 2) * 0.7,
+        seeded(i, 3), i % 7 === 0 ? 1 : i % 5 === 0 ? 2 : 0], i * 4);
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
@@ -9919,22 +9948,26 @@ function createLivingWorld260(deps) {
           float t = age * cycle;
           vec2 dir = vec2(cos(aSeed.x), sin(aSeed.x));
           vec3 worldPos;
-          if (mist > 0.5) {
-            float radius = 2.6 + aSeed.y * 1.1 + age * 0.7;
-            worldPos = vec3(dir.x * radius, 1.25 + age * 0.55, dir.y * radius);
-            vFade = sin(3.14159 * age) * 0.16;
+          if (mist > 1.5) {
+            float radius = 3.45 + aSeed.y * 0.45 + age * 0.55;
+            worldPos = vec3(dir.x * radius, 1.18 + sin(age * 3.14159) * 0.42, dir.y * radius);
+            vFade = sin(3.14159 * age) * 0.72;
+          } else if (mist > 0.5) {
+            float radius = 2.8 + aSeed.y * 0.8 + age * 0.5;
+            worldPos = vec3(dir.x * radius, 1.28 + age * 0.45, dir.y * radius);
+            vFade = sin(3.14159 * age) * 0.13;
           } else {
-            vec3 origin = vec3(dir.x * 0.35, 4.55, dir.y * 0.35);
-            vec3 vel = vec3(dir.x * (1.5 + aSeed.y * 1.5), 3.4 + aSeed.y * 1.1,
-                            dir.y * (1.5 + aSeed.y * 1.5));
+            vec3 origin = vec3(dir.x * 1.55, 3.68, dir.y * 1.55);
+            vec3 vel = vec3(dir.x * (1.85 + aSeed.y * 0.55), 0.55 + aSeed.y * 0.35,
+                            dir.y * (1.85 + aSeed.y * 0.55));
             worldPos = origin + vel * t;
-            worldPos.y -= 4.9 * t * t;
-            worldPos.xz += wind * t * t * 0.35;
-            vFade = (1.0 - age * 0.55) * 0.75;
+            worldPos.y -= 3.15 * t * t;
+            worldPos.xz += wind * t * t * 0.22;
+            vFade = (1.0 - age * 0.35) * 0.88;
           }
           vec4 mv = viewMatrix * vec4(worldPos, 1.0);
           float dist = max(1.0, -mv.z);
-          gl_PointSize = clamp((mist > 0.5 ? 90.0 : 42.0) / dist, 1.0, 7.0);
+          gl_PointSize = clamp((mist > 1.5 ? 58.0 : mist > 0.5 ? 90.0 : 52.0) / dist, 1.5, 8.0);
           vFade *= 1.0 - smoothstep(42.0, 70.0, dist);
           gl_Position = projectionMatrix * mv;
         }`,
@@ -10777,12 +10810,7 @@ function dropPickup(pos){
   pickups.push({obj:m,heal,phase:rand(0,6)});
 }
 
-/* ============================================================
-   Original synthesized audio bus. No audio files are shipped.
-   World, spell, impact, ambience, UI, and music buses feed a
-   generated kingdom reverb, wall echo, compressor, ducking,
-   and temporary ear dull after very large impacts.
-   ============================================================ */
+/* Arcanum systems. */
 const sfx = {
   ctx:null, master:null, buses:{}, muted:false, lastPlay:{}, samples:{}, samplesLoading:false,
   noiseBuffers:{}, charge:null, intensity:0, ambientTimer:0, bellTimer:7, birdTimer:4,
@@ -13144,13 +13172,7 @@ $('start').addEventListener('click',()=>{
 });
 
 
-/* ============================================================
-   Batch I to O extension.
-   Original systems for render discipline, painted spell shapes,
-   physics sleep, spell loadout, rival duel, unified input,
-   progression, comfort, and release safety. Runtime remains
-   vanilla JavaScript with Three.js as the only library.
-   ============================================================ */
+/* Arcanum systems. */
 const extOriginal={
   beginCast,releaseCast,cancelCast,updateCast,updateSkillBar,renderStats,
   openSettings,closeSettings,openStats,closeStats,reset,startWave,
@@ -16257,16 +16279,21 @@ function animate(){
   updateLivingWorld(dt,t);
   if(leafSystem){ leafSystem.update(dt,t); leafSystem.wind.applyToBanners(banners,t); }
   if(living260) living260.update(dt,t);
+  contactShadows.update();
   if(world.userData.fountainWater?.material&&'roughness' in world.userData.fountainWater.material)
     world.userData.fountainWater.material.roughness=.05+Math.sin(t*1.8)*.025;
+  const fountainAlive=!world.userData.fountainWater||world.userData.fountainWater.visible!==false;
   if(world.userData.fountainRipples){
-    const fountainAlive=!world.userData.fountainWater||world.userData.fountainWater.visible!==false;
     world.userData.fountainRipples.forEach(ripple=>{
       const k=(t*.22+ripple.userData.phase)%1;
       ripple.visible=fountainAlive;
       ripple.scale.setScalar(.7+k*2.9);
-      ripple.material.opacity=(1-k)*.3;
+      ripple.material.opacity=(1-k)*.48;
     });
+  }
+  if(world.userData.fountainSurface){
+    world.userData.fountainSurface.visible=fountainAlive;
+    world.userData.fountainSurface.material.uniforms.time.value=t;
   }
   if(world.userData.fountainGem){
     world.userData.fountainGem.rotation.y+=dt*1.8;
