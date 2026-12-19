@@ -97,11 +97,11 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                 fu = (u * cols + off) % 1.0
                 fw = (w * rows) % 1.0
                 block = _hash2(col * 3 + 1, row * 5 + 2, seed)
-                n = 0.30 + block * 0.38 + (n - 0.5) * 0.35
+                n = 0.42 + block * 0.32 + (n - 0.5) * 0.26
                 if fw > 0.90:
                     n += 0.10
                 if fw < 0.07 or fu < 0.035 or fu > 0.985:
-                    n = 0.10 + n * 0.15
+                    n = 0.38 + n * 0.20
             elif mode == "roof":
                 rows, cols = 8, 8
                 row = int(w * rows)
@@ -111,12 +111,12 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                 fw = (w * rows) % 1.0
                 tile = _hash2(col * 7 + 1, row * 3 + 4, seed)
                 curve = math.sin(fu * math.pi)
-                n = 0.22 + tile * 0.25 + curve * 0.30 + fw * 0.22
+                n = 0.36 + tile * 0.22 + curve * 0.26 + fw * 0.18
                 n += (n - 0.5) * 0.12
                 if fw < 0.10:
-                    n *= 0.45
+                    n *= 0.66
                 if fu < 0.05 or fu > 0.97:
-                    n *= 0.70
+                    n *= 0.82
             elif mode == "wood":
                 planks = 4
                 plank = int(u * planks)
@@ -124,9 +124,9 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                 grain = 0.5 + 0.5 * math.sin(
                     (u * 90 + _noise(u * 8, w * 3, seed) * 9.0) * math.pi)
                 tone = _hash2(plank * 11 + 3, 7, seed)
-                n = 0.30 + tone * 0.30 + grain * 0.22 + (n - 0.5) * 0.25
+                n = 0.42 + tone * 0.27 + grain * 0.19 + (n - 0.5) * 0.21
                 if fu < 0.045 or fu > 0.985:
-                    n = 0.10
+                    n = 0.36
             elif mode == "cloth":
                 weave = 0.5 + 0.5 * math.sin(u * size * 1.57) \
                     * math.sin(w * size * 1.57)
@@ -137,7 +137,7 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                     n += 0.22
             elif mode == "plaster":
                 streak = _noise(u * 26, w * 2.5, seed + 21)
-                n = 0.52 + (n - 0.5) * 0.55 - max(0.0, streak - 0.72) * 0.5
+                n = 0.58 + (n - 0.5) * 0.45 - max(0.0, streak - 0.72) * 0.35
             col = _shade(base, dark, light, n)
             i = (y * size + x) * 4
             px[i], px[i + 1], px[i + 2], px[i + 3] = \
@@ -186,56 +186,56 @@ def tex_material(name, base, dark, light, seed, mode, size, rough,
 
 def make_materials():
     # Stone family, texture repeat covers about 4 m so blocks read 1 x 0.5 m.
-    tex_material("Stone", (0.47, 0.49, 0.56), (0.20, 0.21, 0.27),
-                 (0.68, 0.70, 0.76), 11, "stone", 128, 0.92, 0.25)
-    tex_material("StoneDark", (0.30, 0.31, 0.38), (0.12, 0.13, 0.18),
-                 (0.46, 0.47, 0.54), 12, "stone", 128, 0.95, 0.25)
-    tex_material("StoneTrim", (0.62, 0.60, 0.55), (0.34, 0.32, 0.28),
-                 (0.82, 0.80, 0.74), 13, "stone", 128, 0.88, 0.25)
+    tex_material("Stone", (0.71, 0.65, 0.55), (0.42, 0.38, 0.31),
+                 (0.90, 0.86, 0.76), 11, "stone", 128, 0.92, 0.25)
+    tex_material("StoneDark", (0.57, 0.53, 0.47), (0.33, 0.31, 0.27),
+                 (0.79, 0.75, 0.67), 12, "stone", 128, 0.95, 0.25)
+    tex_material("StoneTrim", (0.87, 0.83, 0.73), (0.59, 0.55, 0.47),
+                 (0.98, 0.95, 0.88), 13, "stone", 128, 0.88, 0.25)
     # Plaster family for houses and guild hall upper floors.
-    tex_material("Plaster", (0.83, 0.72, 0.54), (0.58, 0.47, 0.33),
-                 (0.95, 0.88, 0.72), 21, "plaster", 96, 0.94, 0.16)
-    tex_material("PlasterRose", (0.80, 0.60, 0.54), (0.55, 0.38, 0.34),
-                 (0.93, 0.78, 0.72), 22, "plaster", 96, 0.94, 0.16)
-    tex_material("PlasterBlue", (0.62, 0.70, 0.80), (0.40, 0.48, 0.60),
-                 (0.82, 0.88, 0.95), 23, "plaster", 96, 0.94, 0.16)
+    tex_material("Plaster", (0.95, 0.87, 0.70), (0.73, 0.63, 0.47),
+                 (1.00, 0.96, 0.86), 21, "plaster", 96, 0.94, 0.16)
+    tex_material("PlasterRose", (0.94, 0.78, 0.68), (0.71, 0.53, 0.45),
+                 (1.00, 0.90, 0.82), 22, "plaster", 96, 0.94, 0.16)
+    tex_material("PlasterBlue", (0.85, 0.89, 0.91), (0.61, 0.67, 0.71),
+                 (0.97, 0.98, 0.98), 23, "plaster", 96, 0.94, 0.16)
     # Timber family.
-    tex_material("Wood", (0.46, 0.30, 0.17), (0.22, 0.13, 0.07),
-                 (0.66, 0.46, 0.28), 31, "wood", 96, 0.84, 0.55)
-    tex_material("WoodDark", (0.30, 0.19, 0.11), (0.13, 0.08, 0.04),
-                 (0.47, 0.32, 0.19), 32, "wood", 96, 0.88, 0.55)
+    tex_material("Wood", (0.57, 0.39, 0.23), (0.32, 0.20, 0.12),
+                 (0.79, 0.58, 0.37), 31, "wood", 96, 0.84, 0.55)
+    tex_material("WoodDark", (0.46, 0.32, 0.20), (0.26, 0.17, 0.10),
+                 (0.66, 0.49, 0.32), 32, "wood", 96, 0.88, 0.55)
     # Roof tile family, repeat covers about 3 m.
-    tex_material("RoofRed", (0.56, 0.18, 0.13), (0.28, 0.08, 0.06),
-                 (0.78, 0.34, 0.24), 41, "roof", 128, 0.86, 0.34)
-    tex_material("RoofBlue", (0.20, 0.30, 0.58), (0.09, 0.14, 0.32),
-                 (0.38, 0.50, 0.82), 42, "roof", 128, 0.86, 0.34)
-    tex_material("RoofPurple", (0.36, 0.20, 0.56), (0.17, 0.09, 0.30),
-                 (0.56, 0.38, 0.80), 43, "roof", 128, 0.86, 0.34)
-    tex_material("RoofTeal", (0.14, 0.44, 0.46), (0.06, 0.24, 0.26),
-                 (0.30, 0.66, 0.66), 44, "roof", 128, 0.86, 0.34)
+    tex_material("RoofRed", (0.77, 0.34, 0.20), (0.47, 0.18, 0.11),
+                 (0.94, 0.54, 0.34), 41, "roof", 128, 0.86, 0.34)
+    tex_material("RoofBlue", (0.31, 0.40, 0.53), (0.16, 0.22, 0.34),
+                 (0.52, 0.61, 0.75), 42, "roof", 128, 0.86, 0.34)
+    tex_material("RoofPurple", (0.29, 0.33, 0.44), (0.14, 0.17, 0.27),
+                 (0.49, 0.53, 0.66), 43, "roof", 128, 0.86, 0.34)
+    tex_material("RoofTeal", (0.33, 0.48, 0.51), (0.18, 0.30, 0.34),
+                 (0.54, 0.69, 0.71), 44, "roof", 128, 0.86, 0.34)
     # Cloth family for banners, canopies and sacks. Double sided.
-    tex_material("ClothPurple", (0.34, 0.17, 0.58), (0.16, 0.07, 0.30),
-                 (0.55, 0.34, 0.84), 51, "cloth", 64, 0.95, 0.6, True)
-    tex_material("ClothRed", (0.58, 0.16, 0.22), (0.30, 0.07, 0.11),
-                 (0.82, 0.34, 0.40), 52, "cloth", 64, 0.95, 0.6, True)
-    tex_material("ClothBlue", (0.16, 0.30, 0.62), (0.07, 0.14, 0.34),
-                 (0.34, 0.52, 0.88), 53, "cloth", 64, 0.95, 0.6, True)
-    tex_material("ClothCream", (0.88, 0.80, 0.64), (0.62, 0.54, 0.40),
-                 (0.98, 0.94, 0.84), 54, "cloth", 64, 0.95, 0.6, True)
-    tex_material("ClothGold", (0.78, 0.58, 0.20), (0.46, 0.32, 0.09),
-                 (0.96, 0.80, 0.42), 56, "cloth", 64, 0.92, 0.6, True)
-    tex_material("SackCloth", (0.62, 0.52, 0.38), (0.38, 0.30, 0.20),
-                 (0.82, 0.72, 0.55), 55, "cloth", 64, 0.97, 0.8, True)
+    tex_material("ClothPurple", (0.54, 0.32, 0.80), (0.32, 0.17, 0.54),
+                 (0.74, 0.54, 0.97), 51, "cloth", 64, 0.95, 0.6, True)
+    tex_material("ClothRed", (0.84, 0.28, 0.30), (0.54, 0.14, 0.16),
+                 (0.98, 0.48, 0.48), 52, "cloth", 64, 0.95, 0.6, True)
+    tex_material("ClothBlue", (0.30, 0.50, 0.90), (0.15, 0.28, 0.60),
+                 (0.52, 0.70, 1.00), 53, "cloth", 64, 0.95, 0.6, True)
+    tex_material("ClothCream", (0.97, 0.91, 0.77), (0.76, 0.68, 0.54),
+                 (1.00, 0.98, 0.90), 54, "cloth", 64, 0.95, 0.6, True)
+    tex_material("ClothGold", (0.93, 0.71, 0.29), (0.62, 0.44, 0.15),
+                 (1.00, 0.87, 0.52), 56, "cloth", 64, 0.92, 0.6, True)
+    tex_material("SackCloth", (0.78, 0.68, 0.52), (0.52, 0.42, 0.30),
+                 (0.93, 0.85, 0.68), 55, "cloth", 64, 0.97, 0.8, True)
     # Flat and emissive accents.
-    make_material("Iron", (0.10, 0.10, 0.13), 0.45, metallic=0.85)
-    make_material("Brass", (0.62, 0.42, 0.16), 0.35, metallic=0.9)
+    make_material("Iron", (0.34, 0.34, 0.38), 0.45, metallic=0.75)
+    make_material("Brass", (0.86, 0.63, 0.27), 0.35, metallic=0.9)
     make_material("WindowGlow", (1.0, 0.58, 0.18), 0.4,
                   emission=(1.0, 0.52, 0.14), estr=2.6)
-    make_material("WindowDark", (0.05, 0.08, 0.16), 0.35, metallic=0.2)
+    make_material("WindowDark", (0.18, 0.26, 0.40), 0.35, metallic=0.2)
     make_material("LanternGlass", (1.0, 0.66, 0.26), 0.3,
                   emission=(1.0, 0.58, 0.18), estr=3.0)
-    make_material("Water", (0.06, 0.38, 0.58), 0.15, alpha=0.72,
-                  emission=(0.02, 0.20, 0.34), estr=0.6,
+    make_material("Water", (0.22, 0.70, 0.90), 0.15, alpha=0.78,
+                  emission=(0.10, 0.42, 0.62), estr=0.6,
                   double_sided=True)
     make_material("Gem", (0.16, 0.82, 0.95), 0.2,
                   emission=(0.20, 0.80, 1.0), estr=1.7)
@@ -247,12 +247,12 @@ def make_materials():
                   emission=(1.0, 0.42, 0.06), estr=3.2)
     make_material("FlameCore", (1.0, 0.82, 0.30), 0.6,
                   emission=(1.0, 0.80, 0.28), estr=3.6)
-    make_material("Leaf", (0.16, 0.42, 0.18), 0.9)
-    make_material("Moss", (0.22, 0.46, 0.24), 0.97)
-    make_material("FruitRed", (0.72, 0.14, 0.12), 0.55)
-    make_material("FruitGreen", (0.42, 0.72, 0.20), 0.55)
+    make_material("Leaf", (0.32, 0.68, 0.30), 0.9)
+    make_material("Moss", (0.40, 0.72, 0.34), 0.97)
+    make_material("FruitRed", (0.88, 0.24, 0.20), 0.55)
+    make_material("FruitGreen", (0.56, 0.84, 0.30), 0.55)
     make_material("FruitGold", (0.92, 0.62, 0.14), 0.55)
-    make_material("Bread", (0.76, 0.52, 0.28), 0.85)
+    make_material("Bread", (0.88, 0.64, 0.38), 0.85)
 
 # ------------------------------------------------------------- mesh builder
 # Geometry accumulates into buckets keyed by (subgroup, material). Each
@@ -1267,6 +1267,15 @@ def house_body(b, width, depth, height, plaster, roof_mat, ridge,
                  plaster, "Roof", ridge=ridge)
     chimney(b, (chimney_x, depth * 0.16, height + roof_h * 0.55), 1.7)
     arched_door(b, (door_x, front_y, 0), (0, -1, 0), 1.35, 2.45)
+    # Striped cloth awning over the door on two slim posts.
+    for i in range(5):
+        b.box((door_x - 0.88 + i * 0.44, front_y - 0.52, 2.86),
+              (0.46, 1.20, 0.07),
+              "ClothRed" if i % 2 else "ClothCream", "Body",
+              rot=(-0.42, 0, 0))
+    for side in (-1, 1):
+        b.box((door_x + side * 1.02, front_y - 1.02, 1.32),
+              (0.09, 0.09, 2.64), "WoodDark", "Body")
     for x in window_xs:
         arch_window(b, (x, front_y, 1.55), (0, -1, 0), 0.92, 1.5)
         # Shutters and a flower box dress each front window.
@@ -1878,12 +1887,12 @@ def render_contact(roots):
             bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
             bsdf.inputs["Emission Strength"].default_value = estr
         return m
-    backdrop_mat = review_mat("ReviewBackdrop", (0.045, 0.05, 0.085))
-    plinth_mat = review_mat("ReviewPlinth", (0.10, 0.105, 0.14))
-    label_mat = review_mat("ReviewLabel", (0.92, 0.90, 0.84),
-                           emission=(0.92, 0.90, 0.84), estr=0.55)
-    title_mat = review_mat("ReviewTitle", (0.98, 0.84, 0.52),
-                           emission=(0.98, 0.84, 0.52), estr=0.7)
+    backdrop_mat = review_mat("ReviewBackdrop", (0.20, 0.50, 0.92))
+    plinth_mat = review_mat("ReviewPlinth", (0.20, 0.54, 0.23))
+    label_mat = review_mat("ReviewLabel", (0.04, 0.08, 0.20),
+                           emission=(0.04, 0.08, 0.20), estr=0.15)
+    title_mat = review_mat("ReviewTitle", (0.05, 0.10, 0.26),
+                           emission=(0.05, 0.10, 0.26), estr=0.15)
 
     def add_box(name, loc, size, mat):
         bpy.ops.mesh.primitive_cube_add(location=loc)
@@ -1954,13 +1963,13 @@ def render_contact(roots):
     sun_data = bpy.data.lights.new("ReviewSun", "SUN")
     sun_data.energy = 3.4
     sun_data.color = (1.0, 0.90, 0.76)
-    sun_data.angle = 0.06
+    sun_data.angle = 0.14
     sun = bpy.data.objects.new("ReviewSun", sun_data)
     bpy.context.collection.objects.link(sun)
     sun.rotation_euler = Vector((0.38, 0.52, -0.76)).normalized(
         ).to_track_quat("-Z", "Y").to_euler()
     fill_data = bpy.data.lights.new("ReviewFill", "AREA")
-    fill_data.energy = 26000
+    fill_data.energy = 11000
     fill_data.color = (0.72, 0.82, 1.0)
     fill_data.size = 55
     fill = bpy.data.objects.new("ReviewFill", fill_data)
@@ -1972,8 +1981,8 @@ def render_contact(roots):
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (0.030, 0.036, 0.065, 1)
-    bg.inputs[1].default_value = 0.80
+    bg.inputs[0].default_value = (0.45, 0.70, 0.98, 1)
+    bg.inputs[1].default_value = 0.65
 
     # Cycles with adaptive sampling renders this catalog faster and more
     # reliably headless than Eevee on a software rasterizer.
@@ -1991,7 +2000,7 @@ def render_contact(roots):
     scene.render.resolution_x = 1920
     scene.render.resolution_y = 1520
     scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.look = "None"
     os.makedirs(os.path.dirname(CONTACT_PATH), exist_ok=True)
     scene.render.filepath = CONTACT_PATH
     bpy.ops.render.render(write_still=True)
@@ -2005,7 +2014,8 @@ def main():
     bpy.ops.export_scene.gltf(
         filepath=GLB_PATH, export_format="GLB", export_yup=True,
         export_apply=False, export_animations=False, export_cameras=False,
-        export_lights=False, export_extras=True)
+        export_lights=False, export_extras=True,
+        export_image_format="JPEG", export_image_quality=80)
     glb_bytes = os.path.getsize(GLB_PATH)
     metrics = write_metrics(glb_bytes)
     print("REPORT " + json.dumps({
