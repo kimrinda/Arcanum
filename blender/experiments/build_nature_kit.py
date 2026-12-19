@@ -445,7 +445,7 @@ class Piece:
                 smooth_flags.append(False)
         self._add(sub, mat, verts, faces, face_uvs, smooth_flags)
 
-    def blob(self, center, radii, mat, sub="Body", seg=7, rings=5,
+    def blob(self, center, radii, mat, sub="Body", seg=5, rings=3,
              jitter=0.16, flat=True, rot=None):
         """Jittered ellipsoid: canopy clusters, bushes, moss, rocks.
 
@@ -776,7 +776,7 @@ def trunk(b, height, r_base, r_top, bend=(0.2, 0.0), mat="Bark", sides=8,
     return Vector(pts[-1])
 
 def canopy_cluster(b, center, radius, mats, sub="Canopy", squash=0.80,
-                   seg=6, rings=4, lobes=3, droop=0.22, elong=1.0,
+                   seg=5, rings=3, lobes=3, droop=0.22, elong=1.0,
                    yaw=None, shade=None):
     """A crown cluster of overlapping lobes in mixed tints. Satellites
     sit off center at uneven heights so the outline has notches and
@@ -791,13 +791,13 @@ def canopy_cluster(b, center, radius, mats, sub="Canopy", squash=0.80,
         b.lobe(tuple(c + Vector((0, 0, -radius * squash * 0.52))),
                (radius * elong * 0.84, radius * 0.80,
                 radius * squash * 0.58),
-               shade[0], sub=sub, seg=5, rings=3, lump=0.26, droop=0.30)
+               shade[0], sub=sub, seg=4, rings=2, lump=0.26, droop=0.30)
         cap_a = yaw + rng.uniform(-0.7, 0.7)
         b.lobe(tuple(c + Vector((math.cos(cap_a) * radius * 0.30,
                                  math.sin(cap_a) * radius * 0.30,
                                  radius * squash * 0.62))),
                (radius * 0.58, radius * 0.54, radius * squash * 0.52),
-               shade[1], sub=sub, seg=5, rings=3, lump=0.26, droop=0.12)
+               shade[1], sub=sub, seg=4, rings=2, lump=0.26, droop=0.12)
     mat = mats[rng.randrange(len(mats))]
     b.lobe(tuple(c),
            (radius * elong * rng.uniform(0.95, 1.15),
@@ -816,7 +816,7 @@ def canopy_cluster(b, center, radius, mats, sub="Canopy", squash=0.80,
                (r2 * elong * rng.uniform(0.95, 1.15),
                 r2 * rng.uniform(0.85, 1.05),
                 r2 * squash * rng.uniform(0.95, 1.15)),
-               mat, sub=sub, seg=max(5, seg - 1), rings=max(3, rings - 1),
+               mat, sub=sub, seg=max(4, seg - 1), rings=max(2, rings - 1),
                droop=droop,
                rot=(rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18),
                     rng.uniform(0, 3.14)))
@@ -875,7 +875,7 @@ def _pine_whorls(b, levels, trunk_x, wind_yaw):
     for wi, (z, length, count, pad_scale) in enumerate(levels):
         base_x = trunk_x(z)
         for i in range(count):
-            if rng.random() < 0.16:
+            if rng.random() < 0.22:
                 continue
             a = (2 * math.pi * i / count + wi * 0.83
                  + rng.uniform(-0.34, 0.34))
@@ -884,7 +884,7 @@ def _pine_whorls(b, levels, trunk_x, wind_yaw):
             direction = (math.cos(a), math.sin(a), rng.uniform(-0.04, 0.18))
             end = branch(b, (base_x, 0.03, z), direction, blen, 0.075,
                          "BarkDark", droop=0.30, upturn=0.24, sides=4)
-            pad_r = blen * rng.uniform(0.44, 0.54) * pad_scale
+            pad_r = blen * rng.uniform(0.54, 0.66) * pad_scale
             center = end + Vector((math.cos(a) * pad_r * 0.30,
                                    math.sin(a) * pad_r * 0.30,
                                    rng.uniform(-0.04, 0.16)))
@@ -893,7 +893,7 @@ def _pine_whorls(b, levels, trunk_x, wind_yaw):
                            yaw=a)
             # Hanging needle skirt under the pad rim breaks the
             # underside into uneven teeth instead of a clean cone edge.
-            for k in range(2):
+            for k in range(3):
                 sa = a + rng.uniform(-0.85, 0.85)
                 sx = center.x + math.cos(sa) * pad_r * rng.uniform(0.75, 1.15)
                 sy = center.y + math.sin(sa) * pad_r * rng.uniform(0.75, 1.15)
@@ -901,7 +901,7 @@ def _pine_whorls(b, levels, trunk_x, wind_yaw):
                          rng.uniform(0.24, 0.42), rng.uniform(0.30, 0.44),
                          (math.cos(sa) * 0.16, math.sin(sa) * 0.16, 0),
                          "PineNeedlesDark" if k else "PineNeedles",
-                         sub="Canopy", rows=3, sway=0.05)
+                         sub="Canopy", rows=2, sway=0.05)
             if wi < 3 and rng.random() < 0.16:
                 mid = Vector((base_x, 0.03, z)).lerp(end, 0.50)
                 canopy_cluster(b, (mid.x, mid.y, mid.z + 0.24),
@@ -920,13 +920,13 @@ def build_pine_a():
     roots(b, (0, 0, 0), 6, 1.25, 0.21, "Bark", spread=0.82)
     rng = b.rng
     _pine_whorls(b,
-                 [(2.15, 1.55, 3, 0.95), (3.10, 2.05, 4, 1.14),
-                  (4.05, 1.60, 3, 1.00), (4.95, 1.95, 4, 1.12),
-                  (5.80, 1.50, 3, 1.04)],
+                 [(2.15, 1.75, 3, 1.02), (3.10, 2.35, 4, 1.22),
+                  (4.05, 1.75, 3, 1.05), (4.95, 2.25, 4, 1.2),
+                  (5.80, 1.85, 3, 1.14)],
                  lambda z: 0.36 * (z / 7.0) ** 2, wind_yaw=0.7)
     # Crown: a wide flat plateau thrown off the leader axis. The top
     # shelf is wider than the lowest layer, which kills any cone read.
-    canopy_cluster(b, (0.72, 0.18, 6.78), 0.92, PINE_MATS, squash=0.70,
+    canopy_cluster(b, (0.88, 0.22, 6.72), 1.08, PINE_MATS, squash=0.70,
                    lobes=3, droop=0.30, elong=1.14, yaw=0.5,
                    shade=("PineNeedlesDark", "PineNeedlesLight"))
     canopy_cluster(b, (-0.18, -0.42, 6.42), 0.64, PINE_MATS, squash=0.66,
@@ -961,11 +961,11 @@ def build_pine_b():
                (math.cos(a), math.sin(a), 0.26), length, 0.052,
                "BarkPale", droop=0.14, upturn=0.04, sides=4, cap=True)
     _pine_whorls(b,
-                 [(5.15, 1.55, 3, 0.95), (5.95, 2.00, 4, 1.15),
-                  (6.80, 1.50, 3, 1.00), (7.55, 1.80, 4, 1.10),
-                  (8.20, 1.35, 3, 1.05)],
+                 [(5.15, 1.8, 3, 1.02), (5.95, 2.3, 4, 1.22),
+                  (6.80, 1.7, 3, 1.05), (7.55, 2.15, 4, 1.18),
+                  (8.20, 1.75, 3, 1.14)],
                  lambda z: 0.85 * (z / 8.7) ** 2, wind_yaw=-0.5)
-    canopy_cluster(b, (1.22, -0.28, 8.68), 0.94, PINE_MATS, squash=0.70,
+    canopy_cluster(b, (1.38, -0.32, 8.62), 1.1, PINE_MATS, squash=0.70,
                    lobes=3, droop=0.30, elong=1.14, yaw=-0.4,
                    shade=("PineNeedlesDark", "PineNeedlesLight"))
     canopy_cluster(b, (0.42, 0.38, 8.34), 0.62, PINE_MATS, squash=0.66,
@@ -978,7 +978,7 @@ def build_pine_b():
                        squash=0.62, lobes=2, droop=0.36, elong=1.14, yaw=yaw)
     moss_patches(b, [((-0.52, -0.42, 0.09), 0.26), ((0.64, 0.44, 0.08), 0.22)])
 
-def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(1.04, 1.36),
+def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(1.12, 1.46),
                      dome=(), dead_limb=None, bark="Bark"):
     """Forked limbs with sub branches, clusters only where branches end,
     plus a few offset dome masses. Gaps between clusters stay open."""
@@ -1014,13 +1014,13 @@ def _broadleaf_crown(b, fork, limbs, mats, cluster_r=(1.04, 1.36),
                                rng.uniform(-0.15, 0.15),
                                rng.uniform(-0.04, 0.44)))
         canopy_cluster(b, tuple(center), r, mats, squash=0.88,
-                       seg=7, rings=5,
+                       seg=5, rings=3,
                        lobes=3 if scale > 0.9 else 1, droop=0.24,
                        elong=rng.uniform(1.0, 1.18),
                        shade=("LeafShadow", "LeafLight"))
     for pos, r in dome:
-        canopy_cluster(b, pos, r * 0.98, mats, squash=0.86, seg=7,
-                       rings=5, lobes=2, droop=0.26,
+        canopy_cluster(b, pos, r * 0.98, mats, squash=0.86, seg=5,
+                       rings=3, lobes=2, droop=0.26,
                        elong=rng.uniform(1.0, 1.16),
                        shade=("LeafShadow", "LeafLight"))
 
@@ -1040,8 +1040,8 @@ def build_broadleaf_a():
         [(0.4, 2.05, 0.60), (1.85, 1.85, 0.52), (3.35, 2.15, 0.66),
          (4.85, 1.75, 0.48), (5.75, 1.45, 0.40)],
         mats,
-        dome=[((0.40, -0.35, 5.95), 1.48), ((-1.10, 0.80, 5.30), 1.14),
-              ((1.45, 0.60, 5.50), 1.18)])
+        dome=[((0.55, -0.45, 6.0), 1.58), ((-1.35, 0.9, 5.35), 1.22),
+              ((1.7, 0.7, 5.55), 1.28)])
     # Hanging moss strands and golden fruit under the crown rim.
     for i in range(10):
         a = rng.uniform(0, 2 * math.pi)
@@ -1114,7 +1114,7 @@ def build_willow_a():
                        squash=0.84, lobes=2, droop=0.36, elong=1.12, yaw=a,
                        shade=("LeafShadow", "LeafLight"))
     canopy_cluster(b, (0.50, 0.05, 5.70), 1.56, mats, squash=0.84,
-                   seg=7, rings=5, lobes=3, droop=0.32, elong=1.10,
+                   seg=5, rings=3, lobes=3, droop=0.32, elong=1.10,
                    shade=("LeafShadow", "LeafLight"))
     canopy_cluster(b, (-0.80, 0.85, 5.20), 1.14, mats, squash=0.82,
                    lobes=2, droop=0.36, elong=1.08,
@@ -1131,8 +1131,8 @@ def build_willow_a():
                rings=3, lump=0.24, droop=0.55, under=0.85)
     # Outer curtain: long strands of uneven length, denser on the
     # water side, with real gaps where the trunk shows through.
-    for i in range(38):
-        a = 2 * math.pi * i / 38 + rng.uniform(-0.06, 0.06)
+    for i in range(32):
+        a = 2 * math.pi * i / 32 + rng.uniform(-0.06, 0.06)
         if rng.random() < 0.14:
             continue
         r = rng.uniform(1.95, 2.60)
@@ -1141,9 +1141,9 @@ def build_willow_a():
         b.strand((x, y, rng.uniform(4.30, 5.05)),
                  rng.uniform(1.95, 3.05), rng.uniform(0.54, 0.76),
                  (math.cos(a) * 0.38, math.sin(a) * 0.38, 0), mat,
-                 sub="Canopy", rows=4)
+                 sub="Canopy", rows=3)
     # Inner shorter layer so the curtain has depth, not one shell.
-    for i in range(22):
+    for i in range(18):
         a = rng.uniform(0, 2 * math.pi)
         r = rng.uniform(1.15, 1.85)
         x, y = 0.42 + math.cos(a) * r, 0.05 + math.sin(a) * r * 0.94
@@ -1151,7 +1151,7 @@ def build_willow_a():
         b.strand((x, y, rng.uniform(4.55, 5.25)),
                  rng.uniform(1.30, 2.15), rng.uniform(0.44, 0.62),
                  (math.cos(a) * 0.30, math.sin(a) * 0.30, 0), mat,
-                 sub="Canopy", rows=4)
+                 sub="Canopy", rows=3)
     moss_patches(b, [((0.88, -0.68, 0.10), 0.32), ((-0.92, 0.58, 0.10), 0.30),
                      ((0.18, 1.02, 0.09), 0.26)])
 
@@ -1177,7 +1177,7 @@ def build_bush_a():
                    ((-0.58, 0.30, 0.60), 0.50), ((0.22, 0.52, 0.58), 0.46),
                    ((-0.34, -0.50, 0.52), 0.44), ((0.78, 0.30, 0.40), 0.42),
                    ((-0.78, -0.18, 0.44), 0.38)):
-        canopy_cluster(b, pos, r, mats, squash=0.86, seg=6, rings=4,
+        canopy_cluster(b, pos, r, mats, squash=0.86, seg=5, rings=3,
                        lobes=2, droop=0.26, elong=1.10,
                        shade=("LeafShadow", "LeafLight"))
     for i in range(11):
@@ -1369,7 +1369,7 @@ def build_lily_pad():
                      (size * 0.30, size * 0.8), (0.001, size)],
                     "FlowerPink" if ring == 0 else "FlowerWhite", seg=4,
                     rot=(math.sin(a) * tilt, -math.cos(a) * tilt, 0))
-    b.blob((fx, fy, 0.13), (0.055, 0.055, 0.07), "FruitGold", seg=7, rings=5,
+    b.blob((fx, fy, 0.13), (0.055, 0.055, 0.07), "FruitGold", seg=5, rings=3,
            jitter=0.08, flat=False)
     # One closed bud nearby.
     b.tube([(-0.80, 0.38, 0.0), (-0.78, 0.40, 0.22)], [0.02, 0.015],
@@ -1452,8 +1452,8 @@ def build_sapling():
                      (math.cos(a), math.sin(a), 0.55), length, 0.032,
                      "Bark", droop=0.16, lift=0.14, upturn=0.14, sides=4)
         canopy_cluster(b, (end.x, end.y, end.z + 0.16),
-                       rng.uniform(0.46, 0.58), mats, squash=0.88, seg=6,
-                       rings=4, lobes=2, droop=0.24, elong=1.08, yaw=a,
+                       rng.uniform(0.46, 0.58), mats, squash=0.88, seg=5,
+                       rings=3, lobes=2, droop=0.24, elong=1.08, yaw=a,
                        shade=("LeafShadow", "LeafLight"))
     canopy_cluster(b, (0.52, -0.10, 2.70), 0.56, mats, squash=0.86, seg=6,
                    rings=4, lobes=2, droop=0.26, elong=1.10, yaw=0.4,
