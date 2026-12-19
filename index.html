@@ -559,7 +559,7 @@
   @media (max-height:500px){.wax-seal{width:40px;height:40px;font-size:20px}
     .eyebrow{padding:6px 26px}}
 
-  /* 2.4.0 bright kingdom HUD: thin carved obsidian and brass plates that
+  /* 2.4.1 bright kingdom HUD: thin carved obsidian and brass plates that
      leave the meadow visible. Menu and Grimoire ornament stays as built.
      The phone landscape block below still owns small screen geometry. */
   #vignette{background:radial-gradient(ellipse at center,transparent 62%,rgba(20,40,60,.34) 100%)}
@@ -601,7 +601,7 @@
   #compass{transition:opacity .3s}
 
 /* ==========================================================================
-   Arcanum 2.4.0 phone landscape UI override proposal
+   Arcanum 2.4.1 phone landscape UI override proposal
    Append this block at the very end of the existing style element.
    It changes no colors or artwork. It only reserves non-overlapping zones,
    bounds every dialog, and keeps close controls visible while content scrolls.
@@ -1205,7 +1205,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.4.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.4.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1248,7 +1248,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.4.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.4.1</p>
   </div>
 </div>
 
@@ -1376,7 +1376,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.4.0';
+const ARCANUM_VERSION='2.4.1';
 const urlParams=new URLSearchParams(location.search);
 const savedAutoGrade=(()=>{ try{ const v=Number(localStorage.getItem('arcanum-auto-grade')); return Number.isFinite(v)?clamp(v,0,4):null; }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
@@ -6570,8 +6570,8 @@ const grassShader={
           float reedK=smoothstep(2.15,2.72,surface)*(1.0-smoothstep(2.9,3.0,surface));
           alive*=mix(1.0,.04,roadK);
           alive*=1.0-smoothstep(2.92,3.0,surface);
-          float patch=ghash(floor(groundXZ/7.0));
-          float density=.3+patch*.7+gardenK*.5+reedK*.6;
+          float patchK=ghash(floor(groundXZ/7.0));
+          float density=.3+patchK*.7+gardenK*.5+reedK*.6;
           alive*=step(seed.w,clamp(density,0.0,1.0))*.92+.08;
           float camDist=distance(groundXZ,cameraPosition.xz);
           float distFade=1.0-smoothstep(tile*.36,tile*.5,camDist);
