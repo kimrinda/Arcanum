@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "2.5.0",
+  "gameVersion": "2.6.0",
   "runtimeDependencies": [
     {
       "name": "Three.js",
@@ -326,8 +326,8 @@
       "source": "Generated in this repository by blender/experiments/build_skeleton.py with Blender 5.3.1",
       "fallback": "Built-in procedural skeleton mage if the model fails to load",
       "maxBytes": 2621440,
-      "bytes": 1601716,
-      "sha256": "e5d1aa5531ff70b9da64895ddc2aa170acc847b6ee622aef3bd7458fde0193e3",
+      "bytes": 1644724,
+      "sha256": "0811df778914f8920ac29975ae11d9a96d92e95dfb161c83a4762d9c33348ade",
       "triangles": 19992,
       "bones": 43,
       "clips": [
@@ -340,6 +340,7 @@
         "JumpAir",
         "JumpStart",
         "Land",
+        "Run",
         "StrafeLeft",
         "StrafeRight",
         "Walk",
@@ -584,9 +585,9 @@
       "source": "Generated in this repository by blender/experiments/build_castle_kit.py with Blender 5.3.1",
       "fallback": "Built-in procedural kingdom architecture if the kit fails to load",
       "maxBytes": 2300305,
-      "bytes": 1710788,
-      "sha256": "ea0317b26b46f81fb9b30d8c48cc1bce49c864746a05432e490c75eef597f549",
-      "triangles": 29072,
+      "bytes": 1728196,
+      "sha256": "671670071270e45e070ddc8f2e12553f3aed222ce00e60ef4758fb9541ff1840",
+      "triangles": 28476,
       "maxTriangles": 32000,
       "clips": []
     },
@@ -612,9 +613,9 @@
       "source": "Generated in this repository by blender/experiments/build_nature_kit.py with Blender 5.3.1",
       "fallback": "Built-in procedural instanced nature if the kit fails to load",
       "maxBytes": 1800000,
-      "bytes": 1483152,
-      "sha256": "b079654f31e75cd01b9b2aa1cf324520f2297dc28b2ba59dcef72b0137529bdd",
-      "triangles": 29441,
+      "bytes": 1497340,
+      "sha256": "adea29dc3ae7afbb87fb169307b7401a49fddad514583414a181d68d46c0542c",
+      "triangles": 29433,
       "maxTriangles": 32000,
       "clips": []
     }

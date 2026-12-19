@@ -78,6 +78,20 @@ def _noise(x, y, seed):
     return (a + (b - a) * u) + ((c + (d - c) * u)
                                 - (a + (b - a) * u)) * w
 
+def _pnoise(x, y, seed, period_x, period_y):
+    """Value noise whose lattice wraps, so painted tiles repeat with no
+    seam where the UVs wrap around a trunk, lobe or drum."""
+    xi, yi = math.floor(x), math.floor(y)
+    xf, yf = x - xi, y - yi
+    u = xf * xf * (3 - 2 * xf)
+    w = yf * yf * (3 - 2 * yf)
+    a = _hash2(xi % period_x, yi % period_y, seed)
+    b = _hash2((xi + 1) % period_x, yi % period_y, seed)
+    c = _hash2(xi % period_x, (yi + 1) % period_y, seed)
+    d = _hash2((xi + 1) % period_x, (yi + 1) % period_y, seed)
+    return (a + (b - a) * u) + ((c + (d - c) * u)
+                                - (a + (b - a) * u)) * w
+
 def _lerp(a, b, t):
     return a + (b - a) * t
 
@@ -90,90 +104,259 @@ def _shade(base, dark, light, n):
     return tuple(_lerp(base[i], light[i], t) for i in range(3))
 
 def painted_texture(name, base, dark, light, seed, mode, size):
-    """Small hand painted style tile generated from value noise."""
+    """Small hand painted style tile generated from periodic value noise.
+
+    Detail is baked into the albedo (bark fissures, leaf dabs, rock
+    strata, growth rings) instead of normal or roughness maps: extra
+    maps would cost file size and a tangent frame on every cloned tree,
+    while the baked shading reads at gameplay distance on a phone. The
+    game side should keep mipmaps on and set anisotropy 4 to 8 on these
+    textures; the glTF exporter writes repeat wrapping for the tiling
+    UVs used here.
+    """
     img = bpy.data.images.new(name, size, size, alpha=False)
     px = [0.0] * (size * size * 4)
     for y in range(size):
         for x in range(size):
             u, w = x / size, y / size
-            n = (0.55 * _noise(u * 6, w * 6, seed)
-                 + 0.30 * _noise(u * 14, w * 14, seed + 3)
-                 + 0.15 * _noise(u * 30, w * 30, seed + 7))
+            n = (0.55 * _pnoise(u * 6, w * 6, seed, 6, 6)
+                 + 0.30 * _pnoise(u * 12, w * 12, seed + 3, 12, 12)
+                 + 0.15 * _pnoise(u * 24, w * 24, seed + 7, 24, 24))
+            tint = (1.0, 1.0, 1.0)
+            mix = None
             if mode == "bark":
-                # Long vertical fissures: stretch the noise along w.
-                fissure = _noise(u * 22, w * 2.5, seed + 11)
-                ridge = _noise(u * 7, w * 1.6, seed + 17)
-                n = 0.38 + ridge * 0.40 + (n - 0.5) * 0.26
-                if fissure > 0.68:
-                    n *= 0.64
-                elif fissure < 0.30:
-                    n += 0.14
+                # Vertical bark plates: deep fissures between lit ridges,
+                # short horizontal checks, moss hiding in the cracks.
+                sway = (_pnoise(u * 5, w * 4, seed + 11, 5, 4) - 0.5) * 0.16
+                plates = 7
+                fu = ((u + sway) * plates) % 1.0
+                ridge = math.sin(fu * math.pi)
+                plate = _hash2(int((u + sway) * plates) % plates, 3,
+                               seed)
+                grain = 0.5 + 0.5 * math.sin(
+                    (u * 90 + _pnoise(u * 8, w * 3, seed + 13, 8, 3)
+                     * 10.0) * math.pi)
+                n = 0.32 + plate * 0.20 + ridge * 0.30 + grain * 0.14
+                n += (n - 0.5) * 0.22
+                check = _pnoise(u * 10, w * 26, seed + 17, 10, 26)
+                if check > 0.76:
+                    n -= (check - 0.76) * 1.3
+                if fu < 0.10 or fu > 0.93:
+                    n = 0.16 + n * 0.16
+                    moss = _pnoise(u * 12, w * 12, seed + 41, 12, 12)
+                    if moss > 0.72:
+                        mix = ((0.38, 0.50, 0.31),
+                               min(0.45, (moss - 0.72) * 1.9))
             elif mode == "leaf":
-                # Clustered dabs with dark gaps between leaf masses and
-                # pale tips catching the light, like painted foliage.
-                dab = _noise(u * 11, w * 11, seed + 5)
-                fine = _noise(u * 38, w * 38, seed + 9)
-                clump = _noise(u * 5, w * 5, seed + 21)
-                n = 0.42 + dab * 0.34 + fine * 0.22 + clump * 0.12
-                if fine > 0.76:
-                    n += 0.22
-                if dab < 0.32:
-                    n *= 0.70
-                if clump < 0.30:
-                    n *= 0.84
+                # Individual leaf dabs over dark gaps between masses,
+                # each dab tinted a little toward yellow or blue green.
+                # Overlapping dabs from the 3x3 cell neighborhood so
+                # no regular dot grid survives; soft edges, varied
+                # radius and tint per dab, dark gaps between masses.
+                gx = 9
+                clump = _pnoise(u * 5, w * 5, seed + 21, 5, 5)
+                best = 0.0
+                best_h1 = 0.5
+                best_h2 = 0.5
+                gu, gw = u * gx, w * gx
+                for oy in (-1, 0, 1):
+                    for ox in (-1, 0, 1):
+                        cx = (int(gu) + ox) % gx
+                        cy = (int(gw) + oy) % gx
+                        h1 = _hash2(cx * 3 + 1, cy * 7 + 2, seed)
+                        h2 = _hash2(cx * 11 + 5, cy * 5 + 3, seed + 4)
+                        ccx = int(gu) + ox + 0.15 + 0.70 * h1
+                        ccy = int(gw) + oy + 0.15 + 0.70 * h2
+                        rad = 0.46 + 0.36 * h2
+                        du = (gu - ccx) * 1.18
+                        dw = gw - ccy
+                        dist = math.sqrt(du * du + dw * dw)
+                        cover = max(0.0, 1.0 - dist / rad)
+                        if cover > best:
+                            best = cover
+                            best_h1, best_h2 = h1, h2
+                gap = 0.37 + clump * 0.25 + n * 0.12
+                dab = 0.50 + best * 0.17 + best_h1 * 0.15
+                dab += (clump - 0.5) * 0.22
+                dab += (_pnoise(u * 28, w * 28, seed + 27, 28, 28)
+                        - 0.5) * 0.16
+                blend = min(1.0, best * 1.45)
+                n = gap + (dab - gap) * blend
+                tint = (0.90 + best_h2 * 0.26, 1.0,
+                        0.88 + best_h1 * 0.16)
             elif mode == "needle":
-                # Short diagonal needle strokes grouped in sprays, with
-                # deep shadow pockets between sprays.
-                spray = _noise(u * 7, w * 7, seed + 5)
-                stroke = _noise((u + w * 0.55) * 46, w * 9, seed + 9)
-                fine = _noise(u * 52, w * 52, seed + 13)
-                n = 0.40 + spray * 0.30 + stroke * 0.26 + fine * 0.14
-                if stroke > 0.74:
-                    n += 0.20
-                if spray < 0.34:
-                    n *= 0.68
+                # Diagonal needle strokes in sprays with deep shadow
+                # pockets between the sprays.
+                spray = _pnoise(u * 6, w * 6, seed + 5, 6, 6)
+                stroke_phase = (u * 34 + w * 13
+                                + _pnoise(u * 9, w * 9, seed + 9, 9, 9)
+                                * 3.4) % 1.0
+                stroke = math.sin(stroke_phase * math.pi)
+                fine = _pnoise(u * 36, w * 36, seed + 13, 36, 36)
+                n = 0.32 + spray * 0.34 + stroke * 0.14
+                n += (fine - 0.5) * 0.26
+                if fine > 0.82:
+                    n += 0.22
+                if spray < 0.36:
+                    n *= 0.62
+                if stroke_phase < 0.12:
+                    n *= 0.72
             elif mode == "stone":
-                rows, cols = 6, 3
+                # Weathered ruin courses: deep mortar, bevel light,
+                # cracks and heavier moss than the castle stone.
+                rows, cols = 5, 3
                 row = int(w * rows)
                 off = 0.5 if row % 2 else 0.0
                 col = int((u * cols + off) % cols)
                 fu = (u * cols + off) % 1.0
                 fw = (w * rows) % 1.0
                 block = _hash2(col * 3 + 1, row * 5 + 2, seed)
-                n = 0.40 + block * 0.34 + (n - 0.5) * 0.28
-                if fw > 0.90:
-                    n += 0.10
-                if fw < 0.07 or fu < 0.035 or fu > 0.985:
-                    n = 0.36 + n * 0.20
-                # Moss creeping up from the bottom of the tile.
-                moss = _noise(u * 9, w * 5, seed + 31)
-                if w < 0.30 and moss > 0.55:
-                    n = n * 0.72 + 0.14
+                warm = _hash2(col * 7 + 4, row * 3 + 9, seed + 5)
+                tint = (1.0 + (warm - 0.5) * 0.16, 1.0,
+                        1.0 - (warm - 0.5) * 0.20)
+                n = 0.34 + block * 0.44 + (n - 0.5) * 0.36
+                if fw > 0.82:
+                    n += (fw - 0.82) * 1.0
+                if fw < 0.22:
+                    n -= (0.22 - fw) * 0.70
+                pit = _pnoise(u * 30, w * 30, seed + 13, 30, 30)
+                if pit > 0.82:
+                    n -= (pit - 0.82) * 1.0
+                if fw < 0.075 or fu < 0.045 or fu > 0.960:
+                    n = 0.15 + n * 0.15
+                moss = _pnoise(u * 10, w * 10, seed + 31, 10, 10)
+                if moss > 0.72:
+                    mix = ((0.38, 0.52, 0.32),
+                           min(0.50, (moss - 0.72) * 2.0))
+            elif mode == "rock":
+                # Sediment strata: wavy bands with a shadowed lip,
+                # hairline cracks, pale lichen and moss in the seams.
+                band_pos = w * 7 + (_pnoise(u * 4, w * 2, seed + 11,
+                                            4, 2) - 0.5) * 1.1
+                band = int(band_pos) % 7
+                fw = band_pos % 1.0
+                tone = _hash2(band * 7 + 2, 5, seed)
+                warm = _hash2(band * 3 + 8, 9, seed + 6)
+                tint = (1.0 + (warm - 0.5) * 0.14, 1.0,
+                        1.0 - (warm - 0.5) * 0.17)
+                n = 0.36 + tone * 0.36 + (n - 0.5) * 0.34
+                if fw < 0.16:
+                    n -= (0.16 - fw) * 1.5
+                if fw > 0.88:
+                    n += (fw - 0.88) * 0.8
+                ridge = 1.0 - abs(2.0 * _pnoise(u * 7, w * 7,
+                                                seed + 23, 7, 7) - 1.0)
+                if ridge > 0.972:
+                    n -= (ridge - 0.972) / 0.028 * 0.30
+                lichen = _pnoise(u * 26, w * 26, seed + 29, 26, 26)
+                if lichen > 0.84:
+                    mix = ((0.78, 0.80, 0.66),
+                           min(0.55, (lichen - 0.84) * 3.4))
+                moss = _pnoise(u * 9, w * 9, seed + 31, 9, 9)
+                if moss > 0.76 and fw < 0.42:
+                    mix = ((0.39, 0.53, 0.33),
+                           min(0.48, (moss - 0.76) * 2.2))
             elif mode == "wood":
                 planks = 4
                 plank = int(u * planks)
                 fu = (u * planks) % 1.0
                 grain = 0.5 + 0.5 * math.sin(
-                    (u * 90 + _noise(u * 8, w * 3, seed) * 9.0) * math.pi)
+                    (u * 64 + _pnoise(u * 6, w * 2, seed, 6, 2) * 8.0)
+                    * math.pi)
                 tone = _hash2(plank * 11 + 3, 7, seed)
                 n = 0.40 + tone * 0.28 + grain * 0.20 + (n - 0.5) * 0.22
-                if fu < 0.045 or fu > 0.985:
-                    n = 0.34
+                cell_w = int(w * 3)
+                knot = _hash2(plank * 13 + 2, cell_w * 7 + 1, seed + 17)
+                if knot > 0.80:
+                    du = fu - (0.3 + 0.4 * knot)
+                    dw = ((w * 3) % 1.0) - 0.5
+                    dist = math.sqrt(du * du * 2.2 + dw * dw)
+                    if dist < 0.22:
+                        ring = 0.5 + 0.5 * math.sin(dist * 52.0)
+                        n = n * 0.72 + ring * 0.14
+                if fu < 0.040 or fu > 0.984:
+                    n = 0.22
+                elif fu < 0.085:
+                    n += 0.12
+            elif mode == "roof":
+                # Broken terracotta tiles, same overlap read as the
+                # castle roofs so debris matches the houses it fell from.
+                rows, cols = 6, 6
+                row = int(w * rows)
+                off = 0.5 if row % 2 else 0.0
+                col = int((u * cols + off) % cols)
+                fu = (u * cols + off) % 1.0
+                fw = (w * rows) % 1.0
+                tile = _hash2(col * 7 + 1, row * 3 + 4, seed)
+                curve = math.sin(fu * math.pi)
+                n = 0.34 + tile * 0.26 + curve * 0.30 + fw * 0.16
+                if tile > 0.88:
+                    n *= 0.68
+                if fw < 0.15:
+                    n *= 0.52 + fw * 2.2
+                if fu < 0.05 or fu > 0.965:
+                    n *= 0.74
+            elif mode == "char":
+                # Scorched plates split by ash gray cracks.
+                plates = _pnoise(u * 8, w * 8, seed + 11, 8, 8)
+                n = 0.30 + plates * 0.34 + (n - 0.5) * 0.26
+                ridge = 1.0 - abs(2.0 * _pnoise(u * 6, w * 6,
+                                                seed + 19, 6, 6) - 1.0)
+                if ridge > 0.955:
+                    mix = ((0.62, 0.60, 0.56),
+                           min(0.75, (ridge - 0.955) / 0.045 * 0.75))
             elif mode == "rings":
+                # Growth rings with radial drying cracks and a dark
+                # bark rim, for stump tops and cut log faces.
                 du, dw = u - 0.5, w - 0.5
                 r = math.sqrt(du * du + dw * dw) * 2.0
                 wave = 0.5 + 0.5 * math.sin(
-                    (r * 9.0 + _noise(u * 6, w * 6, seed) * 0.7)
+                    (r * 10.0 + _pnoise(u * 6, w * 6, seed, 6, 6) * 0.9)
                     * math.pi)
-                n = 0.42 + wave * 0.34 + (n - 0.5) * 0.18
-                if r > 0.96:
-                    n = 0.16
+                n = 0.40 + wave * 0.38 + (n - 0.5) * 0.20
+                if r < 0.10:
+                    n = 0.30
+                angle = math.atan2(dw, du)
+                for crack_a in (0.7, 2.6, 4.4):
+                    da = abs((angle - crack_a + math.pi)
+                             % (2 * math.pi) - math.pi)
+                    if da < 0.045 and 0.25 < r < 0.94:
+                        n -= (0.045 - da) / 0.045 * 0.34
+                if r > 0.92:
+                    n = 0.20
+                    tint = (0.82, 0.70, 0.58)
             elif mode == "cap":
-                spot = _noise(u * 9, w * 9, seed + 13)
-                n = 0.38 + n * 0.40
-                if spot > 0.72:
-                    n = 0.94
+                # Crisp cream spots over a shaded cap dome.
+                gx = 7
+                cx, cy = int(u * gx) % gx, int(w * gx) % gx
+                h1 = _hash2(cx * 3 + 1, cy * 7 + 2, seed)
+                h2 = _hash2(cx * 11 + 5, cy * 5 + 3, seed + 4)
+                du = (u * gx) % 1.0 - (0.30 + 0.40 * h1)
+                dw = (w * gx) % 1.0 - (0.30 + 0.40 * h2)
+                dist = math.sqrt(du * du + dw * dw)
+                n = 0.42 + n * 0.36
+                if h1 > 0.34 and dist < 0.20:
+                    n = 0.96
+                    tint = (1.0, 0.98, 0.92)
+            elif mode == "blade":
+                # Reed blade: lit center rib, dark edges, dry tip.
+                rib = math.sin(u * math.pi)
+                n = 0.36 + rib * 0.38 + (n - 0.5) * 0.20
+                if w > 0.72:
+                    mix = ((0.80, 0.68, 0.38), (w - 0.72) * 2.0)
+            elif mode == "stem":
+                # Mushroom stem fibers with a faint ring scar.
+                fiber = 0.5 + 0.5 * math.sin(
+                    (u * 40 + _pnoise(u * 5, w * 2, seed, 5, 2) * 5.0)
+                    * math.pi)
+                n = 0.54 + fiber * 0.16 + (n - 0.5) * 0.26
+                if abs(w - 0.68) < 0.03:
+                    n -= 0.16
             col = _shade(base, dark, light, n)
+            col = tuple(min(1.0, col[i] * tint[i]) for i in range(3))
+            if mix is not None:
+                col = tuple(_lerp(col[i], mix[0][i], mix[1])
+                            for i in range(3))
             i = (y * size + x) * 4
             px[i], px[i + 1], px[i + 2], px[i + 3] = \
                 col[0], col[1], col[2], 1.0
@@ -226,7 +409,8 @@ def make_materials():
                  (0.74, 0.55, 0.36), 61, "bark", 128, 0.95, 0.5)
     tex_material("BarkDark", (0.38, 0.26, 0.16), (0.19, 0.12, 0.08),
                  (0.58, 0.42, 0.28), 62, "bark", 64, 0.97, 0.5)
-    make_material("BarkPale", (0.57, 0.47, 0.36), 0.92)
+    tex_material("BarkPale", (0.60, 0.50, 0.38), (0.34, 0.27, 0.19),
+                 (0.82, 0.72, 0.56), 65, "bark", 64, 0.92, 0.5)
     # Canopy family. Pines use painted needle sprays, broadleaf trees use
     # leaf dabs. Dark and light variants sit side by side inside one crown
     # so the silhouette breaks up instead of reading as one flat mass.
@@ -254,7 +438,7 @@ def make_materials():
                  (1.00, 0.72, 0.30), 75, "leaf", 64, 0.92, 0.5)
     # Willow curtain strands: yellow green, double sided for the blades.
     tex_material("WillowLeaf", (0.37, 0.69, 0.26), (0.17, 0.45, 0.14),
-                 (0.63, 0.90, 0.41), 78, "leaf", 128, 0.90, 0.5,
+                 (0.63, 0.90, 0.41), 78, "leaf", 64, 0.90, 0.5,
                  double_sided=True)
     tex_material("Moss", (0.30, 0.61, 0.24), (0.14, 0.38, 0.14),
                  (0.53, 0.84, 0.37), 77, "leaf", 64, 0.98, 0.7,
@@ -264,7 +448,8 @@ def make_materials():
                  (0.88, 0.84, 0.75), 81, "stone", 64, 0.94, 0.30)
     tex_material("RuinStoneDark", (0.56, 0.54, 0.49), (0.32, 0.31, 0.28),
                  (0.78, 0.76, 0.69), 82, "stone", 64, 0.96, 0.30)
-    make_material("Rock", (0.64, 0.63, 0.60), 0.95)
+    tex_material("Rock", (0.64, 0.62, 0.58), (0.38, 0.37, 0.34),
+                 (0.86, 0.84, 0.78), 83, "rock", 128, 0.95, 0.45)
     tex_material("BridgeWood", (0.64, 0.46, 0.28), (0.38, 0.25, 0.15),
                  (0.86, 0.66, 0.44), 91, "wood", 64, 0.88, 0.5)
     tex_material("BridgeWoodDark", (0.48, 0.34, 0.21), (0.26, 0.17, 0.10),
@@ -276,23 +461,31 @@ def make_materials():
                  (0.92, 0.86, 0.72), 95, "cap", 64, 0.70, 0.8)
     tex_material("MushroomCapTeal", (0.12, 0.52, 0.52), (0.05, 0.28, 0.30),
                  (0.88, 0.92, 0.78), 96, "cap", 64, 0.70, 0.8)
-    make_material("MushroomStem", (0.88, 0.80, 0.66), 0.9)
+    tex_material("MushroomStem", (0.88, 0.80, 0.66), (0.62, 0.53, 0.40),
+                 (0.98, 0.93, 0.82), 94, "stem", 64, 0.9, 0.9)
     make_material("GlowSpore", (0.55, 0.95, 0.85), 0.5,
                   emission=(0.35, 0.95, 0.80), estr=1.8)
     make_material("BerryRed", (0.78, 0.16, 0.18), 0.45)
     make_material("FruitGold", (0.94, 0.64, 0.16), 0.55)
     make_material("FlowerPink", (0.94, 0.55, 0.72), 0.8, double_sided=True)
     make_material("FlowerWhite", (0.96, 0.94, 0.88), 0.8, double_sided=True)
-    make_material("ReedGreen", (0.40, 0.74, 0.32), 0.92, double_sided=True)
-    make_material("ReedDry", (0.76, 0.64, 0.34), 0.95, double_sided=True)
+    tex_material("ReedGreen", (0.40, 0.74, 0.32), (0.20, 0.48, 0.18),
+                 (0.62, 0.90, 0.44), 99, "blade", 64, 0.92, 1.0,
+                 double_sided=True)
+    tex_material("ReedDry", (0.76, 0.64, 0.34), (0.52, 0.42, 0.20),
+                 (0.92, 0.82, 0.52), 100, "blade", 64, 0.95, 1.0,
+                 double_sided=True)
     make_material("Cattail", (0.36, 0.22, 0.12), 0.95)
-    make_material("LilyPad", (0.26, 0.68, 0.36), 0.75, double_sided=True)
-    make_material("Rope", (0.78, 0.66, 0.46), 0.97)
+    tex_material("LilyPad", (0.26, 0.68, 0.36), (0.13, 0.44, 0.20),
+                 (0.48, 0.86, 0.48), 101, "leaf", 64, 0.75, 1.2,
+                 double_sided=True)
+    tex_material("Rope", (0.78, 0.66, 0.46), (0.52, 0.42, 0.27),
+                 (0.94, 0.85, 0.64), 102, "stem", 64, 0.97, 2.2)
     # Broken state pieces: fired roof tile and scorched timber.
-    tex_material("RoofTile", (0.80, 0.38, 0.24), (0.50, 0.20, 0.13),
-                 (0.96, 0.58, 0.38), 97, "wood", 64, 0.90, 0.6)
-    tex_material("CharredWood", (0.24, 0.19, 0.16), (0.10, 0.08, 0.07),
-                 (0.44, 0.36, 0.30), 98, "bark", 64, 0.98, 0.5)
+    tex_material("RoofTile", (0.80, 0.38, 0.24), (0.48, 0.19, 0.12),
+                 (0.97, 0.60, 0.40), 97, "roof", 64, 0.90, 0.6)
+    tex_material("CharredWood", (0.26, 0.21, 0.18), (0.10, 0.08, 0.07),
+                 (0.48, 0.40, 0.33), 98, "char", 64, 0.98, 0.5)
 
 # ------------------------------------------------------------- mesh builder
 # Geometry accumulates into buckets keyed by (subgroup, material). Each
@@ -749,7 +942,7 @@ def branch(b, start, direction, length, r0, mat="Bark", droop=0.25,
         (0, 0, lift * length - droop * length + upturn * length))
     b.tube([tuple(s), tuple(p1), tuple(p2), tuple(end)],
            [r0, r0 * 0.72, r0 * 0.46, max(0.012, r0 * 0.22)], mat, sub=sub,
-           sides=sides, cap_end=cap, ridge=0.04)
+           sides=sides, cap_end=cap, ridge=0.062)
     return end
 
 def trunk(b, height, r_base, r_top, bend=(0.2, 0.0), mat="Bark", sides=8,
@@ -772,7 +965,7 @@ def trunk(b, height, r_base, r_top, bend=(0.2, 0.0), mat="Bark", sides=8,
         elif i == 1:
             r *= 1.14
         radii.append(r)
-    b.tube(pts, radii, mat, sides=sides, ridge=0.055)
+    b.tube(pts, radii, mat, sides=sides, ridge=0.078)
     return Vector(pts[-1])
 
 def canopy_cluster(b, center, radius, mats, sub="Canopy", squash=0.80,
@@ -1430,7 +1623,7 @@ def build_dead_tree():
                  (math.cos(a) * 0.18, math.sin(a) * 0.18, 0), "Moss",
                  sub="Body", rows=3, sway=0.07)
     b.lobe((-0.30, -0.34, 1.85), (0.30, 0.16, 0.09), "MushroomCapTeal",
-           seg=7, rings=3, lump=0.16, droop=0.2)
+           seg=6, rings=3, lump=0.16, droop=0.2)
     moss_patches(b, [((0.55, -0.45, 0.10), 0.28), ((-0.70, 0.40, 0.09), 0.26)])
     small_mushrooms(b, (0.62, 0.55, 0), 2, spread=0.32, scale=0.8)
 
@@ -1494,7 +1687,7 @@ def build_stump():
            [0.030, 0.022, 0.012], "ReedGreen", sides=5)
     for a, z, r in ((0.7, 1.34, 0.20), (2.6, 1.26, 0.17), (4.4, 1.40, 0.15)):
         b.lobe((0.50 + math.cos(a) * 0.16, 0.38 + math.sin(a) * 0.16, z),
-               (r, r * 0.8, r * 0.55), "LeafLight", seg=6, rings=3,
+               (r, r * 0.8, r * 0.55), "LeafLight", seg=5, rings=3,
                lump=0.22, droop=0.25)
     small_mushrooms(b, (-0.55, 0.48, 0), 2, spread=0.34, scale=0.85)
     for i in range(4):
@@ -1510,7 +1703,7 @@ def build_fern_tuft():
                   "crown. Canopy subgroup pivots at the crown.", 119)
     b.subgroup("Canopy", (0, 0, 0.16))
     rng = b.rng
-    b.lobe((0, 0, 0.05), (0.34, 0.30, 0.16), "Moss", seg=7, rings=3,
+    b.lobe((0, 0, 0.05), (0.34, 0.30, 0.16), "Moss", seg=6, rings=3,
            lump=0.24, droop=0.12)
     # Outer ring: long fronds arching out and drooping to the ground.
     for i in range(10):
@@ -1518,14 +1711,14 @@ def build_fern_tuft():
         b.frond((0, 0, 0.10), a, rng.uniform(0.72, 0.92),
                 rng.uniform(0.40, 0.56), rng.uniform(0.32, 0.42),
                 "LeafGreen" if i % 3 else "LeafLight", sub="Canopy",
-                rows=5)
+                rows=6)
     # Inner ring: shorter, more upright fronds.
     for i in range(7):
         a = 2 * math.pi * i / 7 + 0.45 + rng.uniform(-0.25, 0.25)
         b.frond((0, 0, 0.14), a, rng.uniform(0.45, 0.62),
                 rng.uniform(0.50, 0.68), rng.uniform(0.26, 0.34),
                 "LeafLight" if i % 2 else "LeafGreen", sub="Canopy",
-                rows=5)
+                rows=6)
     # Two young fiddleheads curling up from the crown.
     for a in (1.1, 3.9):
         x, y = math.cos(a) * 0.10, math.sin(a) * 0.10
@@ -1534,7 +1727,7 @@ def build_fern_tuft():
                [0.022, 0.017, 0.013, 0.009], "ReedGreen", sub="Canopy",
                sides=5)
         b.lobe((x * 1.7, y * 1.7, 0.74), (0.075, 0.07, 0.09), "LeafLight",
-               sub="Canopy", seg=6, rings=3, lump=0.2, droop=0.2)
+               sub="Canopy", seg=5, rings=3, lump=0.2, droop=0.2)
     moss_patches(b, [((0.42, -0.34, 0.05), 0.20), ((-0.46, 0.30, 0.05), 0.18)])
 
 

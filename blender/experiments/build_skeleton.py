@@ -9,8 +9,14 @@ game triangle budgets, GLB export with clean reimport QA. The model, rig, clips
 and painted textures here are original Arcanum work. No third party assets.
 
 Conventions: meters, Z up, character faces -Y, left side is +X.
-Height is about 1.74 m. Clips: Idle, Walk, StrafeLeft, StrafeRight,
+Height is about 1.74 m. Clips: Idle, Walk, Run, StrafeLeft, StrafeRight,
 Backpedal, Dash, Cast, Ward, Hurt, Death, JumpStart, JumpAir, Land.
+Walk and Run use keyed human gait phases per foot. Walk is a 0.80 s cycle
+with 62 percent stance and 0.690 m of ankle travel during stance, which
+matches about 2.39 game units per second at the 1.72 wrapper scale. Run is
+a 0.53 s cycle with 34 percent stance, a flight gap on each side, and
+0.880 m of ankle travel during stance, which matches about 8.35 game units
+per second at the same scale before time scaling.
 The jump clips are in place: JumpStart covers anticipation crouch through
 takeoff extension, JumpAir loops while game code owns the vertical travel,
 and Land covers touchdown through absorption back to idle.
@@ -1195,8 +1201,14 @@ def solve_pose(p):
         elbow, wrist = ik_joint(shoulder, wrist, ARM_L1, ARM_L2,
                                 p["elbow_pole_" + side])
         pole = p["elbow_pole_" + side]
-        out["upper_arm." + side] = basis_matrix(shoulder, elbow - shoulder, pole)
-        out["forearm." + side] = basis_matrix(elbow, wrist - elbow, pole)
+        # A pose may give a separate basis reference when the IK pole runs
+        # nearly parallel to the arm, which would flip the bone basis
+        # between keys and whip the hand and staff during interpolation.
+        pole_basis = p.get("pole_basis_" + side, pole)
+        out["upper_arm." + side] = basis_matrix(
+            shoulder, elbow - shoulder, pole_basis)
+        out["forearm." + side] = basis_matrix(
+            elbow, wrist - elbow, pole_basis)
         hand_m = basis_matrix(wrist, p["hand_dir_" + side],
                               p["palm_back_" + side])
         out["hand." + side] = hand_m
@@ -1354,6 +1366,221 @@ def gait_pose(phase, mode="walk"):
         p["hand_R"] = (-0.328, -0.040 - arm * 0.38, 0.905 + bob * 0.8)
         p["jaw"] = 0.04 + 0.02 * math.sin(two_pi * phase * 2)
     p["shrug"] = 0.006 * math.sin(two_pi * phase * 2)
+    return p
+
+# ---------------------------------------------------------- human gait
+# Walk and Run are keyed by gait phase instead of a joint sine. For each
+# foot, s is the foot cycle: s 0 is initial contact, then foot flat,
+# loading or absorption, midstance, heel rise, toe off, early swing heel
+# recovery, mid swing passing, late swing knee extension, and a short
+# retraction before the next contact. Ankle travel during stance is linear
+# so the planted foot holds a constant ground speed in place. Swing travel
+# uses Catmull keys so the foot accelerates, clears, extends, then pulls
+# back before contact instead of slamming forward.
+# Sign notes for this rig: forward is -Y, foot pitch positive is toes down
+# (plantarflexion), toe bend positive lifts the toes at the toe joint, and
+# torso rotation X positive leans the trunk forward.
+
+def _catmull(p0, p1, p2, p3, u):
+    u2 = u * u
+    u3 = u2 * u
+    return 0.5 * ((2.0 * p1) + (-p0 + p2) * u
+                  + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2
+                  + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
+
+def periodic_keys(keys, s):
+    """Catmull interpolation over (phase, value) keys wrapping at 1."""
+    s = s % 1.0
+    n = len(keys)
+    for i in range(n):
+        s1 = keys[i][0]
+        s2 = keys[(i + 1) % n][0]
+        span = (s2 - s1) % 1.0
+        rel = (s - s1) % 1.0
+        if rel <= span or i == n - 1:
+            u = rel / span if span > 1e-6 else 0.0
+            return _catmull(keys[(i - 1) % n][1], keys[i][1],
+                            keys[(i + 1) % n][1], keys[(i + 2) % n][1], u)
+    return keys[0][1]
+
+def swing_keys(keys, s):
+    """Catmull interpolation over non wrapping (phase, value) keys."""
+    if s <= keys[0][0]:
+        return keys[0][1]
+    if s >= keys[-1][0]:
+        return keys[-1][1]
+    for i in range(len(keys) - 1):
+        s1, v1 = keys[i]
+        s2, v2 = keys[i + 1]
+        if s1 <= s <= s2:
+            p0 = keys[i - 1][1] if i > 0 else v1 - (v2 - v1)
+            p3 = keys[i + 2][1] if i + 2 < len(keys) else v2 + (v2 - v1)
+            return _catmull(p0, v1, v2, p3, (s - s1) / (s2 - s1))
+    return keys[-1][1]
+
+# Per foot keys: (s, ankle z, foot pitch, toe bend). Pitch and toe bend in
+# radians. Walk contact is a heel strike with the toes held up, the foot
+# flattens, the shin rolls over a planted foot, the heel rises, and the
+# toes stay down through toe off. Run contact is midfoot, absorption drops
+# the ankle, then heel rise and a strong plantarflexed toe off launch the
+# heel recovery.
+WALK_FOOT_KEYS = [
+    (0.00, 0.112, -0.30, 0.04),   # heel strike
+    (0.07, 0.096, -0.02, 0.05),   # foot flat
+    (0.18, 0.094, 0.04, 0.06),    # loading, knee flexion peak
+    (0.31, 0.098, 0.02, 0.08),    # midstance
+    (0.42, 0.104, 0.22, 0.32),    # heel rise begins
+    (0.52, 0.132, 0.55, 0.62),    # terminal stance
+    (0.62, 0.200, 1.05, 0.90),    # toe off
+    (0.68, 0.190, 0.75, 0.55),    # early swing, toe clearance
+    (0.76, 0.210, 0.10, 0.24),    # mid swing passing
+    (0.84, 0.215, -0.12, 0.10),   # late swing, knee extending
+    (0.92, 0.170, -0.28, 0.05),   # terminal swing
+    (0.97, 0.128, -0.32, 0.04),   # retraction before strike
+]
+WALK_SWING_ALONG = [
+    (0.62, -0.355), (0.68, -0.315), (0.76, -0.140), (0.84, 0.080),
+    (0.92, 0.270), (0.97, 0.335), (1.00, 0.335),
+]
+RUN_FOOT_KEYS = [
+    (0.00, 0.130, -0.06, 0.08),   # midfoot contact
+    (0.045, 0.104, 0.02, 0.10),   # foot flat
+    (0.11, 0.097, 0.06, 0.14),    # absorption
+    (0.17, 0.098, 0.10, 0.20),    # midstance
+    (0.245, 0.118, 0.38, 0.50),   # heel rise
+    (0.30, 0.175, 0.70, 0.72),    # terminal stance
+    (0.34, 0.270, 1.05, 0.88),    # toe off
+    (0.42, 0.320, 0.60, 0.55),    # early swing heel recovery
+    (0.52, 0.400, 0.35, 0.20),    # mid swing passing, knee folded
+    (0.64, 0.340, 0.15, 0.10),    # thigh drive, shin still folded
+    (0.76, 0.280, -0.02, 0.08),   # knee extension
+    (0.89, 0.200, -0.14, 0.07),   # terminal swing
+    (0.955, 0.150, -0.10, 0.07),  # retraction
+]
+RUN_SWING_ALONG = [
+    (0.34, -0.520), (0.42, -0.460), (0.52, -0.250), (0.64, 0.120),
+    (0.76, 0.320), (0.89, 0.420), (0.955, 0.400), (1.00, 0.360),
+]
+WALK_HIPS_Z = [
+    (0.00, 0.950), (0.08, 0.936), (0.16, 0.948), (0.26, 0.968),
+    (0.38, 0.962), (0.50, 0.950), (0.58, 0.936), (0.66, 0.948),
+    (0.76, 0.968), (0.88, 0.962),
+]
+RUN_HIPS_Z = [
+    (0.00, 0.920), (0.085, 0.900), (0.17, 0.898), (0.255, 0.915),
+    (0.34, 0.945), (0.42, 0.978), (0.50, 0.920), (0.585, 0.900),
+    (0.67, 0.898), (0.755, 0.915), (0.84, 0.945), (0.92, 0.978),
+]
+
+def human_foot(s, mode):
+    """Returns (along, ankle_z, pitch, toe_bend) for one foot cycle."""
+    s = s % 1.0
+    if mode == "run":
+        stance, touch, toeoff = 0.34, 0.360, -0.520
+        keys, swing = RUN_FOOT_KEYS, RUN_SWING_ALONG
+    else:
+        stance, touch, toeoff = 0.62, 0.335, -0.355
+        keys, swing = WALK_FOOT_KEYS, WALK_SWING_ALONG
+    if s < stance:
+        along = lerp(touch, toeoff, s / stance)
+    else:
+        along = swing_keys(swing, s)
+    z = periodic_keys([(k[0], k[1]) for k in keys], s)
+    pitch = periodic_keys([(k[0], k[2]) for k in keys], s)
+    toe = periodic_keys([(k[0], k[3]) for k in keys], s)
+    return along, z, pitch, toe
+
+def _rot_x(vec, ang):
+    return tuple(Matrix.Rotation(ang, 3, "X") @ v3(vec))
+
+def human_gait_pose(phase, mode="walk"):
+    p = base_pose()
+    run = mode == "run"
+    two_pi = 2 * math.pi
+    c1 = math.cos(two_pi * phase)          # 1 at left contact
+    s1 = math.sin(two_pi * phase)
+    c2 = math.cos(two_pi * phase * 2)      # 1 at each contact
+    # Feet. Left contact at phase 0, right contact at phase 0.5, so Walk
+    # and Run share phase when game code blends between them.
+    for side, off in (("L", 0.0), ("R", 0.5)):
+        sx = 1 if side == "L" else -1
+        s = (phase + off) % 1.0
+        along, z, pitch, toe = human_foot(s, mode)
+        width = 0.096 if run else 0.106
+        p["foot_" + side] = (sx * width, -along, z)
+        yaw = 0.045 if run else 0.07 + 0.02 * math.cos(two_pi * (s - 0.1))
+        p["foot_yaw_" + side] = sx * yaw
+        p["foot_pitch_" + side] = pitch
+        p["toe_bend_" + side] = toe
+    if run:
+        # Vertical travel: absorption low at midstance, launch at toe off,
+        # flight peak between toe off and the next contact.
+        hips_z = periodic_keys(RUN_HIPS_Z, phase)
+        p["hips_pos"] = (0.014 * math.sin(two_pi * (phase - 0.03)), 0, hips_z)
+        # Pelvis yaw peaks at contact with the striking side forward, roll
+        # drops the swing side, pitch leans the trunk into the run.
+        p["hips_rot"] = (0.14 + 0.025 * c2, -0.09 * s1, -0.16 * c1)
+        p["spine_rot"] = (0.04, 0.03 * s1,
+                          0.07 * math.cos(two_pi * (phase - 0.03)))
+        # Shoulders counter rotate against the pelvis with a small lag.
+        p["chest_rot"] = (0.07, -0.04 * s1,
+                          0.22 * math.cos(two_pi * (phase - 0.04)))
+        p["neck_rot"] = (-0.06 - 0.02 * c2, 0.02 * s1, -0.06 * c1)
+        p["head_rot"] = (-0.14, 0.03 * s1,
+                         -0.05 * math.cos(two_pi * (phase - 0.05)))
+        # Arms drive opposite the same side leg, elbows bent, hands rising
+        # in front and dropping behind. The staff hand swings less and the
+        # staff pitches with a lag so it trails the hand.
+        p["hand_L"] = (0.295, -0.02 + 0.27 * math.cos(two_pi * (phase - 0.02)),
+                       1.02 - 0.04 * c1 + 0.012 * math.sin(two_pi * phase * 2))
+        p["hand_R"] = (-0.305,
+                       -0.03 - 0.19 * math.cos(two_pi * (phase - 0.03)),
+                       1.01 - 0.03 * c1)
+        p["elbow_pole_L"] = (0.70, 1.00 + 0.25 * c1, -0.45)
+        p["elbow_pole_R"] = (-0.70, 1.00 - 0.20 * c1, -0.45)
+        p["pole_basis_L"] = (1.0, 0.0, 0.15)
+        p["pole_basis_R"] = (-1.0, 0.0, 0.15)
+        hand_pitch = 0.35 * c1 - 0.10
+        p["hand_dir_L"] = _rot_x(p["hand_dir_L"], hand_pitch)
+        p["palm_back_L"] = _rot_x(p["palm_back_L"], hand_pitch)
+        staff_lag = 0.22 * math.sin(two_pi * (phase - 0.04))
+        p["hand_dir_R"] = _rot_x(p["hand_dir_R"], staff_lag)
+        p["palm_back_R"] = _rot_x(p["palm_back_R"], staff_lag)
+        p["curl_L"] = 0.42 + 0.04 * c1
+        p["curl_R"] = 0.90
+        p["jaw"] = 0.12 + 0.04 * math.sin(two_pi * phase * 2)
+        p["shrug"] = 0.010 * math.sin(two_pi * phase * 2 + 0.6)
+    else:
+        # Walk vertical travel dips through loading after each heel
+        # strike, rises over the stance leg at midstance, and settles
+        # again in double support, with weight over the stance foot.
+        hips_z = periodic_keys(WALK_HIPS_Z, phase)
+        p["hips_pos"] = (0.021 * math.sin(two_pi * (phase - 0.05)), 0, hips_z)
+        p["hips_rot"] = (0.07 + 0.015 * c2, -0.05 * s1, -0.095 * c1)
+        p["spine_rot"] = (0.02, 0.02 * s1,
+                          0.05 * math.cos(two_pi * (phase - 0.03)))
+        p["chest_rot"] = (0.045, -0.025 * s1,
+                          0.13 * math.cos(two_pi * (phase - 0.04)))
+        p["neck_rot"] = (-0.02 - 0.01 * c2, 0.015 * s1, -0.04 * c1)
+        p["head_rot"] = (-0.10, 0.02 * s1,
+                         -0.035 * math.cos(two_pi * (phase - 0.05)))
+        p["hand_L"] = (0.325, -0.01 + 0.155 * math.cos(two_pi * (phase - 0.02)),
+                       0.895 - 0.015 * c1 + 0.008 * math.sin(two_pi * phase * 2))
+        p["hand_R"] = (-0.322,
+                       -0.035 - 0.105 * math.cos(two_pi * (phase - 0.03)),
+                       0.905 - 0.010 * c1)
+        p["elbow_pole_L"] = (0.55, 0.80 + 0.20 * c1, -0.30)
+        p["elbow_pole_R"] = (-0.55, 0.80 - 0.16 * c1, -0.30)
+        hand_pitch = 0.35 * c1 - 0.10
+        p["hand_dir_L"] = _rot_x(p["hand_dir_L"], hand_pitch)
+        p["palm_back_L"] = _rot_x(p["palm_back_L"], hand_pitch)
+        staff_lag = 0.16 * math.sin(two_pi * (phase - 0.04))
+        p["hand_dir_R"] = _rot_x(p["hand_dir_R"], staff_lag)
+        p["palm_back_R"] = _rot_x(p["palm_back_R"], staff_lag)
+        p["curl_L"] = 0.35 + 0.10 * c1
+        p["curl_R"] = 0.88
+        p["jaw"] = 0.05 + 0.015 * math.sin(two_pi * phase * 2)
+        p["shrug"] = 0.006 * math.sin(two_pi * phase * 2 + 0.6)
     return p
 
 def idle_pose(phase):
@@ -1663,7 +1890,8 @@ def land_pose(phase):
 CLIPS = [
     # name, frames at 30 fps, loop, key step, pose function
     ("Idle", 72, True, 2, idle_pose),
-    ("Walk", 24, True, 1, lambda ph: gait_pose(ph, "walk")),
+    ("Walk", 24, True, 1, lambda ph: human_gait_pose(ph, "walk")),
+    ("Run", 16, True, 1, lambda ph: human_gait_pose(ph, "run")),
     ("StrafeLeft", 24, True, 1, lambda ph: gait_pose(ph, "strafeL")),
     ("StrafeRight", 24, True, 1, lambda ph: gait_pose(ph, "strafeR")),
     ("Backpedal", 24, True, 1, lambda ph: gait_pose(ph, "back")),

@@ -68,6 +68,20 @@ def _noise(x, y, seed):
     return (a + (b - a) * u) + ((c + (d - c) * u)
                                 - (a + (b - a) * u)) * w
 
+def _pnoise(x, y, seed, period_x, period_y):
+    """Value noise whose lattice wraps, so painted tiles repeat with no
+    seam where the UVs wrap around a wall, roof slope or trunk."""
+    xi, yi = math.floor(x), math.floor(y)
+    xf, yf = x - xi, y - yi
+    u = xf * xf * (3 - 2 * xf)
+    w = yf * yf * (3 - 2 * yf)
+    a = _hash2(xi % period_x, yi % period_y, seed)
+    b = _hash2((xi + 1) % period_x, yi % period_y, seed)
+    c = _hash2(xi % period_x, (yi + 1) % period_y, seed)
+    d = _hash2((xi + 1) % period_x, (yi + 1) % period_y, seed)
+    return (a + (b - a) * u) + ((c + (d - c) * u)
+                                - (a + (b - a) * u)) * w
+
 def _lerp(a, b, t):
     return a + (b - a) * t
 
@@ -80,16 +94,30 @@ def _shade(base, dark, light, n):
     return tuple(_lerp(base[i], light[i], t) for i in range(3))
 
 def painted_texture(name, base, dark, light, seed, mode, size):
-    """Small hand painted style tile generated from value noise."""
+    """Small hand painted style tile generated from periodic value noise.
+
+    Detail is baked into the albedo (mortar shadow, tile overlap, grain,
+    cracks, moss in the joints) instead of normal or roughness maps:
+    extra maps would cost file size and a tangent frame on every cloned
+    piece, while the baked shading reads at gameplay distance on a phone.
+    The game side should keep mipmaps on and set anisotropy 4 to 8 on
+    these textures so grazing roof and wall faces stay crisp; the glTF
+    exporter writes repeat wrapping for the tiling UVs used here.
+    """
     img = bpy.data.images.new(name, size, size, alpha=False)
     px = [0.0] * (size * size * 4)
     for y in range(size):
         for x in range(size):
             u, w = x / size, y / size
-            n = (0.55 * _noise(u * 6, w * 6, seed)
-                 + 0.30 * _noise(u * 14, w * 14, seed + 3)
-                 + 0.15 * _noise(u * 30, w * 30, seed + 7))
+            n = (0.55 * _pnoise(u * 6, w * 6, seed, 6, 6)
+                 + 0.30 * _pnoise(u * 12, w * 12, seed + 3, 12, 12)
+                 + 0.15 * _pnoise(u * 24, w * 24, seed + 7, 24, 24))
+            tint = (1.0, 1.0, 1.0)
+            mix = None
             if mode == "stone":
+                # Ashlar courses: deep mortar, bevel light on the top
+                # edge of each block, per block warm or cool tint, rain
+                # grime streaks and moss settling into the joints.
                 rows, cols = 8, 4
                 row = int(w * rows)
                 off = 0.5 if row % 2 else 0.0
@@ -97,12 +125,29 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                 fu = (u * cols + off) % 1.0
                 fw = (w * rows) % 1.0
                 block = _hash2(col * 3 + 1, row * 5 + 2, seed)
-                n = 0.42 + block * 0.32 + (n - 0.5) * 0.26
-                if fw > 0.90:
-                    n += 0.10
-                if fw < 0.07 or fu < 0.035 or fu > 0.985:
-                    n = 0.38 + n * 0.20
+                warm = _hash2(col * 7 + 4, row * 3 + 9, seed + 5)
+                tint = (1.0 + (warm - 0.5) * 0.12, 1.0,
+                        1.0 - (warm - 0.5) * 0.15)
+                n = 0.37 + block * 0.38 + (n - 0.5) * 0.44
+                streak = _pnoise(u * 18, w * 3, seed + 21, 18, 3)
+                n -= max(0.0, streak - 0.66) * 0.38
+                if fw > 0.82:
+                    n += (fw - 0.82) * 1.05
+                if fw < 0.22:
+                    n -= (0.22 - fw) * 0.75
+                pit = _pnoise(u * 36, w * 36, seed + 13, 36, 36)
+                if pit > 0.84:
+                    n -= (pit - 0.84) * 0.9
+                if fw < 0.070 or fu < 0.040 or fu > 0.965:
+                    n = 0.15 + n * 0.15
+                    moss = _pnoise(u * 16, w * 16, seed + 41, 16, 16)
+                    if moss > 0.68:
+                        mix = ((0.37, 0.48, 0.30),
+                               min(0.45, (moss - 0.68) * 1.8))
             elif mode == "roof":
+                # Barrel tiles with a hard overlap shadow at the foot of
+                # every row, a lit crown down each tile, the odd dark or
+                # mossy tile, and chipped speckle.
                 rows, cols = 8, 8
                 row = int(w * rows)
                 off = 0.5 if row % 2 else 0.0
@@ -111,34 +156,158 @@ def painted_texture(name, base, dark, light, seed, mode, size):
                 fw = (w * rows) % 1.0
                 tile = _hash2(col * 7 + 1, row * 3 + 4, seed)
                 curve = math.sin(fu * math.pi)
-                n = 0.36 + tile * 0.22 + curve * 0.26 + fw * 0.18
-                n += (n - 0.5) * 0.12
-                if fw < 0.10:
-                    n *= 0.66
-                if fu < 0.05 or fu > 0.97:
-                    n *= 0.82
+                n = 0.34 + tile * 0.24 + curve * 0.30 + fw * 0.16
+                n += (n - 0.5) * 0.14 + (_pnoise(u * 24, w * 24,
+                                                 seed + 9, 24, 24)
+                                         - 0.5) * 0.16
+                if tile > 0.90:
+                    n *= 0.72
+                if fw < 0.14:
+                    n *= 0.52 + fw * 2.2
+                if fw > 0.90:
+                    n += 0.10
+                if fu < 0.045 or fu > 0.968:
+                    n *= 0.74
+                moss = _pnoise(u * 12, w * 12, seed + 43, 12, 12)
+                if moss > 0.80 and fw < 0.45:
+                    mix = ((0.40, 0.52, 0.32),
+                           min(0.40, (moss - 0.80) * 2.2))
             elif mode == "wood":
+                # Planks with wavy grain lines, a knot now and then, a
+                # dark gap and a lit arris on each plank edge.
                 planks = 4
                 plank = int(u * planks)
                 fu = (u * planks) % 1.0
                 grain = 0.5 + 0.5 * math.sin(
-                    (u * 90 + _noise(u * 8, w * 3, seed) * 9.0) * math.pi)
+                    (u * 64 + _pnoise(u * 6, w * 2, seed, 6, 2) * 8.0)
+                    * math.pi)
                 tone = _hash2(plank * 11 + 3, 7, seed)
-                n = 0.42 + tone * 0.27 + grain * 0.19 + (n - 0.5) * 0.21
-                if fu < 0.045 or fu > 0.985:
-                    n = 0.36
+                n = 0.40 + tone * 0.28 + grain * 0.20 + (n - 0.5) * 0.22
+                cell_w = int(w * 3)
+                knot = _hash2(plank * 13 + 2, cell_w * 7 + 1, seed + 17)
+                if knot > 0.80:
+                    du = fu - (0.3 + 0.4 * knot)
+                    dw = ((w * 3) % 1.0) - 0.5
+                    dist = math.sqrt(du * du * 2.2 + dw * dw)
+                    if dist < 0.22:
+                        ring = 0.5 + 0.5 * math.sin(dist * 52.0)
+                        n = n * 0.72 + ring * 0.14
+                if fu < 0.040 or fu > 0.984:
+                    n = 0.22
+                elif fu < 0.085:
+                    n += 0.12
+            elif mode == "plaster":
+                # Lime plaster with hairline cracks, rain stains and a
+                # worn patch where the stone shows through.
+                streak = _pnoise(u * 20, w * 3, seed + 21, 20, 3)
+                n = 0.60 + (n - 0.5) * 0.42
+                n -= max(0.0, streak - 0.70) * 0.42
+                crack_paths = (
+                    ((0.18, 0.96), (0.24, 0.78), (0.20, 0.60),
+                     (0.29, 0.44), (0.26, 0.30)),
+                    ((0.24, 0.78), (0.38, 0.70), (0.47, 0.74)),
+                    ((0.72, 0.88), (0.66, 0.68), (0.74, 0.52),
+                     (0.69, 0.36)),
+                    ((0.52, 0.22), (0.60, 0.12), (0.58, 0.02)),
+                )
+                for path in crack_paths:
+                    for (ax, ay), (bx, by) in zip(path, path[1:]):
+                        vx, vy = bx - ax, by - ay
+                        t = max(0.0, min(1.0, ((u - ax) * vx
+                                               + (w - ay) * vy)
+                                         / (vx * vx + vy * vy)))
+                        dist = math.hypot(u - (ax + vx * t),
+                                          w - (ay + vy * t))
+                        if dist < 0.012:
+                            n -= (0.012 - dist) / 0.012 * 0.30
+                patch = _pnoise(u * 3, w * 3, seed + 37, 3, 3)
+                if patch > 0.80:
+                    grit = _pnoise(u * 30, w * 30, seed + 39, 30, 30)
+                    mix = ((0.55 + grit * 0.18, 0.50 + grit * 0.15,
+                            0.42 + grit * 0.12),
+                           min(0.72, (patch - 0.80) * 3.6))
             elif mode == "cloth":
+                # Woven cloth: weave, soft fold shading, a stitched
+                # seam near the hem and a faint diamond brocade.
                 weave = 0.5 + 0.5 * math.sin(u * size * 1.57) \
                     * math.sin(w * size * 1.57)
+                fold = 0.5 + 0.5 * math.sin(u * math.pi * 6 + 1.2)
                 diamond = abs(((u + w) * 4) % 1.0 - 0.5) \
                     + abs(((u - w) * 4) % 1.0 - 0.5)
-                n = 0.42 + (n - 0.5) * 0.45 + weave * 0.07
-                if diamond < 0.16:
-                    n += 0.22
-            elif mode == "plaster":
-                streak = _noise(u * 26, w * 2.5, seed + 21)
-                n = 0.58 + (n - 0.5) * 0.45 - max(0.0, streak - 0.72) * 0.35
+                n = 0.44 + (n - 0.5) * 0.40 + weave * 0.08 + fold * 0.10
+                if diamond < 0.15:
+                    n += 0.18
+                if abs(w - 0.07) < 0.014 and (u * 22) % 1.0 < 0.62:
+                    n += 0.26
+                if w < 0.035:
+                    n *= 0.78
+            elif mode == "sack":
+                # Coarse grain sack weave with a stitched repair patch.
+                weave = ((int(u * 26) + int(w * 26)) % 2) * 0.05
+                n = 0.46 + (n - 0.5) * 0.46 + weave
+                if 0.16 < u < 0.50 and 0.24 < w < 0.56:
+                    n += 0.24
+                    tint = (1.04, 0.98, 0.88)
+                    edge = min(u - 0.16, 0.50 - u, w - 0.24, 0.56 - w)
+                    if edge < 0.026 and ((u + w) * 30) % 1.0 < 0.6:
+                        n -= 0.42
+            elif mode == "window":
+                # Warm leaded panes: per pane brightness, dark lead
+                # cames and a brighter heart in each pane. The material
+                # emission carries the glow at dusk.
+                cols, rows = 3, 4
+                col = int(u * cols) % cols
+                row = int(w * rows) % rows
+                fu = (u * cols) % 1.0
+                fw = (w * rows) % 1.0
+                pane = _hash2(col * 5 + 1, row * 9 + 3, seed)
+                heart = math.sin(fu * math.pi) * math.sin(fw * math.pi)
+                n = 0.42 + pane * 0.30 + heart * 0.30
+                if fu < 0.07 or fu > 0.94 or fw < 0.055 or fw > 0.95:
+                    n = 0.16
+                    tint = (0.55, 0.42, 0.34)
+            elif mode == "leaf":
+                # Clustered leaf dabs with dark gaps, for moss cushions
+                # and flower box greenery.
+                # Overlapping dabs from the 3x3 cell neighborhood so
+                # no regular dot grid survives; soft edges, varied
+                # radius and tint per dab, dark gaps between masses.
+                gx = 9
+                clump = _pnoise(u * 5, w * 5, seed + 21, 5, 5)
+                best = 0.0
+                best_h1 = 0.5
+                best_h2 = 0.5
+                gu, gw = u * gx, w * gx
+                for oy in (-1, 0, 1):
+                    for ox in (-1, 0, 1):
+                        cx = (int(gu) + ox) % gx
+                        cy = (int(gw) + oy) % gx
+                        h1 = _hash2(cx * 3 + 1, cy * 7 + 2, seed)
+                        h2 = _hash2(cx * 11 + 5, cy * 5 + 3, seed + 4)
+                        ccx = int(gu) + ox + 0.15 + 0.70 * h1
+                        ccy = int(gw) + oy + 0.15 + 0.70 * h2
+                        rad = 0.46 + 0.36 * h2
+                        du = (gu - ccx) * 1.18
+                        dw = gw - ccy
+                        dist = math.sqrt(du * du + dw * dw)
+                        cover = max(0.0, 1.0 - dist / rad)
+                        if cover > best:
+                            best = cover
+                            best_h1, best_h2 = h1, h2
+                gap = 0.37 + clump * 0.25 + n * 0.12
+                dab = 0.50 + best * 0.17 + best_h1 * 0.15
+                dab += (clump - 0.5) * 0.22
+                dab += (_pnoise(u * 28, w * 28, seed + 27, 28, 28)
+                        - 0.5) * 0.16
+                blend = min(1.0, best * 1.45)
+                n = gap + (dab - gap) * blend
+                tint = (0.90 + best_h2 * 0.26, 1.0,
+                        0.88 + best_h1 * 0.16)
             col = _shade(base, dark, light, n)
+            col = tuple(min(1.0, col[i] * tint[i]) for i in range(3))
+            if mix is not None:
+                col = tuple(_lerp(col[i], mix[0][i], mix[1])
+                            for i in range(3))
             i = (y * size + x) * 4
             px[i], px[i + 1], px[i + 2], px[i + 3] = \
                 col[0], col[1], col[2], 1.0
@@ -224,16 +393,22 @@ def make_materials():
                  (1.00, 0.98, 0.90), 54, "cloth", 64, 0.95, 0.6, True)
     tex_material("ClothGold", (0.93, 0.71, 0.29), (0.62, 0.44, 0.15),
                  (1.00, 0.87, 0.52), 56, "cloth", 64, 0.92, 0.6, True)
-    tex_material("SackCloth", (0.78, 0.68, 0.52), (0.52, 0.42, 0.30),
-                 (0.93, 0.85, 0.68), 55, "cloth", 64, 0.97, 0.8, True)
+    tex_material("SackCloth", (0.78, 0.68, 0.52), (0.50, 0.40, 0.28),
+                 (0.94, 0.86, 0.69), 55, "sack", 64, 0.97, 0.8, True)
     # Flat and emissive accents.
     make_material("Iron", (0.34, 0.34, 0.38), 0.45, metallic=0.75)
     make_material("Brass", (0.86, 0.63, 0.27), 0.35, metallic=0.9)
-    make_material("WindowGlow", (1.0, 0.58, 0.18), 0.4,
-                  emission=(1.0, 0.52, 0.14), estr=2.6)
+    glow_tex = painted_texture("windowglow_painted", (1.0, 0.62, 0.20),
+                               (0.62, 0.30, 0.08), (1.0, 0.86, 0.46),
+                               61, "window", 64)
+    make_material("WindowGlow", (1.0, 0.58, 0.18), 0.4, tex=glow_tex,
+                  emission=(1.0, 0.52, 0.14), estr=2.6, uv_scale=0.9)
     make_material("WindowDark", (0.18, 0.26, 0.40), 0.35, metallic=0.2)
-    make_material("LanternGlass", (1.0, 0.66, 0.26), 0.3,
-                  emission=(1.0, 0.58, 0.18), estr=3.0)
+    lamp_tex = painted_texture("lanternglass_painted", (1.0, 0.68, 0.28),
+                               (0.66, 0.34, 0.10), (1.0, 0.90, 0.54),
+                               62, "window", 64)
+    make_material("LanternGlass", (1.0, 0.66, 0.26), 0.3, tex=lamp_tex,
+                  emission=(1.0, 0.58, 0.18), estr=3.0, uv_scale=1.4)
     make_material("Water", (0.22, 0.70, 0.90), 0.15, alpha=0.78,
                   emission=(0.10, 0.42, 0.62), estr=0.6,
                   double_sided=True)
@@ -247,8 +422,10 @@ def make_materials():
                   emission=(1.0, 0.42, 0.06), estr=3.2)
     make_material("FlameCore", (1.0, 0.82, 0.30), 0.6,
                   emission=(1.0, 0.80, 0.28), estr=3.6)
-    make_material("Leaf", (0.32, 0.68, 0.30), 0.9)
-    make_material("Moss", (0.40, 0.72, 0.34), 0.97)
+    tex_material("Leaf", (0.32, 0.68, 0.30), (0.15, 0.42, 0.16),
+                 (0.56, 0.88, 0.42), 63, "leaf", 64, 0.9, 1.6)
+    tex_material("Moss", (0.40, 0.72, 0.34), (0.20, 0.46, 0.19),
+                 (0.62, 0.90, 0.46), 64, "leaf", 64, 0.97, 1.8)
     make_material("FruitRed", (0.88, 0.24, 0.20), 0.55)
     make_material("FruitGreen", (0.56, 0.84, 0.30), 0.55)
     make_material("FruitGold", (0.92, 0.62, 0.14), 0.55)
@@ -415,6 +592,40 @@ class Piece:
                 a = 2 * math.pi * i / seg
                 verts.append(c + r @ Vector((math.cos(a) * rad,
                                              math.sin(a) * rad, z)))
+        for pi in range(len(profile) - 1):
+            r0, z0 = profile[pi]
+            r1, z1 = profile[pi + 1]
+            r_avg = max(0.01, (r0 + r1) / 2)
+            for i in range(seg):
+                j = (i + 1) % seg
+                a = pi * seg + i
+                b = pi * seg + j
+                faces.append((a, b, b + seg, a + seg))
+                u0 = 2 * math.pi * r_avg * i / seg * k
+                u1 = 2 * math.pi * r_avg * (i + 1) / seg * k
+                face_uvs.append([(u0, z0 * k), (u1, z0 * k),
+                                 (u1, z1 * k), (u0, z1 * k)])
+                smooth.append(True)
+        self._add(sub, mat, verts, faces, face_uvs, smooth)
+
+    def lathe_wobble(self, center, profile, mat, sub="Body", seg=12,
+                     folds=5, fold_depth=0.10, phase=0.7):
+        """Lathe whose radius ripples around the ring, so a filled sack
+        sags with vertical cloth folds instead of reading as a pot.
+        Profile is a list of (radius, z) points revolved around Z."""
+        c = Vector(center)
+        k = self._uv(mat)
+        verts, faces, face_uvs, smooth = [], [], [], []
+        for pi, (rad, z) in enumerate(profile):
+            t = pi / max(1, len(profile) - 1)
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                ripple = 1.0 + fold_depth * math.sin(
+                    folds * a + phase + t * 1.6) * math.sin(math.pi * t)
+                lean = 0.05 * t * t
+                verts.append(c + Vector(
+                    (math.cos(a) * rad * ripple + lean,
+                     math.sin(a) * rad * ripple * 0.92, z)))
         for pi in range(len(profile) - 1):
             r0, z0 = profile[pi]
             r1, z1 = profile[pi + 1]
@@ -792,11 +1003,11 @@ def hanging_banner(b, top_center, outward, width, height, mat,
           rot=quat)
     for side in (-1, 1):
         b.sphere(bar_center + t * (side * (width / 2 + 0.30)),
-                 (0.09, 0.09, 0.09), "Brass", sub, seg=7, rings=5)
+                 (0.09, 0.09, 0.09), "Brass", sub, seg=6, rings=4)
     b.banner_cloth(top, width, height, mat, sub, yaw=yaw)
     emblem = top + n * 0.16 + Vector((0, 0, -height * 0.38))
     quat_n = Vector((0, 0, 1)).rotation_difference(n)
-    b.cyl(emblem, width * 0.20, width * 0.20, 0.05, "Brass", sub, seg=12,
+    b.cyl(emblem, width * 0.20, width * 0.20, 0.05, "Brass", sub, seg=10,
           rot=quat_n)
     b.box(emblem + n * 0.045, (width * 0.20, 0.04, width * 0.20),
           "ClothCream", sub, rot=(0, math.radians(45), yaw))
@@ -853,11 +1064,14 @@ def battlement_ring_round(b, radius, z_base, sub="BattlementRing",
         b.box((x, y, z_base + 1.93), (1.05, 0.62, 0.85), "StoneDark", sub,
               rot=(0, 0, a + math.pi / 2))
 
-def chimney(b, pos, height=1.6, sub="Roof", mat="Stone"):
+def chimney(b, pos, height=1.6, sub="Roof", mat="Stone",
+            pot="RoofRed"):
     x, y, z = pos
     b.box((x, y, z + height / 2), (0.85, 0.85, height), mat, sub)
     b.box((x, y, z + height + 0.10), (1.05, 1.05, 0.22), "StoneDark", sub)
     b.box((x, y, z + height + 0.30), (0.55, 0.55, 0.20), "WindowDark", sub)
+    b.cyl((x, y, z + height + 0.52), 0.17, 0.21, 0.34, pot, sub,
+          seg=8)
 
 def timber_frame(b, width, height, face_y, z0=0.0, sub="Body",
                  outward=(0, -1, 0), center_x=0.0):
@@ -1103,12 +1317,12 @@ def build_portcullis():
     width, height = 4.6, 7.6
     for i in range(9):
         x = -width / 2 + width * i / 8
-        b.box((x, 0, height / 2 + 0.35), (0.13, 0.13, height), "Iron",
+        b.box((x, 0, height / 2 + 0.35), (0.16, 0.16, height), "Iron",
               "Grid")
         b.cyl((x, 0, 0.22), 0.001, 0.085, 0.42, "Iron", "Grid", seg=6)
     for i in range(7):
         z = 0.85 + i * 1.08
-        b.box((0, 0, z), (width + 0.15, 0.11, 0.13), "Iron", "Grid")
+        b.box((0, 0, z), (width + 0.15, 0.14, 0.16), "Iron", "Grid")
     b.box((0, 0, height + 0.55), (width + 0.7, 0.42, 0.5), "WoodDark",
           "Grid")
     for side in (-1, 1):
@@ -1265,7 +1479,8 @@ def house_body(b, width, depth, height, plaster, roof_mat, ridge,
     roof_h = 3.1 if ridge == "x" else 3.5
     b.gable_roof((0, 0, height), width + 1.1, depth + 1.1, roof_h, roof_mat,
                  plaster, "Roof", ridge=ridge)
-    chimney(b, (chimney_x, depth * 0.16, height + roof_h * 0.55), 1.7)
+    chimney(b, (chimney_x, depth * 0.16, height + roof_h * 0.55), 1.7,
+            pot=roof_mat)
     arched_door(b, (door_x, front_y, 0), (0, -1, 0), 1.35, 2.45)
     # Striped cloth awning over the door on two slim posts.
     for i in range(5):
@@ -1273,6 +1488,10 @@ def house_body(b, width, depth, height, plaster, roof_mat, ridge,
               (0.46, 1.20, 0.07),
               "ClothRed" if i % 2 else "ClothCream", "Body",
               rot=(-0.42, 0, 0))
+    for i in range(5):
+        b.box((door_x - 0.88 + i * 0.44, front_y - 1.10, 2.58),
+              (0.46, 0.06, 0.34),
+              "ClothCream" if i % 2 else "ClothRed", "Body")
     for side in (-1, 1):
         b.box((door_x + side * 1.02, front_y - 1.02, 1.32),
               (0.09, 0.09, 2.64), "WoodDark", "Body")
@@ -1336,8 +1555,8 @@ def build_guild_hall():
     timber_frame(b, 12.4, 3.8, -4.7, z0=3.8)
     b.gable_roof((0, 0, 7.6), 13.4, 10.4, 4.3, "RoofPurple", "PlasterBlue",
                  "Roof", ridge="x")
-    chimney(b, (-4.2, 1.2, 9.9), 2.0)
-    chimney(b, (4.6, -0.8, 10.2), 1.8)
+    chimney(b, (-4.2, 1.2, 9.9), 2.0, pot="RoofPurple")
+    chimney(b, (4.6, -0.8, 10.2), 1.8, pot="RoofPurple")
     # Grand arched entrance with steps and lanterns.
     for i in range(2):
         b.box((0, -5.15 - i * 0.5, 0.16 + (1 - i) * 0.16),
@@ -1419,7 +1638,7 @@ def build_market_stall():
         x = -2.45 + i * 0.70
         mat = "ClothCream" if i % 2 == 0 else "ClothRed"
         b.box((x, -1.98, 2.42), (0.72, 0.07, 0.42), mat, "Canopy")
-        b.cyl((x, -1.98, 2.20), 0.30, 0.30, 0.07, mat, "Canopy", seg=8,
+        b.cyl((x, -1.98, 2.20), 0.30, 0.30, 0.07, mat, "Canopy", seg=6,
               rot=(math.pi / 2, 0, 0), cap_top=False, cap_bottom=False)
     b.box((0, 1.92, 3.42), (5.6, 0.16, 0.16), "WoodDark", "Canopy")
     # Goods: fruit crates, bread, jars and a hanging lantern.
@@ -1433,17 +1652,17 @@ def build_market_stall():
                 b.lathe((fx, fy, 1.30),
                         [(0.001, 0), (0.13, 0.04), (0.16, 0.16),
                          (0.12, 0.28), (0.001, 0.32)],
-                        fruit_mats[ci], "Goods", seg=6)
+                        fruit_mats[ci], "Goods", seg=5)
         b.lathe((cx, -1.05, 1.50),
                 [(0.001, 0), (0.14, 0.04), (0.17, 0.17), (0.13, 0.30),
-                 (0.001, 0.34)], fruit_mats[ci], "Goods", seg=6)
+                 (0.001, 0.34)], fruit_mats[ci], "Goods", seg=5)
     for i in range(3):
         b.sphere((-1.5 + i * 0.55, 1.15, 1.78), (0.30, 0.17, 0.15),
-                 "Bread", "Goods", seg=8, rings=5)
+                 "Bread", "Goods", seg=7, rings=4)
         b.lathe((0.6 + i * 0.62, 1.15, 2.21),
                 [(0.02, 0), (0.20, 0.04), (0.26, 0.22), (0.16, 0.42),
                  (0.19, 0.52)], "RoofTeal" if i % 2 else "RoofRed",
-                "Goods", seg=10)
+                "Goods", seg=8)
     b.tube([(2.45, -1.55, 2.55), (2.45, -1.85, 2.45), (2.45, -1.95, 2.25)],
            0.03, "Iron", "Goods", sides=6)
     b.cyl((2.45, -1.95, 2.08), 0.17, 0.05, 0.20, "RoofPurple", "Goods",
@@ -1462,7 +1681,7 @@ def build_fountain():
     b.lathe((0, 0, 0.30),
             [(4.55, 0), (4.80, 0.18), (4.80, 0.72), (4.95, 0.92),
              (4.88, 1.12), (4.45, 1.18), (4.30, 0.95), (4.30, 0.25),
-             (4.55, 0)], "Stone", "Body", seg=20)
+             (4.55, 0)], "Stone", "Body", seg=18)
     for i in range(12):
         a = 2 * math.pi * i / 12
         x, y = math.cos(a) * 4.72, math.sin(a) * 4.72
@@ -1471,14 +1690,14 @@ def build_fountain():
     # Central column, upper tier and finial stem.
     b.lathe((0, 0, 0.55),
             [(0.95, 0), (0.80, 0.35), (0.45, 0.75), (0.38, 1.9),
-             (0.55, 2.25), (0.42, 2.55)], "Stone", "Body", seg=16)
+             (0.55, 2.25), (0.42, 2.55)], "Stone", "Body", seg=14)
     b.lathe((0, 0, 3.05),
             [(0.35, 0), (1.15, 0.18), (1.62, 0.42), (1.70, 0.62),
              (1.55, 0.78), (1.25, 0.72), (0.40, 0.45), (0.35, 0)],
-            "StoneDark", "Body", seg=16)
+            "StoneDark", "Body", seg=14)
     b.cyl((0, 0, 4.05), 0.16, 0.22, 0.75, "StoneTrim", "Body", seg=12)
     # Water surfaces and falling arcs.
-    b.cyl((0, 0, 0.95), 4.32, 4.32, 0.10, "Water", "Water", seg=20)
+    b.cyl((0, 0, 0.95), 4.32, 4.32, 0.10, "Water", "Water", seg=18)
     b.cyl((0, 0, 3.72), 1.42, 1.42, 0.08, "Water", "Water", seg=16)
     for i in range(6):
         a = 2 * math.pi * i / 6 + 0.26
@@ -1496,7 +1715,7 @@ def build_fountain():
     # Floating gem, a faceted octahedron.
     b.lathe((0, 0, 4.45), [(0.001, -0.55), (0.42, 0), (0.001, 0.62)],
             "Gem", "Gem", seg=6)
-    b.torus((0, 0, 4.45), 0.58, 0.045, "Brass", "Gem", seg=16, minor_seg=6)
+    b.torus((0, 0, 4.45), 0.58, 0.045, "Brass", "Gem", seg=14, minor_seg=5)
 
 def build_lantern_post():
     b = new_piece("LanternPost",
@@ -1582,6 +1801,12 @@ def build_crate():
     b.box((0, -0.48, 0.48), (0.16, 0.07, 1.18), "WoodDark", "Body",
           rot=(0, math.radians(42), 0))
     b.box((0, 0, 0.97), (0.98, 0.98, 0.08), "Wood", "Body")
+    for sx in (-1, 1):
+        for z in (0.10, 0.48, 0.86):
+            b.box((sx * 0.44, -0.525, z), (0.07, 0.04, 0.07), "Iron",
+                  "Body")
+    for z in (0.10, 0.86):
+        b.box((0, -0.525, z), (0.07, 0.04, 0.07), "Iron", "Body")
 
 def build_barrel():
     b = new_piece("Barrel",
@@ -1596,19 +1821,26 @@ def build_barrel():
                 [(r, 0), (r + 0.018, 0.045), (r, 0.09)], "Iron", "Body",
                 seg=12)
     b.cyl((0, 0, 1.06), 0.29, 0.29, 0.05, "WoodDark", "Body", seg=12)
+    for z, r in ((0.16, 0.45), (0.52, 0.51), (0.89, 0.45)):
+        for dx in (-0.16, 0.0, 0.16):
+            b.box((dx, -math.sqrt(max(0.01, r * r - dx * dx)), z),
+                  (0.06, 0.05, 0.06), "Iron", "Body")
 
 def build_sack():
     b = new_piece("Sack",
                   "Ground center. A tied grain sack about 1.0 tall, "
                   "leaning slightly for a soft silhouette.")
-    b.sphere((0, 0, 0.46), (0.44, 0.40, 0.46), "SackCloth", "Body",
-             seg=10, rings=7, rot=(0, math.radians(4), 0))
-    b.lathe((0.03, 0, 0.78),
-            [(0.26, 0), (0.17, 0.14), (0.10, 0.24), (0.16, 0.34),
-             (0.05, 0.44)], "SackCloth", "Body", seg=11,
-            rot=(0, math.radians(-7), 0))
-    b.torus((0.05, 0, 1.00), 0.13, 0.035, "WoodDark", "Body", seg=12,
-            minor_seg=6)
+    b.lathe_wobble((0, 0, 0),
+                   [(0.001, 0.01), (0.34, 0.02), (0.45, 0.14),
+                    (0.47, 0.34), (0.43, 0.55), (0.34, 0.74),
+                    (0.20, 0.88), (0.13, 0.98), (0.10, 1.04)],
+                   "SackCloth", "Body", seg=12, folds=5,
+                   fold_depth=0.11)
+    b.lathe((0.08, 0, 1.00),
+            [(0.10, 0), (0.16, 0.10), (0.13, 0.20), (0.04, 0.30)],
+            "SackCloth", "Body", seg=10, rot=(0, math.radians(-9), 0))
+    b.torus((0.06, 0, 1.02), 0.125, 0.035, "WoodDark", "Body", seg=12,
+            minor_seg=5)
     b.box((0.05, -0.30, 0.45), (0.34, 0.06, 0.42), "ClothCream", "Body",
           rot=(math.radians(-8), 0, math.radians(5)))
 
@@ -1655,9 +1887,12 @@ def build_fence():
         x = -1.82 + i * 0.364
         if abs(x) < 0.16 or abs(abs(x) - 2.0) < 0.16:
             continue
-        b.box((x, -0.05, 0.55), (0.15, 0.07, 1.10), "Wood", "Body")
-        b.cyl((x, -0.05, 1.17), 0.105, 0.01, 0.16, "Wood", "Body", seg=4,
-              rot=(0, 0, math.pi / 4))
+        lift = 0.05 * math.sin(i * 2.39)
+        lean = math.radians(1.6) * math.sin(i * 1.71)
+        b.box((x, -0.05, 0.55 + lift / 2), (0.15, 0.07, 1.10 + lift),
+              "Wood", "Body", rot=(0, lean, 0))
+        b.cyl((x + lean * 0.6, -0.05, 1.17 + lift), 0.105, 0.01, 0.16,
+              "Wood", "Body", seg=4, rot=(0, lean, math.pi / 4))
 
 def build_cart():
     b = new_piece("Cart",
@@ -1685,7 +1920,7 @@ def build_cart():
     for sub, sx in (("WheelLeft", -1), ("WheelRight", 1)):
         x = sx * 1.02
         b.torus((x, 0.25, 0.83), 0.72, 0.075, "WoodDark", sub,
-                rot=(0, math.pi / 2, 0), seg=12, minor_seg=5)
+                rot=(0, math.pi / 2, 0), seg=14, minor_seg=4)
         b.torus((x, 0.25, 0.83), 0.79, 0.035, "Iron", sub,
                 rot=(0, math.pi / 2, 0), seg=12, minor_seg=4)
         b.cyl((x, 0.25, 0.83), 0.17, 0.17, 0.24, "Wood", sub, seg=12,
@@ -1751,7 +1986,7 @@ def build_crystal_cluster():
                        ((-0.75, 0.35, 0.22), (0.55, 0.48, 0.22)),
                        ((0.78, -0.28, 0.21), (0.52, 0.46, 0.21)),
                        ((0.25, 0.72, 0.18), (0.45, 0.40, 0.18))):
-        b.sphere(pos, radii, "StoneDark", "Body", seg=9, rings=6)
+        b.sphere(pos, radii, "StoneDark", "Body", seg=8, rings=5)
     shards = [
         ((0.0, 0.05, 1.05), 0.34, 1.85, "Crystal", (4, -6)),
         ((-0.55, -0.25, 0.78), 0.26, 1.30, "Crystal", (-16, 12)),
@@ -2015,7 +2250,7 @@ def main():
         filepath=GLB_PATH, export_format="GLB", export_yup=True,
         export_apply=False, export_animations=False, export_cameras=False,
         export_lights=False, export_extras=True,
-        export_image_format="JPEG", export_image_quality=80)
+        export_image_format="JPEG", export_image_quality=75)
     glb_bytes = os.path.getsize(GLB_PATH)
     metrics = write_metrics(glb_bytes)
     print("REPORT " + json.dumps({
