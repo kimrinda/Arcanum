@@ -363,7 +363,7 @@
   .profile-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
   .profile-tools button,.profile-tools label{padding:10px 5px;text-align:center;border:1px solid rgba(232,196,118,.65);color:var(--gold2);background:rgba(255,255,255,.07);font-weight:1000;letter-spacing:.08em;cursor:pointer}
   #profile-import-file{display:none}
-  #update-prompt{position:fixed;z-index:30;left:50%;bottom:104px;transform:translateX(-50%);padding:10px 14px;border:1px solid var(--gold);color:#fff;background:rgba(8,5,24,.96);font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap}
+  #update-prompt{position:fixed;z-index:30;left:50%;top:46px;transform:translateX(-50%);padding:8px 12px;border:1px solid var(--gold);color:#fff;background:rgba(8,5,24,.94);font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 6px 22px rgba(0,0,0,.35)}
   #update-prompt button{margin-left:10px;padding:7px 11px;border:1px solid var(--gold);color:#2a1503;background:linear-gradient(180deg,#ffe9ad,#d99a45);font-weight:1000}
   .skill.selected{outline:2px solid rgba(255,240,189,.9);outline-offset:2px}
   .skill .clip{position:absolute;right:5px;top:5px;padding:2px 4px;background:rgba(0,0,0,.58);border:1px solid rgba(255,176,58,.7);color:#ffd76a;font-size:9px;font-weight:1000}
@@ -586,15 +586,17 @@
   #active-spell{bottom:calc(82px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     padding:4px 14px;font-size:12px;background:linear-gradient(105deg,rgba(12,14,26,.72),rgba(38,34,52,.5));
     border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
-  #compass{position:fixed;z-index:5;left:50%;top:10px;transform:translateX(-50%);
-    width:min(230px,34vw);height:20px;overflow:hidden;pointer-events:none;
-    color:#fff8dc;font-size:10px;font-weight:900;letter-spacing:.18em;
-    text-shadow:0 1px 6px rgba(10,30,60,.85);
+  #compass{position:fixed;z-index:5;left:50%;top:8px;transform:translateX(-50%);
+    width:min(300px,42vw);height:30px;overflow:hidden;pointer-events:none;
+    color:#fff8dc;font-size:12.5px;font-weight:900;letter-spacing:.16em;line-height:26px;
+    background:linear-gradient(180deg,rgba(10,14,28,.72),rgba(10,14,28,.42));
+    border:1px solid rgba(232,196,118,.55);border-radius:4px;
+    text-shadow:0 1px 3px #000,0 0 8px rgba(10,30,60,.9);
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
     mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
   #compass .strip{position:absolute;left:50%;top:0;height:100%;white-space:nowrap;will-change:transform}
   #compass .strip span{display:inline-block;width:72px;text-align:center}
-  #compass::after{content:"";position:absolute;left:50%;top:14px;width:7px;height:7px;
+  #compass::after{content:"";position:absolute;left:50%;top:21px;width:7px;height:7px;
     background:var(--gold);transform:translateX(-50%) rotate(45deg);
     box-shadow:0 0 8px rgba(232,196,118,.9)}
   body:not(.playing) #compass{opacity:0}
@@ -879,8 +881,9 @@
   body:has(#active-spell.show) #tutorial-hint { opacity: 0; }
   #update-prompt {
     left: var(--zone-center);
-    bottom: calc(112px + var(--safe-b));
-    max-width: 92vw;
+    top: calc(44px + var(--safe-t, 0px));
+    bottom: auto;
+    max-width: min(72vw, 520px);
     white-space: normal;
     text-align: center;
   }
@@ -1128,7 +1131,7 @@
 <div id="live-notice" class="sr-only" aria-live="polite"></div>
 <canvas id="draw-layer" aria-hidden="true"></canvas>
 <div id="tutorial-hint" class="hidden"></div><div id="device-prompt" class="hidden"></div>
-<div id="update-prompt" class="hidden">A new kingdom build is ready.<button id="update-now">UPDATE</button></div>
+<div id="update-prompt" class="hidden">A new kingdom build is ready.<button id="update-now">UPDATE</button><button id="update-dismiss" aria-label="Dismiss update notice">LATER</button></div>
 <div id="vignette"></div>
 <div id="crosshair"><i></i></div><div id="hurt"></div><div id="spell-flash"></div>
 <div class="letterbox" id="lb-top"></div><div class="letterbox" id="lb-bottom"></div>
@@ -1205,7 +1208,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.6.1</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.6.2</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1248,7 +1251,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.1</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.6.2</p>
   </div>
 </div>
 
@@ -1414,7 +1417,7 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Renderer / Scene / Camera ---------- */
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.6.1';
+const ARCANUM_VERSION='2.6.2';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1644,9 +1647,9 @@ const speckle=(ctx,s,colors,n,rMin,rMax)=>{
   ctx.globalAlpha=1;
 };
 const grassTex = makeTexture(512,(ctx,s)=>{
-  ctx.fillStyle='#57a84e'; ctx.fillRect(0,0,s,s);
-  speckle(ctx,s,['#4c9a48','#67bc55','#7cc95e','#3f8a44','#9bd45e'],5200,1.5,5);
-  ctx.strokeStyle='#86d96a';                       // grass blades
+  ctx.fillStyle='#4c9a48'; ctx.fillRect(0,0,s,s);
+  speckle(ctx,s,['#3f8a44','#5cab4e','#6fba55','#357a3e','#8fca5e'],5200,1.5,5);
+  ctx.strokeStyle='#74c45e';                       // grass blades
   for(let i=0;i<2600;i++){
     ctx.globalAlpha=rand(.3,.85); ctx.lineWidth=1;
     const x=rand(0,s),y=rand(0,s);
@@ -1655,9 +1658,9 @@ const grassTex = makeTexture(512,(ctx,s)=>{
   ctx.globalAlpha=1;
 },14);
 const stoneTex = makeTexture(512,(ctx,s)=>{
-  ctx.fillStyle='#b9b4a8'; ctx.fillRect(0,0,s,s);
-  speckle(ctx,s,['#a8a294','#c9c4b4','#98917e','#d8d2c0'],2400,3,14);
-  ctx.strokeStyle='#8a8270'; ctx.lineWidth=3;       // tower brick joints
+  ctx.fillStyle='#a79e8b'; ctx.fillRect(0,0,s,s);
+  speckle(ctx,s,['#8f8672','#bcb29c','#7d7663','#c8bda4','#6f7a58','#8a6f4d'],3200,3,14);
+  ctx.strokeStyle='#5f594b'; ctx.lineWidth=4;       // tower brick joints
   for(let y=0;y<=s;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(s,y);ctx.stroke();}
   for(let r=0;r<8;r++) for(let x=(r%2)*64;x<=s;x+=128){
     ctx.beginPath();ctx.moveTo(x,r*64);ctx.lineTo(x,r*64+64);ctx.stroke();
@@ -1709,7 +1712,7 @@ const clothDarkTex=paintedTexture('assets/textures/cloth_dark.png','#2d3852',2);
 const leatherTex=paintedTexture('assets/textures/leather.png','#6b4426',1);
 const staffWoodTex=paintedTexture('assets/textures/wood_staff.png','#6f4a2c',1);
 const goblinSkinTex=paintedTexture('assets/textures/goblin_skin.png','#5da24a',1);
-const castleStoneTex=paintedTexture('assets/textures/stone_castle.png','#b9b4a8',2);
+const castleStoneTex=paintedTexture('assets/textures/stone_castle.png','#a79e8b',2);
 const roofTileTex=paintedTexture('assets/textures/roof_tile.png','#b8563a',3);
 const plasterTex=paintedTexture('assets/textures/plaster.png','#d8c7a3',2);
 const slimeSkinTex=paintedTexture('assets/textures/slime_skin.png','#39d98a',1);
@@ -2056,8 +2059,8 @@ function resolveCollisions(pos,radius=.75,opts={}){
   pos.x=clamp(pos.x,-WORLD.halfW+2.2,WORLD.halfW-2.2);
   pos.z=clamp(pos.z,-WORLD.halfD+2.2,WORLD.halfD-2.2);
 }
-const stoneMat=mat(0xffffff,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.9,roughness:.9,flatShading:false});
-const darkStoneMat=mat(0xcfc8b8,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.8,roughness:.92,flatShading:false});
+const stoneMat=mat(0xe6dcc8,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.9,roughness:.9,flatShading:false});
+const darkStoneMat=mat(0xa99f8a,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.8,roughness:.92,flatShading:false});
 const woodMat=mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.6,roughness:.92,flatShading:false});
 const roofMats=[0xffffff,0xe8a0a0,0x9fc4e8,0xf0c088].map(c=>mat(c,{map:roofTileTex,bumpMap:roofTileTex,bumpScale:.55,roughness:.78,flatShading:false}));
 function box(parent,w,h,d,material,x,y,z,ry=0){
@@ -2424,10 +2427,10 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   terrainGeo.rotateX(-Math.PI/2);
   const tPos=terrainGeo.getAttribute('position');
   const tColors=new Float32Array(tPos.count*3);
-  const cGrass=new THREE.Color(0x57a84e),cForest=new THREE.Color(0x3f8a4c),
-    cMeadow=new THREE.Color(0x84c95a),cDirt=new THREE.Color(0x9a7a52),
-    cSand=new THREE.Color(0xd8c28a),cRock=new THREE.Color(0x9aa4a8),
-    cRoad=new THREE.Color(0xcbb489),cWet=new THREE.Color(0x8a7a5c),
+  const cGrass=new THREE.Color(0x4c9a48),cForest=new THREE.Color(0x357a42),
+    cMeadow=new THREE.Color(0x6fb84e),cDirt=new THREE.Color(0x86643f),
+    cSand=new THREE.Color(0xc9ad72),cRock=new THREE.Color(0x7e8a8e),
+    cRoad=new THREE.Color(0xb99a68),cWet=new THREE.Color(0x6f5c40),
     tmpColor=new THREE.Color();
   for(let i=0;i<tPos.count;i++){
     const x=tPos.getX(i),z=tPos.getZ(i);
@@ -2456,9 +2459,9 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   ground.receiveShadow=true; ground.castShadow=false; world.add(ground);
   world.userData.terrain=ground;
   const courtyard=mesh(new THREE.PlaneGeometry(CORE.halfW*2,CORE.halfD*2),
-    mat(0xe2dcc8,{map:stoneTex,bumpMap:stoneTex,bumpScale:.4,roughness:.88,flatShading:false}),0,.025,0);
+    mat(0xb8ad96,{map:stoneTex,bumpMap:stoneTex,bumpScale:.4,roughness:.88,flatShading:false}),0,.025,0);
   courtyard.rotation.x=-Math.PI/2; courtyard.castShadow=false; world.add(courtyard);
-  const roadMat=mat(0xd8cfb4,{map:stoneTex,bumpMap:stoneTex,bumpScale:.55,roughness:.9,flatShading:false});
+  const roadMat=mat(0xc2b49a,{map:stoneTex,bumpMap:stoneTex,bumpScale:.55,roughness:.9,flatShading:false});
   const roadX=mesh(new THREE.PlaneGeometry(CORE.halfW*2,9.5),roadMat,0,.055,0);
   roadX.rotation.x=-Math.PI/2; roadX.castShadow=false; world.add(roadX);
   const roadZ=mesh(new THREE.PlaneGeometry(9.5,CORE.halfD*2),roadMat,0,.06,0);
@@ -2700,6 +2703,13 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   const fountainGem=mesh(new THREE.OctahedronGeometry(.55,0),glow(0x79e7ff,2.2),0,5.05,0);
   fountainGem.castShadow=false; fountain.add(fountainGem);
   world.userData.fountainWater=water; world.userData.fountainGem=fountainGem;
+  world.userData.fountainRipples=[0,1,2].map(i=>{
+    const ripple=mesh(new THREE.RingGeometry(.92,1,48),
+      new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.28,
+        depthWrite:false,side:THREE.DoubleSide}),0,1.13+i*.012,0);
+    ripple.rotation.x=-Math.PI/2; ripple.castShadow=false; ripple.receiveShadow=false;
+    ripple.renderOrder=4; ripple.userData.phase=i/3; world.add(ripple); return ripple;
+  });
   const fountainCollider=addCollider(0,0,4.9,{height:5.4}); registerCastlePlacement('Fountain',fountain);
   const fountainPart=registerBuildingPart(fountainRim,'fountain rim',360,[],{collider:fountainCollider,boundsRadius:5,material:'stone'});
   const fountainPillarPart=registerBuildingPart(fountainPillar,'fountain pillar',340,[fountainPart],{boundsRadius:2,material:'stone'});
@@ -7028,25 +7038,40 @@ const grassShader={
           float roadK=smoothstep(.35,.85,surface)*(1.0-smoothstep(1.15,1.65,surface));
           float gardenK=smoothstep(1.55,1.95,surface)*(1.0-smoothstep(2.3,2.7,surface));
           float reedK=smoothstep(2.15,2.72,surface)*(1.0-smoothstep(2.9,3.0,surface));
-          alive*=mix(1.0,.24,roadK);
+          /* Stone grass is a coherent fringe, never a uniform shard field.
+             Inside the plaza it survives only near the outer rim, in a thin
+             crack ring outside the fountain, and in clumped edge patches.
+             Central paths and the fountain apron stay clear. */
+          float plazaR=length(groundXZ);
+          float plazaFringe=smoothstep(9.6,12.4,plazaR)*(1.0-smoothstep(14.2,16.2,plazaR));
+          float fountainCracks=smoothstep(4.95,5.45,plazaR)*(1.0-smoothstep(6.15,6.9,plazaR));
+          float centralPath=(1.0-smoothstep(3.1,4.6,abs(groundXZ.x)))
+            +(1.0-smoothstep(3.1,4.6,abs(groundXZ.y)));
+          centralPath=clamp(centralPath,0.0,1.0)*step(plazaR,15.5);
+          float stoneFringe=max(plazaFringe,fountainCracks*.55);
+          stoneFringe*=1.0-centralPath*.96;
+          float stoneGate=mix(1.0,max(stoneFringe*.16,fountainCracks*.38*(1.0-centralPath)),roadK);
+          alive*=stoneGate;
           alive*=1.0-smoothstep(2.92,3.0,surface);
           float patchK=ghash(floor(groundXZ/7.0));
           float clumpK=ghash(floor(groundXZ/3.5)+17.0);
           float density=.42+patchK*.42+clumpK*.24+gardenK*.5+reedK*.6;
+          density=mix(density,density*.34+clumpK*.3,roadK);
           alive*=smoothstep(seed.w-.16,seed.w+.16,clamp(density,0.0,1.0))*.9+.1;
+          alive*=mix(1.0,smoothstep(.48,.78,clumpK),roadK);
           float camDist=distance(groundXZ,cameraPosition.xz);
           float distFade=1.0-smoothstep(tile*.38,tile*.5,camDist);
           float countFade=1.0-smoothstep(visibleCount-700.0,visibleCount,aIndex);
           float bladeSeed=ghash(vec2(seed.w*91.0,position.z*17.0));
-          float h=(.5+seed.z*.72+clumpK*.34+bladeSeed*.22)*(.4+growth*1.0)
-            *(1.0+gardenK*.35+reedK*1.5)
+          float h=(.42+seed.z*.56+clumpK*.26+bladeSeed*.16)*(.4+growth*1.0)
+            *(1.0+gardenK*.3+reedK*1.35)*(1.0-roadK*.58)
             *(1.0-scorch*.85)*(1.0-heat*.6)*(1.0-crack*.72);
           h*=alive*(.34+.66*distFade)*countFade*heightScale;
           /* Large rolling wind waves crossing the whole meadow. */
           float wave=sin(time*1.55+groundXZ.x*.17+groundXZ.y*.12)*.5
             +sin(time*2.6+seed.w*37.0+groundXZ.x*.3+groundXZ.y*.2)*.5;
           float gust=.78+.5*sin(time*.65+groundXZ.x*.045-groundXZ.y*.038);
-          vec2 lean=wind*(.6+wave*.55)*gust;
+          vec2 lean=wind*(.42+wave*.38)*gust*(1.0-roadK*.45);
           float shockDist=distance(groundXZ,shockCenter.xz);
           float front=shockT*shockRadius*1.45;
           float shock=exp(-pow(shockDist-front,2.0)/7.0)*shockStrength*max(0.0,1.0-shockT);
@@ -7067,12 +7092,12 @@ const grassShader={
           vec2 bladeRight=vec2(-bladeDir.y,bladeDir.x);
           vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.055,groundXZ.y);
           world.xz+=bladeDir*(.05+bladeSeed*.11);
-          world.xz+=bladeRight*position.x*bladeWidth*(1.0-position.y*.55);
+          world.xz+=bladeRight*position.x*bladeWidth*(1.0-roadK*.42)*(1.0-position.y*.68);
           world.y+=position.y*h;
-          world.xz+=(lean+bladeDir*(.16+bladeSeed*.24))*bend*h;
+          world.xz+=(lean+bladeDir*(.08+bladeSeed*.14)*(1.0-roadK*.55))*bend*h;
           vShade=.62+position.y*.62;
-          vec3 root=mix(vec3(.05,.24,.08),vec3(.12,.34,.1),clumpK);
-          vec3 tip=mix(vec3(.2,.6,.24),vec3(.58,.84,.3),seed.z*.65+clumpK*.35);
+          vec3 root=mix(vec3(.06,.22,.09),vec3(.13,.32,.12),clumpK);
+          vec3 tip=mix(vec3(.22,.54,.25),vec3(.48,.74,.3),seed.z*.65+clumpK*.35);
           tip=mix(tip,vec3(.78,.72,.38),step(.86,bladeSeed)*.72);
           tip=mix(tip,vec3(.72,.78,.42),reedK*.65);
           tip=mix(tip,vec3(.7,.62,.34),roadK*.38);
@@ -7102,8 +7127,8 @@ const grassShader={
     this.targetCount=Math.min(this.max,q.grassBlades||11000);
     this.mesh.geometry.instanceCount=Math.ceil(Math.max(this.visibleCount,this.targetCount));
     this.uniforms.tile.value=48;
-    this.uniforms.bladeWidth.value=q.grassBlades<5000?.44:q.grassBlades<9000?.36:.3;
-    this.uniforms.heightScale.value=q.grassBlades<5000?1.22:q.grassBlades<9000?1.1:1;
+    this.uniforms.bladeWidth.value=q.grassBlades<5000?.27:q.grassBlades<9000?.22:.17;
+    this.uniforms.heightScale.value=q.grassBlades<5000?1.08:q.grassBlades<9000?1.02:1;
   },
   shock(pos,radius,power){
     if(!this.uniforms) return;
@@ -16125,6 +16150,9 @@ function registerPwa(){
       const registration=await navigator.serviceWorker.register('./sw.js');
       const showUpdate=worker=>{
         const prompt=$id('update-prompt'); prompt.classList.remove('hidden');
+        clearTimeout(prompt._hideTimer);
+        prompt._hideTimer=setTimeout(()=>prompt.classList.add('hidden'),15000);
+        $id('update-dismiss').onclick=()=>prompt.classList.add('hidden');
         $id('update-now').onclick=()=>{
           worker.postMessage({type:'SKIP_WAITING'});
           prompt.classList.add('hidden');
@@ -16231,6 +16259,15 @@ function animate(){
   if(living260) living260.update(dt,t);
   if(world.userData.fountainWater?.material&&'roughness' in world.userData.fountainWater.material)
     world.userData.fountainWater.material.roughness=.05+Math.sin(t*1.8)*.025;
+  if(world.userData.fountainRipples){
+    const fountainAlive=!world.userData.fountainWater||world.userData.fountainWater.visible!==false;
+    world.userData.fountainRipples.forEach(ripple=>{
+      const k=(t*.22+ripple.userData.phase)%1;
+      ripple.visible=fountainAlive;
+      ripple.scale.setScalar(.7+k*2.9);
+      ripple.material.opacity=(1-k)*.3;
+    });
+  }
   if(world.userData.fountainGem){
     world.userData.fountainGem.rotation.y+=dt*1.8;
     const gemBaseY=world.userData.fountainGem.userData.baseY??5.05;
