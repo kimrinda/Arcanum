@@ -565,6 +565,12 @@ def bone_list(spec):
                       j["toebase." + side], "shin." + side))
         bones.append(("toe." + side, j["toebase." + side],
                       j["toetip." + side], "foot." + side))
+    # One secondary bone per species: pouch, mantle strips, robe hem or
+    # loin strips. Head at the anchor, tail down the hanging part, so a
+    # small local rotation swings the free end. Local X swings the tip
+    # forward and back, local Z swings it side to side.
+    if spec.get("secondary"):
+        bones.append(spec["secondary"])
     return bones
 
 
@@ -621,6 +627,7 @@ def base_pose(spec):
         "spine_rot": (0, 0, 0), "chest_rot": (0, 0, 0),
         "neck_rot": (0, 0, 0), "head_rot": (0, 0, 0),
         "jaw": spec.get("jaw_rest", 0.04), "shrug": 0.0,
+        "secondary_rot": (0, 0, 0),
     }
     for side, sx in (("L", 1), ("R", -1)):
         p["hand_" + side] = j["wrist." + side]
@@ -746,12 +753,20 @@ def solve_pose(spec, p):
     return out
 
 
-def apply_pose(spec, armature, desired):
+def apply_pose(spec, armature, desired, pose=None):
     bones = bone_list(spec)
     rest = {name: armature.data.bones[name].matrix_local
             for name, _h, _t, _p in bones}
+    secondary = spec["secondary"][0] if spec.get("secondary") else None
     for name, _h, _t, parent in bones:
         pb = armature.pose.bones[name]
+        if name == secondary:
+            # Pure local rotation about the anchor head. The parent bone
+            # carries it, the pose rotation is the lag.
+            rot = (pose or {}).get("secondary_rot", (0, 0, 0))
+            pb.rotation_quaternion = Euler(rot).to_quaternion()
+            pb.location = (0, 0, 0)
+            continue
         if parent:
             frame = desired[parent] @ rest[parent].inverted() @ rest[name]
         else:
@@ -813,9 +828,13 @@ def idle_pose(spec, phase):
     p["hips_rot"] = (-lean, 0.03 * math.sin(t), 0.03 * math.sin(t))
     p["chest_rot"] = (-lean * 0.7 + 0.02 * breath, 0, -0.04 * math.sin(t))
     p["neck_rot"] = (0.02 * math.sin(t * 2 + 1), 0, 0.04 * math.sin(t + 0.7))
+    # Integer loop frequencies only: a half frequency yaw term pops at
+    # the loop wrap. The two sine scan stays periodic and organic.
+    yaw_amp = spec.get("idle_head_yaw", 0.14)
     p["head_rot"] = (spec.get("idle_head_pitch", 0.05) +
                      0.04 * math.sin(t * 2 + 0.5), 0,
-                     spec.get("idle_head_yaw", 0.14) * math.sin(t * 0.5 + 0.4))
+                     yaw_amp * (0.82 * math.sin(t + 0.4) +
+                                0.30 * math.sin(t * 2 - 0.7)))
     for side in ("L", "R"):
         hx, hy, hz = spec["idle_hand_" + side]
         sway = 0.016 * s * math.sin(t * 2 + (0 if side == "L" else 1.2))
@@ -832,6 +851,9 @@ def idle_pose(spec, phase):
     p["jaw"] = spec.get("jaw_rest", 0.04) + \
         spec.get("jaw_idle", 0.02) * max(0.0, math.sin(t * 2 + 2.0))
     p["shrug"] = 0.008 * s * breath
+    amp = spec.get("secondary_idle_amp", 0.10)
+    p["secondary_rot"] = (amp * math.sin(t * 2 - 1.2), 0,
+                          amp * 0.85 * math.sin(t - 1.0))
     return p
 
 
@@ -927,29 +949,69 @@ def gait_pose(spec, phase, mode="move"):
             p["palm_back_" + side] = spec["idle_palm_" + side]
     p["jaw"] = spec.get("jaw_rest", 0.04) + (0.16 if mode == "flee" else 0.03)
     p["shrug"] = 0.006 * s * math.sin(two_pi * phase * 2)
+    amp = spec.get("secondary_gait_amp", 0.15)
+    if mode == "flee":
+        amp *= 1.6
+    elif mode == "strafe":
+        amp *= 1.2
+    p["secondary_rot"] = (
+        amp * math.sin(two_pi * phase * 2 - 1.2) +
+        (0.22 if mode == "flee" else 0.0), 0,
+        amp * 0.9 * math.sin(two_pi * phase - 1.1))
     return p
 
 
 def windup_pose(spec, phase):
     start = idle_pose(spec, 0.12)
     antic = posed(spec, spec["windup"])
+    antic["secondary_rot"] = (-0.18, 0, 0.12)
     deep = posed(spec, spec["windup"])
     hx, hy, hz = deep["hand_R"]
     deep["hand_R"] = (hx, hy + 0.03 * spec["scale"], hz + 0.015)
     deep["jaw"] = deep["jaw"] + 0.08
-    tremble = math.sin(phase * math.pi * 6) * 0.006 * spec["scale"]
-    deep["hips_pos"] = (deep["hips_pos"][0], deep["hips_pos"][1],
-                        deep["hips_pos"][2] + tremble)
-    return interp_keys([(0.0, start), (0.62, antic), (1.0, deep)], phase)
+    deep["secondary_rot"] = (-0.30, 0, 0.19)
+    # Anticipation lands by 0.45, then the deep pose holds and trembles
+    # with growing amplitude for the rest of the telegraph. Clip length
+    # matches the runtime windup state per species, so the hold is part
+    # of the clip instead of a frozen clamp at the end.
+    p = interp_keys([(0.0, start), (0.45, antic), (1.0, deep)], phase)
+    env = smooth(clamp((phase - 0.45) / 0.55, 0.0, 1.0))
+    env = env * env
+    if env > 0.0:
+        s = spec["scale"]
+        cycles = spec.get("windup_frames", 15) / 30.0 * 9.0
+        tr = math.sin(phase * 2 * math.pi * cycles)
+        tr2 = math.sin(phase * 2 * math.pi * cycles * 1.37 + 1.3)
+        hx, hy, hz = p["hips_pos"]
+        p["hips_pos"] = (hx + 0.0035 * s * env * tr2, hy,
+                         hz + 0.005 * s * env * tr)
+        hx, hy, hz = p["hand_R"]
+        p["hand_R"] = (hx + 0.006 * s * env * tr2,
+                       hy + 0.010 * s * env * tr,
+                       hz + 0.008 * s * env * tr2)
+        cx, cy, cz = p["chest_rot"]
+        p["chest_rot"] = (cx + 0.012 * env * tr2, cy, cz + 0.018 * env * tr)
+        hx, hy, hz = p["head_rot"]
+        p["head_rot"] = (hx + 0.015 * env * tr2, hy, hz + 0.012 * env * tr)
+        p["jaw"] = p["jaw"] + 0.03 * env * (0.5 + 0.5 * tr)
+        sx, sy, sz = p["secondary_rot"]
+        p["secondary_rot"] = (sx + 0.055 * env * tr, sy,
+                              sz + 0.045 * env * tr2)
+    return p
 
 
 def attack_pose(spec, phase):
     start = posed(spec, spec["windup"])
+    start["secondary_rot"] = (-0.30, 0, 0.19)
     hit = posed(spec, spec["attack"])
+    hit["secondary_rot"] = (0.34, 0, -0.20)
     hold = posed(spec, spec["attack"])
     hx, hy, hz = hold["hand_R"]
     hold["hand_R"] = (hx, hy + 0.025, hz - 0.02)
     hold["jaw"] = max(0.05, hold["jaw"] - 0.12)
+    hold["secondary_rot"] = (-0.12, 0, 0.09)
+    # Hit pose stays at phase 0.34 so runtime contact timing can land
+    # damage exactly when the weapon arrives.
     return interp_keys([(0.0, start), (0.34, hit), (0.58, hold),
                         (1.0, idle_pose(spec, 0.30))], phase)
 
@@ -968,6 +1030,7 @@ def hurt_pose(spec, phase, big=False):
         "head_rot": (0.38 * k, 0, 0.18 * k),
         "jaw": 0.55,
         "shrug": 0.03 * s,
+        "secondary_rot": (0.42 * k, 0, -0.30 * k),
     })
     for side, sx in (("L", 1), ("R", -1)):
         hx, hy, hz = spec["idle_hand_" + side]
@@ -987,6 +1050,7 @@ def hurt_pose(spec, phase, big=False):
             "chest_rot": (0.14, 0, 0.18),
             "head_rot": (0.22, 0, -0.12),
             "jaw": 0.40,
+            "secondary_rot": (-0.20, 0, 0.22),
         })
         for side, sx in (("L", 1), ("R", -1)):
             hx, hy, hz = spec["idle_hand_" + side]
@@ -1017,6 +1081,7 @@ def death_pose(spec, phase):
         "chest_rot": (0.22, 0, -0.12),
         "head_rot": (0.42, 0, 0.20),
         "jaw": 0.55,
+        "secondary_rot": (0.38, 0, -0.26),
     })
     fallen = base_pose(spec)
     fallen.update({
@@ -1027,6 +1092,7 @@ def death_pose(spec, phase):
         "neck_rot": (0.18, 0, 0.22), "head_rot": (0.30, 0, 0.48),
         "jaw": 0.72,
         "elbow_pole_L": (0.7, 0.4, -0.6), "elbow_pole_R": (-0.7, 0.4, -0.6),
+        "secondary_rot": (-0.24, 0, 0.34),
     })
     for side, sx in (("L", 1), ("R", -1)):
         hx, hy, hz = spec["idle_hand_" + side]
@@ -1061,7 +1127,13 @@ def build_clips(spec, armature):
          lambda ph: idle_pose(spec, ph)),
         ("Move", spec.get("move_frames", 24), True, 1,
          lambda ph: gait_pose(spec, ph, "move")),
-        ("Windup", 14, False, 1, lambda ph: windup_pose(spec, ph)),
+        # Windup frames match the runtime ENEMY_AI windup state:
+        # this exporter does not slide clips to zero, so clip
+        # duration is frames / 30 seconds. Goblin 14, skeleton enemy
+        # 20, dark mage 23, orc 25 frames against 0.45, 0.68, 0.78
+        # and 0.82 second states.
+        ("Windup", spec.get("windup_frames", 15), False, 1,
+         lambda ph: windup_pose(spec, ph)),
         ("Attack", spec.get("attack_frames", 24), False, 1,
          lambda ph: attack_pose(spec, ph)),
         ("Hurt", 15, False, 1, lambda ph: hurt_pose(spec, ph)),
@@ -1094,7 +1166,8 @@ def build_clips(spec, armature):
             else:
                 phase = (frame - 1) / max(1, frames - 1)
             scene.frame_set(frame)
-            apply_pose(spec, armature, solve_pose(spec, fn(phase)))
+            pose = fn(phase)
+            apply_pose(spec, armature, solve_pose(spec, pose), pose)
             keyframe_pose(spec, armature, frame, prev_quats)
     armature.animation_data.action = bpy.data.actions["Idle"]
     scene.frame_set(1)
@@ -1226,6 +1299,13 @@ def cloth_weights(spec):
     return lambda p: torso_weights(spec, p.z)
 
 
+def robe_hem_weights(spec):
+    def weights(p):
+        hem = clamp((1.02 - p.z) * 1.15, 0.0, 0.85)
+        return blend_w([("hips", 1.0 - hem), ("robe_hem", hem)])
+    return weights
+
+
 def weapon_dir(spec, side="R"):
     j = spec["joints"]
     return (v3(j["handtip." + side]) - v3(j["wrist." + side])).normalized()
@@ -1252,6 +1332,10 @@ def goblin_spec():
         "idle_hand_L": (0.265, -0.05, 0.50), "idle_hand_R": (-0.260, -0.02, 0.48),
         "gait_hand_R": (-0.265, 0.02, 0.50), "gait_swing_R": 0.45,
         "extra_clips": ["Strafe", "Flee"],
+        "windup_frames": 14,
+        "secondary": ("pouch", (0.150, -0.055, 0.660),
+                      (0.178, -0.060, 0.520), "hips"),
+        "secondary_idle_amp": 0.12, "secondary_gait_amp": 0.18,
         "windup": {
             "hips_pos": (0, 0.05, 0.525), "hips_rot": (-0.28, 0, -0.16),
             "chest_rot": (-0.16, 0, -0.34), "head_rot": (0.16, 0, 0.22),
@@ -1372,9 +1456,9 @@ def build_goblin(spec):
           W("chest"))
     # Pouch and a hanging charm on the belt.
     rounded_box("pouch", (0.178, -0.060, 0.580), (0.098, 0.068, 0.120),
-                "Leather", W("hips"), rot=(0.08, 0, -0.12), bevel=0.016)
+                "Leather", W("pouch"), rot=(0.08, 0, -0.12), bevel=0.016)
     rounded_box("pouch_flap", (0.180, -0.068, 0.640), (0.104, 0.072, 0.040),
-                "ClothDark", W("hips"), rot=(0.08, 0, -0.12), bevel=0.010)
+                "ClothDark", W("pouch"), rot=(0.08, 0, -0.12), bevel=0.010)
     tube("charm_cord", [(-0.120, -0.085, 0.650), (-0.135, -0.095, 0.565)],
          0.006, "ClothDark", W("hips"), sides=6, samples_per_span=2)
     ellipsoid("charm", (-0.137, -0.097, 0.545), (0.016, 0.010, 0.022),
@@ -1473,6 +1557,10 @@ def skeleton_enemy_spec():
         "gait_hand_L": (0.315, -0.080, 0.905), "gait_swing_L": 0.35,
         "gait_hand_R": (-0.335, 0.010, 0.910), "gait_swing_R": 0.55,
         "extra_clips": ["Stagger"],
+        "windup_frames": 20,
+        "secondary": ("mantle", (0, 0.075, 1.390),
+                      (0, 0.125, 1.160), "chest"),
+        "secondary_idle_amp": 0.09, "secondary_gait_amp": 0.14,
         "windup": {
             "hips_pos": (0, 0.03, 0.905), "hips_rot": (-0.10, 0, -0.14),
             "chest_rot": (-0.06, 0, -0.30), "head_rot": (0.12, 0, 0.18),
@@ -1681,7 +1769,7 @@ def build_skeleton_enemy(spec):
         tube("mantle_strip",
              [(dx, 0.075, 1.385), (dx * 1.12, 0.115, 1.385 - length * 0.55),
               (dx * 1.18, 0.125, 1.385 - length)],
-             (0.034, 0.020), "Cloth", W("chest"), sides=7,
+             (0.034, 0.020), "Cloth", W("mantle"), sides=7,
              samples_per_span=2, flat=0.30)
     lathe("hip_wrap", (0, 0, 0), [(0.155, 0.800), (0.150, 0.890),
                                   (0.138, 0.960)],
@@ -1846,6 +1934,10 @@ def dark_mage_spec():
         "gait_hand_R": (-0.325, -0.035, 0.965), "gait_swing_R": 0.18,
         "death_hand_dir_z": 0.20, "death_hips_bonus": 0.06,
         "extra_clips": ["Stagger"],
+        "windup_frames": 23,
+        "secondary": ("robe_hem", (0, 0.010, 1.000),
+                      (0, 0.010, 0.320), "hips"),
+        "secondary_idle_amp": 0.07, "secondary_gait_amp": 0.11,
         "windup": {
             "hips_pos": (0, 0.04, 0.945), "hips_rot": (-0.08, 0, -0.10),
             "chest_rot": (-0.05, 0, -0.24), "head_rot": (0.20, 0, 0.14),
@@ -1892,15 +1984,16 @@ def build_dark_mage(spec):
     cw = cloth_weights(spec)
     # Layered robe: outer skirt with a raised front hem so boots show in
     # motion, an inner layer, then the chest and mantle.
+    hem_w = robe_hem_weights(spec)
     lathe("robe_skirt", (0, 0.010, 0),
           [(0.300, 0.300), (0.285, 0.480), (0.245, 0.700),
            (0.205, 0.900), (0.185, 1.050)],
-          "Robe", cw, sides=24, ellipse=(1.0, 0.82), fold_amp=0.055,
+          "Robe", hem_w, sides=24, ellipse=(1.0, 0.82), fold_amp=0.055,
           fold_count=9, torn=0.030, front_lift=0.30)
     lathe("robe_inner", (0, 0.005, 0),
           [(0.245, 0.420), (0.225, 0.620), (0.195, 0.840),
            (0.175, 1.020)],
-          "RobeDark", cw, sides=22, ellipse=(1.0, 0.80), fold_amp=0.04,
+          "RobeDark", hem_w, sides=22, ellipse=(1.0, 0.80), fold_amp=0.04,
           fold_count=8, torn=0.025, front_lift=0.34)
     lathe("robe_chest", (0, 0, 0),
           [(0.190, 1.000), (0.200, 1.160), (0.215, 1.320),
@@ -2090,6 +2183,10 @@ def orc_spec():
         "gait_hand_R": (-0.480, 0.020, 0.935), "gait_swing_R": 0.40,
         "death_hand_dir_z": 0.48,
         "extra_clips": ["Stagger"],
+        "windup_frames": 25,
+        "secondary": ("loin", (0, -0.185, 1.010),
+                      (0, -0.200, 0.760), "hips"),
+        "secondary_idle_amp": 0.10, "secondary_gait_amp": 0.16,
         "windup": {
             "hips_pos": (0, 0.05, 0.940), "hips_rot": (-0.12, 0, -0.18),
             "chest_rot": (-0.08, 0, -0.36), "head_rot": (0.14, 0, 0.22),
@@ -2172,7 +2269,7 @@ def build_orc(spec):
         tube("loin_strip",
              [(dx, -0.185, 1.000), (dx * 1.08, -0.205, 0.860),
               (dx * 1.12, -0.200, 0.760 - 0.02 * (i % 2))],
-             (0.040, 0.028), "Leather", W("hips"), sides=7,
+             (0.040, 0.028), "Leather", W("loin"), sides=7,
              samples_per_span=2, flat=0.32)
     # Head sunk between the traps: heavy brow, broad nose, tusks, ears.
     def skull_deform(p, d):

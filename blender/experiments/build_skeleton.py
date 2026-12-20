@@ -20,6 +20,10 @@ per second at the same scale before time scaling.
 The jump clips are in place: JumpStart covers anticipation crouch through
 takeoff extension, JumpAir loops while game code owns the vertical travel,
 and Land covers touchdown through absorption back to idle.
+Secondary motion: charm, pouch and strap are real bones driven by phase
+lagged rotations in every pose, so they trail the hand and hips instead of
+moving as rigid attachments. Idle head yaw uses integer loop frequencies
+only, so the loop wraps with no snap.
 """
 import bpy
 import json
@@ -845,15 +849,15 @@ def build_pants():
     tube("pants", "belt_strap",
          [(0.030, -0.132, 1.012), (0.052, -0.140, 0.940),
           (0.046, -0.132, 0.868)],
-         0.011, "Leather", W("hips"), sides=7, samples_per_span=6, flat=0.45)
+         0.011, "Leather", W("strap"), sides=7, samples_per_span=6, flat=0.45)
     # Drawstring at the front.
     for sx in (1, -1):
         tube("pants", "drawstring",
              [(sx * 0.016, -0.124, 1.045), (sx * 0.030, -0.140, 0.985),
               (sx * 0.024, -0.136, 0.928)],
-             0.0045, "Leather", W("hips"), sides=6, samples_per_span=6)
+             0.0045, "Leather", W("strap"), sides=6, samples_per_span=6)
         ellipsoid("pants", "drawstring_knot", (sx * 0.024, -0.136, 0.922),
-                  (0.008, 0.008, 0.010), "Leather", W("hips"),
+                  (0.008, 0.008, 0.010), "Leather", W("strap"),
                   seg=10, rings=8)
     # Cropped legs with folds, seams and torn cuffs below the knee.
     for side, sx in (("L", 1), ("R", -1)):
@@ -882,16 +886,16 @@ def build_pants():
              leg_weights, sides=5, samples_per_span=6)
     # Pouch on the left hip with flap and toggle.
     rounded_box("pants", "pouch", (0.178, -0.020, 0.905),
-                (0.052, 0.096, 0.118), "Leather", W("hips"),
+                (0.052, 0.096, 0.118), "Leather", W("pouch"),
                 rot=(0.05, 0.10, -0.08), bevel=0.014)
     rounded_box("pants", "pouch_flap", (0.184, -0.020, 0.968),
-                (0.056, 0.102, 0.040), "Leather", W("hips"),
+                (0.056, 0.102, 0.040), "Leather", W("pouch"),
                 rot=(0.05, 0.10, -0.08), bevel=0.012)
     tube("pants", "pouch_strap",
          [(0.150, -0.010, 1.020), (0.182, -0.016, 0.972)],
-         0.009, "Leather", W("hips"), sides=7, samples_per_span=4, flat=0.5)
+         0.009, "Leather", W("pouch"), sides=7, samples_per_span=4, flat=0.5)
     ellipsoid("pants", "pouch_toggle", (0.212, -0.020, 0.928),
-              (0.010, 0.014, 0.018), "Wood", W("hips"), seg=10, rings=8)
+              (0.010, 0.014, 0.018), "Wood", W("pouch"), seg=10, rings=8)
 
 # -------------------------------------------------------------------- staff
 # Held in the right hand. Weighted rigidly to hand.R so casts carry it.
@@ -1006,9 +1010,9 @@ def build_staff():
     cord_top = staff_point_at_z(1.640)
     tube("staff", "charm_cord",
          [tuple(cord_top), tuple(staff_point((-0.322, -0.118, 1.540))), tuple(staff_point((-0.318, -0.112, 1.462)))],
-         0.0028, "Leather", w, sides=5, samples_per_span=6)
+         0.0028, "Leather", W("charm"), sides=5, samples_per_span=6)
     ellipsoid("staff", "charm_stone", tuple(staff_point((-0.318, -0.112, 1.438))),
-              (0.013, 0.010, 0.020), "Crystal", w, seg=10, rings=8)
+              (0.013, 0.010, 0.020), "Crystal", W("charm"), seg=10, rings=8)
 
 # ----------------------------------------------------------------- armature
 
@@ -1053,6 +1057,19 @@ def define_bones():
                       J["toebase." + side], "shin." + side))
         BONES.append(("toe." + side, J["toebase." + side],
                       J["toetip." + side], "foot." + side))
+    # Secondary bones. Each head sits at the anchor the part hangs from
+    # (cord top, pouch strap top, belt front) and the tail points down
+    # the hanging part, so a small local rotation swings the free end.
+    # Local X rotation swings the tip forward and back, local Z swings
+    # it side to side.
+    BONES.append(("charm", tuple(staff_point_at_z(1.640)),
+                  tuple(staff_point((-0.318, -0.112, 1.438))), "hand.R"))
+    BONES.append(("pouch", (0.150, -0.010, 1.020),
+                  (0.178, -0.020, 0.875), "hips"))
+    BONES.append(("strap", (0.0, -0.130, 1.035),
+                  (0.040, -0.136, 0.865), "hips"))
+
+SECONDARY_BONES = ("charm", "pouch", "strap")
 
 def build_armature():
     define_bones()
@@ -1111,6 +1128,8 @@ def base_pose():
         "neck_rot": (0, 0, 0), "head_rot": (0, 0, 0),
         "jaw": 0.03, "shrug": 0.0,
         "curl_L": 0.25, "curl_R": 0.88,
+        "charm_rot": (0, 0, 0), "pouch_rot": (0, 0, 0),
+        "strap_rot": (0, 0, 0),
     }
     for side, sx in (("L", 1), ("R", -1)):
         p["hand_" + side] = J["wrist." + side]
@@ -1246,12 +1265,20 @@ def solve_pose(p):
                                           toe_q @ Vector((0, 0.25, -1)))
     return out
 
-def apply_pose(armature, desired):
+def apply_pose(armature, desired, pose=None):
     rest = {name: armature.data.bones[name].matrix_local
             for name, _h, _t, _p in BONES}
     parents = {name: parent for name, _h, _t, parent in BONES}
     for name, _h, _t, parent in BONES:
         pb = armature.pose.bones[name]
+        if name in SECONDARY_BONES:
+            # Secondary bones are pure local rotations about their anchor
+            # head. The parent bone carries them, the pose rotation is
+            # the lag, so no desired world matrix is needed.
+            rot = (pose or {}).get(name + "_rot", (0, 0, 0))
+            pb.rotation_quaternion = Euler(rot).to_quaternion()
+            pb.location = (0, 0, 0)
+            continue
         if parent:
             frame = desired[parent] @ rest[parent].inverted() @ rest[name]
         else:
@@ -1323,6 +1350,13 @@ def gait_pose(phase, mode="walk"):
         p["hand_L"] = (0.345, -0.02 + swing, 0.905 + bob)
         p["hand_R"] = (-0.330, -0.05 - swing * 0.6, 0.915 + bob)
         p["jaw"] = 0.05
+        lag = math.sin(two_pi * phase - 1.1)
+        p["charm_rot"] = (0.14 * math.sin(two_pi * phase - 1.0), 0,
+                          -m * 0.16 + 0.10 * lag)
+        p["pouch_rot"] = (0.08 * math.sin(two_pi * phase * 2 - 1.2), 0,
+                          -m * 0.14 + 0.12 * lag)
+        p["strap_rot"] = (0.12 * math.sin(two_pi * phase * 2 - 1.4), 0,
+                          -m * 0.10 + 0.09 * lag)
         return p
     for side, off in (("L", 0.0), ("R", 0.5)):
         along, z, pitch, toe = foot_cycle(phase + off, stride, lift, stance)
@@ -1366,6 +1400,13 @@ def gait_pose(phase, mode="walk"):
         p["hand_R"] = (-0.328, -0.040 - arm * 0.38, 0.905 + bob * 0.8)
         p["jaw"] = 0.04 + 0.02 * math.sin(two_pi * phase * 2)
     p["shrug"] = 0.006 * math.sin(two_pi * phase * 2)
+    amp = 1.5 if mode == "dash" else 1.0
+    p["charm_rot"] = (0.20 * amp * math.sin(two_pi * phase - 1.0), 0,
+                      0.12 * amp * math.sin(two_pi * phase - 1.3))
+    p["pouch_rot"] = (0.10 * amp * math.sin(two_pi * phase * 2 - 1.2), 0,
+                      0.16 * amp * math.sin(two_pi * phase - 1.1))
+    p["strap_rot"] = (0.14 * amp * math.sin(two_pi * phase * 2 - 1.4), 0,
+                      0.11 * amp * math.sin(two_pi * phase - 1.2))
     return p
 
 # ---------------------------------------------------------- human gait
@@ -1493,6 +1534,9 @@ def human_foot(s, mode):
 def _rot_x(vec, ang):
     return tuple(Matrix.Rotation(ang, 3, "X") @ v3(vec))
 
+def _rot_y(vec, ang):
+    return tuple(Matrix.Rotation(ang, 3, "Y") @ v3(vec))
+
 def human_gait_pose(phase, mode="walk"):
     p = base_pose()
     run = mode == "run"
@@ -1550,6 +1594,12 @@ def human_gait_pose(phase, mode="walk"):
         p["curl_R"] = 0.90
         p["jaw"] = 0.12 + 0.04 * math.sin(two_pi * phase * 2)
         p["shrug"] = 0.010 * math.sin(two_pi * phase * 2 + 0.6)
+        p["charm_rot"] = (0.28 * math.sin(two_pi * phase - 1.0), 0,
+                          0.16 * math.sin(two_pi * phase - 1.3))
+        p["pouch_rot"] = (0.14 * math.sin(two_pi * phase * 2 - 1.2), 0,
+                          0.22 * math.sin(two_pi * phase - 1.1))
+        p["strap_rot"] = (0.19 * math.sin(two_pi * phase * 2 - 1.4), 0,
+                          0.15 * math.sin(two_pi * phase - 1.2))
     else:
         # Walk vertical travel dips through loading after each heel
         # strike, rises over the stance leg at midstance, and settles
@@ -1581,23 +1631,57 @@ def human_gait_pose(phase, mode="walk"):
         p["curl_R"] = 0.88
         p["jaw"] = 0.05 + 0.015 * math.sin(two_pi * phase * 2)
         p["shrug"] = 0.006 * math.sin(two_pi * phase * 2 + 0.6)
+        p["charm_rot"] = (0.19 * math.sin(two_pi * phase - 1.0), 0,
+                          0.11 * math.sin(two_pi * phase - 1.3))
+        p["pouch_rot"] = (0.09 * math.sin(two_pi * phase * 2 - 1.2), 0,
+                          0.15 * math.sin(two_pi * phase - 1.1))
+        p["strap_rot"] = (0.13 * math.sin(two_pi * phase * 2 - 1.4), 0,
+                          0.10 * math.sin(two_pi * phase - 1.2))
     return p
 
 def idle_pose(phase):
     p = base_pose()
     t = phase * 2 * math.pi
     breath = math.sin(t * 2)
-    p["hips_pos"] = (0.016 * math.sin(t), 0, 0.972 + 0.006 * breath)
-    p["hips_rot"] = (-0.02, 0.035 * math.sin(t), 0.03 * math.sin(t))
-    p["chest_rot"] = (-0.035 + 0.022 * breath, 0, -0.04 * math.sin(t))
-    p["neck_rot"] = (0.02 * math.sin(t * 2 + 1), 0, 0.05 * math.sin(t + 0.7))
-    p["head_rot"] = (0.05 + 0.045 * math.sin(t * 2 + 0.5), 0,
-                     0.16 * math.sin(t * 0.5 + 0.4))
-    p["hand_L"] = (0.318, -0.030 + 0.018 * math.sin(t * 2), 0.888)
-    p["hand_R"] = (-0.326, -0.042, 0.902 + 0.010 * breath)
-    p["jaw"] = 0.035 + 0.02 * max(0.0, math.sin(t * 2 + 2.0))
-    p["curl_L"] = 0.28 + 0.08 * math.sin(t * 2)
-    p["shrug"] = 0.008 * breath
+    # Weight shifts slowly over the planted feet while the chest rises
+    # and settles on the breath. Every term uses an integer loop
+    # frequency, so phase 0 and phase 1 are the same pose and the loop
+    # wraps with no snap. Head yaw is a two sine scan for the same
+    # reason: a half frequency term pops about 7 degrees at the wrap.
+    p["hips_pos"] = (0.024 * math.sin(t), 0.008 * math.sin(t + 0.9),
+                     0.970 + 0.009 * breath)
+    p["hips_rot"] = (-0.02 + 0.012 * breath, 0.050 * math.sin(t),
+                     0.045 * math.sin(t))
+    p["spine_rot"] = (-0.010 + 0.014 * breath, 0, -0.022 * math.sin(t))
+    p["chest_rot"] = (-0.035 + 0.034 * breath, 0, -0.055 * math.sin(t))
+    p["neck_rot"] = (0.025 * math.sin(t * 2 + 1), 0,
+                     0.06 * math.sin(t + 0.7))
+    p["head_rot"] = (0.05 + 0.05 * math.sin(t * 2 + 0.5), 0,
+                     0.13 * math.sin(t + 0.4) + 0.05 * math.sin(t * 2 - 0.7))
+    p["hand_L"] = (0.318 + 0.006 * math.sin(t - 0.4),
+                   -0.030 + 0.022 * math.sin(t * 2),
+                   0.888 + 0.010 * breath)
+    p["hand_R"] = (-0.326 + 0.008 * math.sin(t - 0.5),
+                   -0.042 + 0.012 * math.sin(t * 2 - 0.6),
+                   0.902 + 0.016 * breath)
+    # Staff sway: the hand direction pitches and rolls a little behind
+    # the breath, so the crystal tip trails instead of standing rigid.
+    staff_pitch = 0.045 * math.sin(t * 2 - 0.9)
+    staff_roll = 0.035 * math.sin(t - 0.8)
+    p["hand_dir_R"] = _rot_y(_rot_x(p["hand_dir_R"], staff_pitch),
+                             staff_roll)
+    p["palm_back_R"] = _rot_y(_rot_x(p["palm_back_R"], staff_pitch),
+                              staff_roll)
+    # Hanging parts lag the weight shift by about a quarter cycle.
+    p["charm_rot"] = (0.16 * math.sin(t * 2 - 1.1), 0,
+                      0.13 * math.sin(t - 0.9))
+    p["pouch_rot"] = (0.07 * math.sin(t * 2 - 1.3), 0,
+                      0.10 * math.sin(t - 1.2))
+    p["strap_rot"] = (0.10 * math.sin(t * 2 - 1.5), 0,
+                      0.08 * math.sin(t - 1.4))
+    p["jaw"] = 0.035 + 0.025 * max(0.0, math.sin(t * 2 + 2.0))
+    p["curl_L"] = 0.28 + 0.09 * math.sin(t * 2)
+    p["shrug"] = 0.011 * breath
     return p
 
 def interp_keys(keys, t):
@@ -1630,7 +1714,13 @@ def cast_pose(phase):
         "palm_back_L": (0.2, 0.3, 0.93), "curl_L": 0.55, "jaw": 0.10,
         "foot_L": (0.115, -0.16, 0.095), "foot_R": (-0.115, 0.17, 0.100),
         "foot_pitch_R": -0.35, "toe_bend_R": 0.6, "shrug": -0.01,
+        "charm_rot": (-0.28, 0, 0.16), "pouch_rot": (-0.11, 0, -0.13),
+        "strap_rot": (-0.15, 0, 0.10),
     })
+    # Staff lags the cocked hand: tip trails forward as the hand pulls
+    # back, then trails back through the thrust and overshoots in hold.
+    antic["hand_dir_R"] = _rot_x(antic["hand_dir_R"], 0.09)
+    antic["palm_back_R"] = _rot_x(antic["palm_back_R"], 0.09)
     thrust = base_pose()
     thrust.update({
         "hips_pos": (0, -0.040, 0.950), "hips_rot": (-0.16, 0, 0.11),
@@ -1641,11 +1731,20 @@ def cast_pose(phase):
         "curl_L": 0.8, "jaw": 0.58,
         "foot_L": (0.115, -0.21, 0.095), "foot_R": (-0.115, 0.20, 0.105),
         "foot_pitch_R": -0.5, "toe_bend_R": 0.8, "shrug": 0.02,
+        "charm_rot": (0.38, 0, -0.22), "pouch_rot": (0.17, 0, 0.15),
+        "strap_rot": (0.24, 0, -0.13),
     })
+    thrust["hand_dir_R"] = _rot_x(thrust["hand_dir_R"], -0.13)
+    thrust["palm_back_R"] = _rot_x(thrust["palm_back_R"], -0.13)
     hold = dict(thrust)
     hold["hips_pos"] = (0, -0.045, 0.945)
     hold["hand_R"] = (-0.305, -0.385, 1.195)
     hold["jaw"] = 0.34
+    hold["hand_dir_R"] = _rot_x(hold["hand_dir_R"], 0.17)
+    hold["palm_back_R"] = _rot_x(hold["palm_back_R"], 0.17)
+    hold["charm_rot"] = (-0.14, 0, 0.09)
+    hold["pouch_rot"] = (-0.06, 0, -0.06)
+    hold["strap_rot"] = (-0.09, 0, 0.06)
     return interp_keys([(0.0, start), (0.30, antic), (0.54, thrust),
                         (0.74, hold), (1.0, idle_pose(0.30))], phase)
 
@@ -1668,6 +1767,11 @@ def ward_pose(phase):
         "foot_yaw_L": 0.30, "foot_yaw_R": -0.35,
         "foot_pitch_R": -0.25, "toe_bend_R": 0.45,
     })
+    lag = math.sin(phase * 2 * math.pi - 1.1)
+    p["charm_rot"] = (0.12 * lag, 0, 0.10 * math.sin(
+        phase * 2 * math.pi - 1.4))
+    p["pouch_rot"] = (0.06 * lag, 0, 0.09 * lag)
+    p["strap_rot"] = (0.09 * lag, 0, 0.07 * lag)
     return p
 
 def hurt_pose(phase):
@@ -1681,6 +1785,8 @@ def hurt_pose(phase):
         "curl_L": 0.15, "jaw": 0.62,
         "foot_L": (0.125, 0.06, 0.095), "foot_R": (-0.120, -0.05, 0.095),
         "shrug": 0.03,
+        "charm_rot": (0.48, 0, 0.32), "pouch_rot": (0.32, 0, -0.27),
+        "strap_rot": (0.40, 0, 0.22),
     })
     recover = idle_pose(0.45)
     recover["hips_pos"] = (0, 0.03, 0.950)
@@ -1699,6 +1805,8 @@ def death_pose(phase):
         "curl_L": 0.12, "curl_R": 0.45, "jaw": 0.55,
         "foot_L": (0.135, -0.06, 0.095), "foot_R": (-0.130, 0.03, 0.095),
         "foot_pitch_L": -0.3, "foot_pitch_R": -0.2,
+        "charm_rot": (0.42, 0, 0.28), "pouch_rot": (0.28, 0, -0.22),
+        "strap_rot": (0.34, 0, 0.18),
     })
     fallen = base_pose()
     fallen.update({
@@ -1715,6 +1823,8 @@ def death_pose(phase):
         "foot_pitch_L": -0.55, "foot_pitch_R": -0.40,
         "toe_bend_L": 0.3, "toe_bend_R": 0.25,
         "elbow_pole_L": (0.7, 0.4, -0.6), "elbow_pole_R": (-0.7, 0.4, -0.6),
+        "charm_rot": (-0.30, 0, 0.45), "pouch_rot": (-0.18, 0, 0.30),
+        "strap_rot": (-0.22, 0, 0.26),
     })
     return interp_keys([(0.0, start), (0.34, buckle), (0.68, fallen),
                         (1.0, fallen)], phase)
@@ -1748,6 +1858,8 @@ def jump_start_pose(phase):
         "foot_yaw_L": 0.14, "foot_yaw_R": -0.14,
         "foot_pitch_L": 0.10, "foot_pitch_R": 0.06,
         "toe_bend_L": 0.10, "toe_bend_R": 0.12,
+        "charm_rot": (-0.24, 0, 0.10), "pouch_rot": (-0.14, 0, -0.08),
+        "strap_rot": (-0.18, 0, 0.07),
     })
     loaded = dict(crouch)
     loaded["hips_pos"] = (0, 0.095, 0.745)
@@ -1767,6 +1879,8 @@ def jump_start_pose(phase):
         "foot_yaw_L": 0.12, "foot_yaw_R": -0.12,
         "foot_pitch_L": -0.55, "foot_pitch_R": -0.62,
         "toe_bend_L": 0.80, "toe_bend_R": 0.85,
+        "charm_rot": (0.30, 0, -0.12), "pouch_rot": (0.18, 0, 0.10),
+        "strap_rot": (0.22, 0, -0.08),
     })
     takeoff = base_pose()
     takeoff.update({
@@ -1783,6 +1897,8 @@ def jump_start_pose(phase):
         "foot_yaw_L": 0.10, "foot_yaw_R": -0.10,
         "foot_pitch_L": -0.95, "foot_pitch_R": -1.02,
         "toe_bend_L": 0.55, "toe_bend_R": 0.55,
+        "charm_rot": (0.42, 0, -0.16), "pouch_rot": (0.26, 0, 0.14),
+        "strap_rot": (0.32, 0, -0.11),
     })
     return interp_keys([(0.0, ready), (0.40, crouch), (0.55, loaded),
                         (0.80, drive), (1.0, takeoff)], phase)
@@ -1824,6 +1940,12 @@ def jump_air_pose(phase):
                    0.405 + 0.040 * math.sin(t + 1.5)),
         "foot_yaw_R": -0.14, "foot_pitch_R": -0.85 + 0.10 * math.sin(t + 1.0),
         "toe_bend_R": 0.45,
+        "charm_rot": (0.30 + 0.14 * math.sin(t - 1.0), 0,
+                      0.12 * math.sin(t - 1.3)),
+        "pouch_rot": (0.20 + 0.09 * math.sin(t - 1.2), 0,
+                      0.14 * math.sin(t - 1.1)),
+        "strap_rot": (0.26 + 0.11 * math.sin(t - 1.4), 0,
+                      0.10 * math.sin(t - 1.2)),
     })
     return p
 
@@ -1843,6 +1965,8 @@ def land_pose(phase):
         "foot_yaw_L": 0.14, "foot_yaw_R": -0.14,
         "foot_pitch_L": 0.28, "foot_pitch_R": 0.16,
         "toe_bend_L": 0.15, "toe_bend_R": 0.18,
+        "charm_rot": (0.34, 0, -0.14), "pouch_rot": (0.22, 0, 0.12),
+        "strap_rot": (0.28, 0, -0.10),
     })
     contact = base_pose()
     contact.update({
@@ -1856,6 +1980,8 @@ def land_pose(phase):
         "foot_yaw_L": 0.15, "foot_yaw_R": -0.15,
         "foot_pitch_L": 0.06, "foot_pitch_R": -0.08,
         "toe_bend_L": 0.12, "toe_bend_R": 0.20,
+        "charm_rot": (0.10, 0, -0.05), "pouch_rot": (0.06, 0, 0.04),
+        "strap_rot": (0.08, 0, -0.03),
     })
     absorb = base_pose()
     absorb.update({
@@ -1873,6 +1999,8 @@ def land_pose(phase):
         "foot_yaw_L": 0.17, "foot_yaw_R": -0.17,
         "foot_pitch_L": 0.12, "foot_pitch_R": 0.04,
         "toe_bend_L": 0.14, "toe_bend_R": 0.16,
+        "charm_rot": (-0.44, 0, 0.20), "pouch_rot": (-0.30, 0, -0.18),
+        "strap_rot": (-0.36, 0, 0.15),
     })
     settle = base_pose()
     settle.update({
@@ -1882,6 +2010,8 @@ def land_pose(phase):
         "curl_L": 0.40, "jaw": 0.20,
         "foot_L": (0.145, -0.140, 0.095), "foot_R": (-0.145, 0.045, 0.095),
         "foot_yaw_L": 0.13, "foot_yaw_R": -0.13,
+        "charm_rot": (0.16, 0, -0.08), "pouch_rot": (0.10, 0, 0.07),
+        "strap_rot": (0.13, 0, -0.06),
     })
     return interp_keys([(0.0, reach), (0.24, contact), (0.48, absorb),
                         (0.62, absorb), (0.82, settle),
@@ -1924,7 +2054,8 @@ def build_clips(armature):
             else:
                 phase = (frame - 1) / max(1, frames - 1)
             scene.frame_set(frame)
-            apply_pose(armature, solve_pose(fn(phase)))
+            pose = fn(phase)
+            apply_pose(armature, solve_pose(pose), pose)
             keyframe_pose(armature, frame, prev_quats)
     # Leave the rig in the idle clip for inspection.
     armature.animation_data.action = bpy.data.actions["Idle"]

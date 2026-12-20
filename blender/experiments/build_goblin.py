@@ -1097,8 +1097,11 @@ def idle_pose(phase):
     p["spine_rot"] = (-0.10, 0, -0.03 * math.sin(t))
     p["chest_rot"] = (-0.12 + 0.025 * breath, 0, -0.05 * math.sin(t))
     p["neck_rot"] = (0.10, 0, 0.04 * math.sin(t + 0.7))
+    # Integer loop frequencies only: a half frequency yaw term pops
+    # about 11 degrees at the idle loop wrap.
     p["head_rot"] = (0.10 + 0.05 * math.sin(t * 2 + 0.5), 0,
-                     0.22 * math.sin(t * 0.5 + 0.4))
+                     0.22 * (0.82 * math.sin(t + 0.4) +
+                             0.30 * math.sin(t * 2 - 0.7)))
     p["hand_L"] = (0.515, -0.06 + 0.02 * math.sin(t * 2), 0.60)
     p["hand_R"] = (-0.515, -0.07, 0.61 + 0.012 * breath)
     p["jaw"] = 0.06 + 0.05 * max(0.0, math.sin(t * 2 + 2.0))
@@ -1197,8 +1200,30 @@ def windup_pose(phase):
         "hips_pos": (0, 0.035, 0.560), "chest_rot": (-0.10, 0, -0.44),
         "hand_R": (-0.625, 0.20, 1.27), "jaw": 0.52,
     })
-    return interp_keys([(0.0, start), (0.55, cocked), (0.80, tremble),
-                        (1.0, ready)], phase)
+    p = interp_keys([(0.0, start), (0.55, cocked), (0.80, tremble),
+                     (1.0, ready)], phase)
+    # Growing tremble through the cocked hold. Windup is 15 frames at
+    # 30 fps, a 0.467 second clip against the 0.45 second runtime
+    # windup state, so the telegraph plays at near unit time scale.
+    env = smooth(clamp((phase - 0.50) / 0.50, 0.0, 1.0))
+    env = env * env
+    if env > 0.0:
+        cycles = 15 / 30.0 * 9.0
+        tr = math.sin(phase * 2 * math.pi * cycles)
+        tr2 = math.sin(phase * 2 * math.pi * cycles * 1.37 + 1.3)
+        hx, hy, hz = p["hips_pos"]
+        p["hips_pos"] = (hx + 0.004 * env * tr2, hy,
+                         hz + 0.005 * env * tr)
+        hx, hy, hz = p["hand_R"]
+        p["hand_R"] = (hx + 0.008 * env * tr2, hy + 0.011 * env * tr,
+                       hz + 0.009 * env * tr2)
+        cx, cy, cz = p["chest_rot"]
+        p["chest_rot"] = (cx + 0.014 * env * tr2, cy,
+                          cz + 0.020 * env * tr)
+        p["jaw"] = p["jaw"] + 0.035 * env * (0.5 + 0.5 * tr)
+        p["ear_pitch"] = p["ear_pitch"] + 0.06 * env * tr
+        p["ear_flap"] = p["ear_flap"] + 0.05 * env * tr2
+    return p
 
 def strafe_pose(phase):
     """Sideways step toward the character left (+X).
