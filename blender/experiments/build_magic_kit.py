@@ -4,12 +4,16 @@ Run headless:
   blender -b --factory-startup --python build_magic_kit.py -- \
       [--glb <path>] [--metrics <path>] [--contact <path>] [--no-render]
 
-The kit holds 18 named piece nodes (MeteorRock, LightningSpear,
+The kit holds 21 named piece nodes (BoneShard, MeteorRock, LightningSpear,
 FireballCore, and so on) for spell effects. Every piece is an Empty root
 with mesh children merged per subgroup and shared material, so Three.js
 code can find a piece with getObjectByName, clone it, and place the clone.
-Moving or separately shaded parts keep named subgroups: MeteorRock_Cracks,
-SpearBlade, SpearCrystal, FireballShell, and ClockHands.
+Moving or separately shaded parts keep named subgroups: BoneShard_Core,
+MeteorRock_Cracks, SpearBlade, SpearCrystal, SpearArcs, FireballShell,
+ClockHands, and RunePillar_Top. BoneShard is the basic attack projectile:
+an elongated irregular bone and soul shard with its tip toward front -Y,
+ready to aim like LightningSpear. SigilShard and RunePillar are small
+Magic Circle pieces meant to ring a drawn circle.
 
 Conventions: meters, Z up in Blender, front faces -Y in Blender, which
 becomes +Z after the glTF Y-up export. Origin sits at the center of each
@@ -253,6 +257,9 @@ def make_materials():
                   emission=(0.01, 0.05, 0.09), estr=0.4)
     make_material("Moss", (0.20, 0.42, 0.20), 0.97)
     make_material("Rust", (0.42, 0.22, 0.12), 0.9)
+    make_material("BoneShade", (0.62, 0.57, 0.46), 0.92)
+    make_material("SigilStone", (0.20, 0.19, 0.27), 0.85,
+                  emission=(0.10, 0.08, 0.22), estr=0.35)
 
 # ------------------------------------------------------------- mesh builder
 # Geometry accumulates into buckets keyed by (subgroup, material). Each
@@ -581,7 +588,7 @@ class Piece:
                    mat, sub, seg=seg, rot=rot, smooth=False)
 
     def patch(self, center, normal, size, mat, sub="Body", seed=1,
-              seg=6, rings=4):
+              seg=5, rings=3):
         """Flattened irregular blob hugging a surface, for lava pools,
         crust plates, rust, and moss."""
         n = Vector(normal).normalized()
@@ -640,7 +647,7 @@ def build_meteor_rock():
     radii = (1.02, 0.90, 0.84)
     # Faceted displaced core. Flat shading plus strong displacement keeps
     # it a broken rock, never a round ball.
-    b.sphere((0, 0, 0), radii, "RockDark", seg=15, rings=11,
+    b.sphere((0, 0, 0), radii, "RockDark", seg=14, rings=10,
              smooth=False, disp=0.30, seed=7)
     # Jagged rock teeth bursting through the surface.
     teeth = [(-70, 55, 0.55, 0.20), (-115, 80, 0.48, 0.17),
@@ -654,7 +661,7 @@ def build_meteor_rock():
         p, d = surf_point(radii, theta, phi, 0.72)
         lean = Vector((d.x + 0.22 * math.sin(theta),
                        d.y + 0.18 * math.cos(phi), d.z)).normalized()
-        b.spike(p, lean, length, rad, "RockDark", seg=6)
+        b.spike(p, lean, length, rad, "RockDark", seg=5)
     # Lava crack network. Each path is azimuth and polar angle pairs on
     # the surface. A wide dark groove tube sits under a thinner emissive
     # lava tube, with a bright core line on the widest cracks.
@@ -710,6 +717,17 @@ def build_meteor_rock():
         phi = 25 + (i * 61) % 125
         p, d = surf_point(radii, theta, phi, 1.0)
         b.patch(p, d, 0.055 + 0.02 * (i % 3), "Ember", "Cracks", seed=i)
+    # Extra branching crack low on the front face, where the camera
+    # reads the rock during the fall, with a bright junction pool.
+    branch = []
+    for theta, phi in ((-70, 96), (-52, 112), (-64, 132), (-44, 148)):
+        p, d = surf_point(radii, theta, phi, 1.0)
+        branch.append(p + d * 0.045)
+    b.tube(branch, [0.030, 0.045, 0.038, 0.020], "Lava", "Cracks",
+           sides=5)
+    p, d = surf_point(radii, -52, 112, 1.0)
+    b.patch(p + d * 0.05, d, 0.11, "LavaCore", "Cracks", seed=17,
+            seg=5, rings=3)
 
 def build_meteor_shard():
     b = new_piece("MeteorShard",
@@ -730,6 +748,9 @@ def build_meteor_shard():
              Vector((-0.13, 0.18, 0.07))]
     b.tube(crack, 0.032, "Lava", sides=5)
     b.patch((0.10, -0.02, 0.14), (0.4, 0, 1), 0.09, "LavaCore", seed=4)
+    seam = [Vector((0.02, -0.34, -0.06)), Vector((-0.10, -0.14, -0.13)),
+            Vector((0.0, 0.08, -0.15)), Vector((-0.06, 0.26, -0.08))]
+    b.tube(seam, [0.020, 0.034, 0.030, 0.016], "Lava", sides=5)
 
 def build_lightning_spear():
     b = new_piece("LightningSpear",
@@ -738,20 +759,21 @@ def build_lightning_spear():
                   "and crystal are separate subgroups.")
     b.subgroup("SpearBlade", (0, -0.95, 0), node_name="SpearBlade")
     b.subgroup("SpearCrystal", (0, -0.62, 0), node_name="SpearCrystal")
+    b.subgroup("SpearArcs", (0, -0.62, 0), node_name="SpearArcs")
     along_y = (math.pi / 2, 0, 0)
     # Shaft from y 1.05 to y -0.62, wrapped grips, gold collars.
     b.cyl((0, 0.21, 0), 0.058, 0.050, 1.68, "WoodDebris", seg=9,
           rot=along_y)
     for y in (0.82, 0.55, 0.28):
         b.torus((0, y, 0), 0.066, 0.020, "Iron", rot=(math.pi / 2, 0, 0),
-                seg=10, minor_seg=5)
+                seg=9, minor_seg=4)
     for y, rad in ((1.02, 0.088), (-0.40, 0.098), (-0.52, 0.082)):
         b.cyl((0, y, 0), rad, rad, 0.09, "Gold", seg=10, rot=along_y,
               smooth=False)
     # Rune bands: glowing rings with small rune teeth around the shaft.
     for y in (0.05, -0.16, -0.34):
         b.torus((0, y, 0), 0.068, 0.018, "RuneBlue",
-                rot=(math.pi / 2, 0, 0), seg=11, minor_seg=5)
+                rot=(math.pi / 2, 0, 0), seg=10, minor_seg=4)
         for i in range(6):
             a = i * math.pi / 3 + y * 4
             b.box((math.cos(a) * 0.076, y + 0.045, math.sin(a) * 0.076),
@@ -786,6 +808,26 @@ def build_lightning_spear():
         b.spike((math.cos(a) * 0.09, -0.48, math.sin(a) * 0.09),
                 (math.cos(a) * 0.5, -1, math.sin(a) * 0.5), 0.20, 0.035,
                 "Gold", "SpearCrystal", seg=5)
+    # Jagged electric arcs crawling from the crystal along the blade
+    # and back down the shaft. Real tapered geometry, so the charge
+    # reads from every angle and the subgroup can pulse or hide.
+    arcs = [
+        [(0.05, -0.55, 0.10), (0.13, -0.78, 0.05), (0.04, -0.98, 0.13),
+         (0.10, -1.18, 0.03), (0.01, -1.34, 0.0)],
+        [(-0.06, -0.52, -0.09), (-0.14, -0.74, -0.03),
+         (-0.05, -0.94, -0.12), (-0.11, -1.14, -0.02)],
+        [(0.08, -0.48, -0.06), (0.15, -0.28, 0.04), (0.06, -0.06, -0.10),
+         (0.13, 0.16, 0.02), (0.05, 0.36, -0.06)],
+        [(-0.09, -0.44, 0.07), (-0.16, -0.22, -0.04),
+         (-0.07, 0.02, 0.10), (-0.12, 0.26, 0.0)],
+    ]
+    for pts in arcs:
+        b.tube(pts, [0.016, 0.022, 0.018, 0.012, 0.004][:len(pts)],
+               "RuneBlue", "SpearArcs", sides=4, smooth=False)
+    b.tube([(0.0, -0.50, 0.14), (0.07, -0.72, 0.16),
+            (0.0, -0.96, 0.10), (0.04, -1.22, 0.05)],
+           [0.010, 0.014, 0.010, 0.003], "SoulCore", "SpearArcs",
+           sides=4, smooth=False)
 
 def build_fireball_core():
     b = new_piece("FireballCore",
@@ -822,16 +864,28 @@ def build_fireball_core():
                (x * 0.9 + 0.08 * math.sin(a * 2), 0.82,
                 z * 0.9 + 0.08 * math.cos(a * 2)),
                (x * 0.45, 1.08, z * 0.45)]
-        b.tube(pts, [0.068, 0.048, 0.026, 0.003], "Fire", sides=5)
+        b.tube(pts, [0.068, 0.048, 0.026, 0.003], "Fire", sides=4)
     # Translucent orange shell lobes for a layered glow when additive
     # shaded. Kept thin so it tints the core instead of washing it out.
     b.sphere((0, 0.04, 0), (0.40, 0.47, 0.39), "FireShell",
-             "FireballShell", seg=10, rings=7, smooth=False, disp=0.32,
+             "FireballShell", seg=9, rings=6, smooth=False, disp=0.32,
              seed=23)
     for x, y, z, length in lobes[:5]:
         d = Vector((x, y + 0.42, z)).normalized()
         b.spike(Vector((x, y, z)) * 0.88, d, length * 1.30, 0.13,
                 "FireShell", "FireballShell", seg=5)
+    # White hot heart crystal stabbing out of the front face, plus
+    # tapered ember spikes orbiting the mass. Geometry only, so the
+    # charge up and flight never show square particles.
+    b.crystal((0, -0.30, 0.02), 0.10, 0.46, "LavaCore", seg=6,
+              rot=(math.pi / 2, 0, 0))
+    for i in range(6):
+        a = i * math.pi / 3 + 0.5
+        base = Vector((math.cos(a) * 0.34, 0.10 + 0.10 * math.sin(a * 2),
+                       math.sin(a) * 0.34))
+        d = Vector((math.cos(a), 0.55, math.sin(a))).normalized()
+        b.spike(base, d, 0.26, 0.045, "Ember", seg=5)
+        b.spike(base + d * 0.10, d, 0.16, 0.022, "FireCore", seg=5)
 
 def build_soul_shard():
     b = new_piece("SoulShard",
@@ -846,8 +900,20 @@ def build_soul_shard():
         d = Vector((math.cos(a) * 0.75, math.sin(a) * 0.75, -0.65))
         b.spike(base, d, 0.34, 0.045, "BonePale", seg=6)
         b.sphere(base + d.normalized() * 0.05, (0.055, 0.055, 0.07),
-                 "BonePale", seg=6, rings=4)
-    b.torus((0, 0, -0.16), 0.16, 0.022, "SoulTeal", seg=12, minor_seg=5)
+                 "BonePale", seg=5, rings=3)
+    b.torus((0, 0, -0.16), 0.16, 0.022, "SoulTeal", seg=11, minor_seg=4)
+    # Soul wisp spiraling up the crystal and one satellite shard, so
+    # the piece reads as gathered soul energy, not a plain gem.
+    wisp = []
+    for i in range(9):
+        t = i / 8
+        a = t * math.pi * 3.4 + 0.4
+        r = 0.24 - 0.10 * t
+        wisp.append((math.cos(a) * r, math.sin(a) * r, -0.34 + 0.78 * t))
+    b.tube(wisp, [0.026 - 0.018 * i / 8 for i in range(9)], "SoulTeal",
+           sides=4)
+    b.crystal((0.30, -0.10, 0.18), 0.055, 0.30, "SoulTeal", seg=5,
+              rot=(math.radians(18), math.radians(-24), 0))
 
 def build_ice_spike():
     b = new_piece("IceSpike",
@@ -877,6 +943,16 @@ def build_ice_spike():
                 0.34, 0.09, "IceCore", seg=5)
     b.cyl((0, 0, 0.05), 0.52, 0.44, 0.10, "IceCore", seg=9,
           smooth=False)
+    # Bright frost crystals bursting from the front face and a pale
+    # crack line climbing the main spike.
+    b.crystal((-0.16, -0.30, 0.72), 0.075, 0.42, "IceCore", seg=5,
+              rot=(math.radians(38), math.radians(12), 0))
+    b.crystal((0.20, -0.26, 0.44), 0.06, 0.34, "Ice", seg=5,
+              rot=(math.radians(30), math.radians(-28), 0))
+    b.tube([(0.10, -0.30, 0.30), (0.02, -0.27, 0.72),
+            (0.10, -0.20, 1.12), (0.08, -0.12, 1.48)],
+           [0.020, 0.026, 0.018, 0.006], "IceCore", sides=4,
+           smooth=False)
 
 def build_stone_spike():
     b = new_piece("StoneSpike",
@@ -910,6 +986,15 @@ def build_stone_spike():
                 (math.cos(a), math.sin(a), 0.4), 0.11, "Moss", seed=i)
     b.box((0.55, 0.30, 0.09), (0.30, 0.24, 0.18), "StoneMagic",
           rot=(0.3, 0.2, 0.7))
+    # Purple rune groove carved down the front face, linking the gold
+    # band to the base so the spike reads as summoned kingdom stone.
+    b.tube([(0.02, -0.24, 1.30), (-0.06, -0.29, 1.02),
+            (0.05, -0.33, 0.74), (-0.04, -0.38, 0.44),
+            (0.03, -0.44, 0.18)],
+           [0.012, 0.024, 0.026, 0.022, 0.012], "RunePurple", sides=4,
+           smooth=False)
+    b.crystal((0.0, -0.34, 0.88), 0.05, 0.20, "HollowPurple", seg=5,
+              rot=(math.radians(24), 0, 0))
 
 def build_tombstone():
     b = new_piece("Tombstone",
@@ -923,7 +1008,7 @@ def build_tombstone():
               Vector((0, -1, 0)), 0.20, "StoneMagic")
     # Carved ring and rune column glowing faint teal on the front face.
     b.torus((0, -0.115, 1.06), 0.17, 0.028, "SoulTeal",
-            rot=(math.pi / 2, 0, 0), seg=14, minor_seg=5)
+            rot=(math.pi / 2, 0, 0), seg=12, minor_seg=4)
     b.crystal((0, -0.13, 1.06), 0.07, 0.20, "SoulCore", seg=6)
     rune_rows = [(0.30, 3), (0.22, 4), (0.34, 3), (0.18, 2)]
     for row, (width, count) in enumerate(rune_rows):
@@ -947,6 +1032,14 @@ def build_tombstone():
           rot=(0.25, 0.35, 0.6))
     b.spike((-0.52, -0.20, 0), (-0.3, -0.2, 1), 0.34, 0.09, "BonePale",
             seg=6)
+    # Teal soul flames licking off the crown, tapered tongues rather
+    # than glowing blobs.
+    for x, lean, h in ((-0.20, -0.35, 0.30), (0.02, 0.10, 0.42),
+                       (0.24, 0.40, 0.28)):
+        b.spike((x, -0.02, 1.34), (lean, -0.15, 1), h, 0.055,
+                "SoulTeal", seg=5)
+        b.spike((x, -0.04, 1.36), (lean, -0.15, 1), h * 0.62, 0.028,
+                "SoulCore", seg=5)
 
 def build_star_shard():
     b = new_piece("StarShard",
@@ -971,6 +1064,12 @@ def build_star_shard():
         b.crystal((math.cos(a) * 0.30, 0.02, math.sin(a) * 0.30), 0.045,
                   0.20, "StarGold", seg=5,
                   rot=(0, -a + math.pi / 2, 0))
+    # Comet tail of tapered gold spikes streaming behind the star.
+    for x, z, length in ((-0.16, -0.10, 0.34), (0.0, -0.16, 0.46),
+                         (0.16, -0.10, 0.34), (-0.08, 0.08, 0.28),
+                         (0.08, 0.08, 0.28)):
+        b.spike((x, 0.06, z), (x * 1.6, 1, z * 1.6), length, 0.040,
+                "StarGold", seg=5)
 
 def build_chain_link():
     b = new_piece("ChainLink",
@@ -982,7 +1081,7 @@ def build_chain_link():
     # swept along an ellipse instead. The path twists slightly out of
     # plane the way a real forged link does, and the bar thickens at
     # the two ends where the next links pull.
-    steps = 22
+    steps = 20
     path = []
     radii = []
     for i in range(steps + 1):
@@ -990,7 +1089,7 @@ def build_chain_link():
         path.append((math.cos(a) * 0.335, math.sin(a) * 0.615,
                      0.085 * math.sin(2 * a)))
         radii.append(0.086 + 0.020 * abs(math.sin(a)) ** 2)
-    b.tube(path, radii, "ChainIron", sides=7, smooth=False)
+    b.tube(path, radii, "ChainIron", sides=6, smooth=False)
     # Bright worn ridge along the front edge so the bar section and
     # the oval silhouette read against dark backgrounds.
     ridge = []
@@ -998,7 +1097,7 @@ def build_chain_link():
         a = 2 * math.pi * i / steps
         ridge.append((math.cos(a) * 0.315, math.sin(a) * 0.595,
                       0.085 * math.sin(2 * a) + 0.072))
-    b.tube(ridge, 0.020, "Steel", sides=5)
+    b.tube(ridge, 0.020, "Steel", sides=4)
     # Weld bead closing the link on one side.
     b.sphere((0.345, 0.16, 0.045), (0.105, 0.145, 0.105), "ChainIron",
              seg=7, rings=5, smooth=False, disp=0.15, seed=3)
@@ -1009,6 +1108,13 @@ def build_chain_link():
         b.patch((x, y, 0.085 * math.sin(2 * a) + 0.085),
                 (math.cos(a), math.sin(a), 0.8), 0.06, "Rust", seed=i,
                 seg=5, rings=3)
+    # Purple rune inlay glowing along both long bars, so tomb chains
+    # read as bound magic instead of plain hardware.
+    for sx in (-1, 1):
+        pts = [(sx * 0.335, -0.34, 0.10), (sx * 0.345, -0.10, 0.115),
+               (sx * 0.345, 0.14, 0.10), (sx * 0.33, 0.36, 0.085)]
+        b.tube(pts, [0.012, 0.020, 0.020, 0.012], "RunePurple",
+               sides=4, smooth=False)
 
 def build_root_segment():
     b = new_piece("RootSegment",
@@ -1036,17 +1142,28 @@ def build_root_segment():
     # Bark ridges and knots along the spine.
     for i, (x, y, z) in enumerate(spine[1:-1]):
         b.torus((x, y, z), 0.185 - i * 0.028, 0.030, "BarkRoot",
-                rot=(math.radians(8 * (i % 2) - 4), 0, 0), seg=9,
+                rot=(math.radians(8 * (i % 2) - 4), 0, 0), seg=8,
                 minor_seg=4)
     for pos in ((0.14, -0.10, 0.62), (-0.12, -0.08, 1.0),
                 (0.10, 0.12, 0.30)):
-        b.sphere(pos, (0.075, 0.06, 0.09), "BarkRoot", seg=6, rings=4,
+        b.sphere(pos, (0.075, 0.06, 0.09), "BarkRoot", seg=5, rings=3,
                  smooth=False, disp=0.2, seed=int(pos[2] * 10))
     # Moss patches so the root reads alive, not dead wood.
     for base, normal in (((0.30, -0.16, 0.80), (0.7, -0.5, 0.5)),
                          ((-0.24, -0.14, 1.05), (-0.7, -0.5, 0.4)),
                          ((0.02, -0.20, 0.45), (0.2, -1, 0.3))):
         b.patch(base, normal, 0.11, "Moss", seed=9)
+    # Curved thorns along the spine and pale sap beads, so the root
+    # reads as a grabbing weapon, not a fallen branch.
+    for pos, d in (((0.10, -0.06, 0.52), (0.8, -0.5, 0.35)),
+                   ((-0.12, -0.04, 0.86), (-0.8, -0.45, 0.3)),
+                   ((0.08, -0.20, 1.18), (0.6, -0.7, 0.25)),
+                   ((-0.06, -0.38, 1.42), (-0.45, -0.8, 0.2)),
+                   ((0.30, -0.16, 0.80), (0.7, -0.4, 0.5))):
+        b.spike(pos, d, 0.20, 0.038, "BonePale", seg=5)
+    for pos in ((0.13, -0.12, 0.68), (-0.10, -0.14, 1.04)):
+        b.crystal(pos, 0.035, 0.14, "SoulTeal", seg=5,
+                  rot=(math.radians(30), 0, 0))
 
 def build_hex_panel():
     b = new_piece("HexPanel",
@@ -1083,6 +1200,13 @@ def build_hex_panel():
         b.spike((math.cos(a) * 0.52, 0.03, math.sin(a) * 0.52),
                 (math.cos(a), 0.25, math.sin(a)), 0.16, 0.05,
                 "RockDark", seg=5)
+    # Inner hex ring of purple light inside the gold rim, echoing the
+    # hexagram so the ward face reads at gameplay distance.
+    ring = []
+    for i in range(7):
+        a = (i % 6) * math.pi / 3 + math.pi / 2
+        ring.append((math.cos(a) * 0.445, -0.10, math.sin(a) * 0.445))
+    b.tube(ring, 0.018, "RunePurple", sides=4, smooth=False)
 
 def build_clock_ring():
     b = new_piece("ClockRing",
@@ -1091,9 +1215,9 @@ def build_clock_ring():
                   "so they can spin.")
     b.subgroup("ClockHands", (0, -0.10, 0), node_name="ClockHands")
     b.torus((0, 0, 0), 0.52, 0.065, "Gold", rot=(math.pi / 2, 0, 0),
-            seg=24, minor_seg=7)
+            seg=20, minor_seg=6)
     b.torus((0, 0.03, 0), 0.44, 0.028, "Iron", rot=(math.pi / 2, 0, 0),
-            seg=20, minor_seg=5)
+            seg=18, minor_seg=5)
     # Tick marks, longer at the quarters, glowing at twelve.
     for i in range(12):
         a = i * math.pi / 6
@@ -1105,7 +1229,7 @@ def build_clock_ring():
         b.cyl((math.sin(a) * 0.40, -0.04, math.cos(a) * 0.40),
               0.030, 0.030, 0.045, "RuneBlue" if i % 3 == 0
               else "Steel", seg=6, rot=(math.pi / 2, 0, 0),
-              smooth=False)
+              smooth=False, cap_bottom=False)
     # Gear teeth around the outside rim.
     for i in range(16):
         a = i * math.pi / 8
@@ -1128,6 +1252,17 @@ def build_clock_ring():
               "ClockHands")
     b.cyl((0, -0.14, 0), 0.065, 0.065, 0.07, "RuneBlue",
           "ClockHands", seg=10, rot=(math.pi / 2, 0, 0), smooth=False)
+    # Broken outer arc of blue rune light orbiting the ring, tapered
+    # at both ends like a frozen second hand trail.
+    arc = []
+    for i in range(10):
+        a = math.radians(-38 + i * 17)
+        arc.append((math.sin(a) * 0.70, -0.02, math.cos(a) * 0.70))
+    b.tube(arc, [0.010 + 0.020 * math.sin(math.pi * i / 9)
+                 for i in range(10)], "RuneBlue", sides=4)
+    b.crystal((math.sin(math.radians(115)) * 0.70, -0.02,
+               math.cos(math.radians(115)) * 0.70), 0.045, 0.18,
+              "CrystalBlue", seg=5, rot=(0, math.radians(115), 0))
 
 def build_wind_blade():
     b = new_piece("WindBlade",
@@ -1154,6 +1289,18 @@ def build_wind_blade():
             pts.append((math.sin(a) * 0.58 * scale, y,
                         math.cos(a) * 0.58 * scale))
         b.tube(pts, 0.016, "WindCore", sides=5)
+    # Second smaller crescent trailing inside the first, so a cast
+    # reads as layered wind ribbons instead of one flat slash.
+    outer2, inner2 = [], []
+    for i in range(9):
+        t = i / 8
+        a = math.radians(-88 + t * 176)
+        outer2.append((math.sin(a) * 0.40, math.cos(a) * 0.40))
+        inner2.append((math.sin(a) * (0.40 - 0.13 * math.sin(t * math.pi)),
+                       math.cos(a) * (0.40 - 0.13 * math.sin(t * math.pi))))
+    b.extrude(outer2 + list(reversed(inner2)), (0.03, 0.055, -0.02),
+              Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, -1, 0)),
+              0.045, "WindCore")
 
 def build_ember_mote():
     b = new_piece("EmberMote",
@@ -1162,7 +1309,7 @@ def build_ember_mote():
     radii = (0.155, 0.145, 0.135)
     # Black charred crust first. The glow lives in the cracks, so the
     # mote reads as a live coal instead of a pale stone.
-    b.sphere((0, 0, 0), radii, "EmberCrust", seg=10, rings=7,
+    b.sphere((0, 0, 0), radii, "EmberCrust", seg=9, rings=6,
              smooth=False, disp=0.36, seed=31)
     # Crack network: wide orange lava under a thin bright core line,
     # the same language as the meteor at mote scale.
@@ -1202,15 +1349,22 @@ def build_ember_mote():
         b.patch(p, d, size, "EmberCrust", seed=theta, seg=5, rings=3)
     b.spike((0.05, 0.08, 0.05), (0.4, 0.8, 0.5), 0.15, 0.04,
             "EmberCrust", seg=5)
+    # Tapered flame tongues curling off the top of the coal.
+    for x, y, lean in ((-0.06, 0.02, -0.4), (0.03, -0.03, 0.15),
+                       (0.09, 0.05, 0.55)):
+        b.spike((x, y, 0.11), (lean, 0.25, 1), 0.22, 0.042, "Fire",
+                seg=5)
+        b.spike((x, y - 0.01, 0.12), (lean, 0.25, 1), 0.14, 0.021,
+                "FireCore", seg=5)
 
 def build_hollow_core():
     b = new_piece("HollowCore",
                   "Center of the core. Dark void sphere about 0.85 "
                   "across wrapped in a broken purple ring.")
-    b.sphere((0, 0, 0), (0.34, 0.32, 0.34), "HollowDark", seg=12,
-             rings=9, smooth=False, disp=0.16, seed=41)
-    b.sphere((0, -0.16, 0), (0.17, 0.16, 0.17), "HollowPurple", seg=10,
-             rings=7, smooth=False, disp=0.30, seed=42)
+    b.sphere((0, 0, 0), (0.34, 0.32, 0.34), "HollowDark", seg=11,
+             rings=8, smooth=False, disp=0.16, seed=41)
+    b.sphere((0, -0.16, 0), (0.17, 0.16, 0.17), "HollowPurple", seg=9,
+             rings=6, smooth=False, disp=0.30, seed=42)
     # Crack lines of purple light over the dark shell.
     radii = (0.34, 0.32, 0.34)
     for path in ([(-90, 25), (-80, 55), (-96, 85), (-84, 115)],
@@ -1234,12 +1388,21 @@ def build_hollow_core():
                                      math.sin(a) * 0.52, 0)))
         b.tube(pts, [0.055 * (0.4 + 0.6 * math.sin(math.pi * i / steps))
                      for i in range(steps + 1)], "HollowPurple",
-               sides=6)
+               sides=5)
     for i in range(6):
         a = i * 1.15 + 0.4
         pos = rot @ Vector((math.cos(a) * 0.52, math.sin(a) * 0.52, 0))
         b.crystal(pos, 0.05, 0.20, "RunePurple", seg=5,
                   rot=(a, 0.6, 0))
+    # Dark void shards with purple edges orbiting outside the ring,
+    # pulled toward the core like debris into a hollow star.
+    for a_deg, z in ((20, 0.30), (140, -0.26), (255, 0.18)):
+        a = math.radians(a_deg)
+        pos = (math.cos(a) * 0.66, math.sin(a) * 0.30, z)
+        b.crystal(pos, 0.075, 0.34, "HollowDark", seg=5,
+                  rot=(math.radians(40), -a, 0))
+        b.spike(pos, (-math.cos(a), -0.4, -z), 0.20, 0.030,
+                "HollowPurple", seg=5)
 
 def build_echo_skull():
     b = new_piece("EchoSkull",
@@ -1248,10 +1411,10 @@ def build_echo_skull():
     # Narrower, taller cranium with a flatter face plane. A round
     # smooth head reads as a cartoon, so the mass is stretched and
     # lightly faceted.
-    b.sphere((0, 0.04, 0.15), (0.265, 0.32, 0.34), "Ghost", seg=11,
-             rings=8, smooth=True, disp=0.10, seed=51)
-    b.sphere((0, -0.15, -0.12), (0.205, 0.19, 0.20), "Ghost", seg=10,
-             rings=7, smooth=True, disp=0.09, seed=52)
+    b.sphere((0, 0.04, 0.15), (0.265, 0.32, 0.34), "Ghost", seg=10,
+             rings=7, smooth=True, disp=0.10, seed=51)
+    b.sphere((0, -0.15, -0.12), (0.205, 0.19, 0.20), "Ghost", seg=9,
+             rings=6, smooth=True, disp=0.09, seed=52)
     # Brow ridge and cheek arches give the face its planes.
     brow = [(-0.20, -0.24, 0.10), (-0.10, -0.30, 0.13),
             (0.0, -0.315, 0.14), (0.10, -0.30, 0.13),
@@ -1268,12 +1431,12 @@ def build_echo_skull():
     # point inside, never a bright ball filling the socket.
     for sx in (-1, 1):
         b.sphere((sx * 0.115, -0.29, 0.0), (0.092, 0.055, 0.11),
-                 "GhostDark", seg=9, rings=7)
+                 "GhostDark", seg=8, rings=6)
         b.sphere((sx * 0.115, -0.335, -0.01), (0.024, 0.018, 0.028),
-                 "GhostEye", seg=6, rings=4)
+                 "GhostEye", seg=5, rings=3)
     # Nose cavity as a dark inverted heart.
     b.sphere((0, -0.315, -0.13), (0.045, 0.04, 0.06), "GhostDark",
-             seg=7, rings=5)
+             seg=6, rings=4)
     b.spike((0, -0.30, -0.16), (0, -0.3, -1), 0.13, 0.04, "GhostDark",
             seg=6)
     # Dark mouth cavity behind the teeth so the gaps read.
@@ -1286,8 +1449,8 @@ def build_echo_skull():
         b.box((x, -0.285, -0.27 - h / 2), (0.034, 0.055, h), "Ghost",
               rot=(math.radians(5), 0, math.radians((i - 3) * 2)))
     # Lower jaw, dropped open and narrower than the cranium.
-    b.sphere((0, -0.09, -0.46), (0.165, 0.20, 0.085), "Ghost", seg=9,
-             rings=6, rot=(math.radians(-16), 0, 0))
+    b.sphere((0, -0.09, -0.46), (0.165, 0.20, 0.085), "Ghost", seg=8,
+             rings=5, rot=(math.radians(-16), 0, 0))
     for sx in (-1, 1):
         b.tube([(sx * 0.19, 0.03, -0.18), (sx * 0.19, -0.10, -0.36),
                 (sx * 0.13, -0.20, -0.47)], [0.042, 0.038, 0.046],
@@ -1311,6 +1474,17 @@ def build_echo_skull():
         pts = [(x, 0.05, -0.48), (x * 1.3, 0.14, -0.66),
                (x * 0.6, 0.20, -0.82)]
         b.tube(pts, [0.046, 0.03, 0.004], "Ghost", sides=5)
+    # Branching ancestor antlers of pale bone sweeping back from the
+    # crown, so the echo reads as an old king spirit, not a plain
+    # floating skull.
+    for sx in (-1, 1):
+        main = [(sx * 0.16, 0.06, 0.40), (sx * 0.30, 0.16, 0.58),
+                (sx * 0.34, 0.30, 0.78), (sx * 0.28, 0.44, 0.94)]
+        b.tube(main, [0.040, 0.032, 0.022, 0.006], "BonePale", sides=5)
+        b.spike((sx * 0.31, 0.20, 0.64), (sx * 0.55, -0.15, 0.8), 0.22,
+                0.026, "BonePale", seg=5)
+        b.spike((sx * 0.34, 0.32, 0.80), (sx * 0.2, 0.35, 0.9), 0.18,
+                0.020, "BonePale", seg=5)
 
 def build_cyclone_debris():
     b = new_piece("CycloneDebris",
@@ -1330,7 +1504,7 @@ def build_cyclone_debris():
             pts.append(rot @ Vector((math.cos(a) * radius,
                                      math.sin(a) * radius, 0))
                        + Vector((0, 0, z)))
-        b.tube(pts, 0.038, "CycloneWind", sides=5)
+        b.tube(pts, 0.038, "CycloneWind", sides=4)
     # Spiral streak winding down the funnel wall.
     spiral = []
     spiral_r = []
@@ -1341,7 +1515,7 @@ def build_cyclone_debris():
         spiral.append((math.cos(a) * radius, math.sin(a) * radius,
                        0.40 - 0.82 * t))
         spiral_r.append(0.030 - 0.016 * t)
-    b.tube(spiral, spiral_r, "WindCore", sides=5)
+    b.tube(spiral, spiral_r, "WindCore", sides=4)
     # Debris caught in the spin, angled along the airflow.
     b.box((0, 0, 0.16), (0.82, 0.19, 0.055), "WoodDebris",
           rot=(math.radians(8), math.radians(-14), math.radians(24)))
@@ -1353,7 +1527,7 @@ def build_cyclone_debris():
                    ((-0.40, 0.18, -0.16), (-1, 0.4, -0.3))):
         b.spike(pos, d, 0.19, 0.052, "WoodDebris", seg=5)
     b.sphere((-0.20, -0.18, 0.24), (0.16, 0.14, 0.13), "StoneMagic",
-             seg=9, rings=7, smooth=False, disp=0.34, seed=61)
+             seg=8, rings=6, smooth=False, disp=0.34, seed=61)
     b.box((0.26, 0.20, -0.18), (0.22, 0.19, 0.17), "StoneMagic",
           rot=(0.4, 0.2, 0.8))
     # Small chips orbiting at ring height.
@@ -1368,8 +1542,155 @@ def build_cyclone_debris():
             (0.46, 0.06, 0.24)], 0.016, "Iron", sides=5)
     b.box((-0.28, 0.22, 0.06), (0.28, 0.03, 0.22), "RunePurple",
           rot=(math.radians(24), math.radians(-18), math.radians(40)))
+    # Counter winding wind ribbon and tapered leaf chips caught in
+    # the funnel, so the spin direction reads in a still frame.
+    ribbon = []
+    for i in range(11):
+        t = i / 10
+        a = -t * math.pi * 3.2 + 2.4
+        radius = 0.54 - 0.36 * t
+        ribbon.append((math.cos(a) * radius, math.sin(a) * radius,
+                       0.42 - 0.80 * t))
+    b.tube(ribbon, [0.034 - 0.020 * i / 10 for i in range(11)],
+           "CycloneWind", sides=4)
+    for a_deg, radius, z in ((55, 0.48, 0.30), (205, 0.36, -0.02),
+                             (320, 0.26, -0.26)):
+        a = math.radians(a_deg)
+        pos = (math.cos(a) * radius, math.sin(a) * radius, z)
+        b.spike(pos, (-math.sin(a), math.cos(a), 0.35), 0.20, 0.045,
+                "Moss", seg=5)
+
+def build_bone_shard():
+    b = new_piece("BoneShard",
+                  "Center of the shard. Basic attack projectile: "
+                  "elongated irregular bone and soul shard about 1.5 "
+                  "long along Blender Y, tip toward front -Y, "
+                  "emissive soul core crack in the BoneShard_Core "
+                  "subgroup. Aim it like LightningSpear.")
+    b.subgroup("Core", (0, -0.05, 0), node_name="BoneShard_Core")
+    # Irregular bone body stretched along the flight axis. Strong
+    # displacement and flat shading keep it a broken splinter of bone,
+    # never a smooth capsule or a round ball.
+    b.sphere((0, 0.02, 0), (0.105, 0.40, 0.115), "BonePale", seg=8,
+             rings=6, smooth=False, disp=0.34, seed=71)
+    # Long faceted tip stabbing toward -Y, slightly off axis.
+    b.spike((0.015, -0.30, 0.01), (0.06, -1, 0.10), 0.34, 0.085,
+            "BonePale", seg=7)
+    b.spike((-0.03, -0.24, -0.05), (-0.25, -1, -0.3), 0.22, 0.045,
+            "BoneShade", seg=5)
+    # Knuckle bumps at the tail, like the joint end of a snapped bone.
+    b.sphere((-0.075, 0.36, 0.03), (0.085, 0.11, 0.085), "BonePale",
+             seg=6, rings=4, smooth=False, disp=0.18, seed=72)
+    b.sphere((0.08, 0.38, -0.02), (0.075, 0.10, 0.08), "BoneShade",
+             seg=6, rings=4, smooth=False, disp=0.18, seed=73)
+    # Side splinters swept back along the body.
+    for sx, sz, y in ((-1, 0.4, -0.05), (1, -0.5, 0.02),
+                      (-0.6, -1, 0.16), (0.7, 1, 0.20)):
+        b.spike((sx * 0.07, y, sz * 0.07), (sx * 0.55, 0.85, sz * 0.55),
+                0.30, 0.038, "BonePale", seg=5)
+    # Emissive soul core: a teal crystal heart showing through a
+    # zigzag crack that runs the length of the bone, with a bright
+    # core line inside the crack. This is the damage read of the
+    # basic attack, so it stays bright against bright sky.
+    b.crystal((0, -0.05, 0), 0.062, 0.62, "SoulTeal", "Core", seg=6,
+              rot=(math.pi / 2, 0, 0))
+    crack = [(0.02, -0.44, 0.055), (-0.045, -0.26, 0.085),
+             (0.05, -0.08, 0.09), (-0.04, 0.12, 0.085),
+             (0.03, 0.30, 0.07), (-0.01, 0.42, 0.04)]
+    b.tube(crack, [0.014, 0.030, 0.034, 0.030, 0.024, 0.012],
+           "SoulTeal", "Core", sides=5, smooth=False)
+    b.tube([(x * 0.7, y, z + 0.028) for x, y, z in crack],
+           [0.007, 0.015, 0.017, 0.015, 0.011, 0.005], "SoulCore",
+           "Core", sides=4, smooth=False)
+    branch = [(0.05, -0.08, 0.09), (0.11, 0.04, 0.05),
+              (0.10, 0.18, 0.0)]
+    b.tube(branch, [0.018, 0.014, 0.006], "SoulTeal", "Core", sides=4,
+           smooth=False)
+    # Soul wisp ribbon curling off the tail for the flight trail.
+    wisp = [(0.0, 0.40, 0.0), (0.10, 0.56, 0.06), (0.02, 0.72, -0.05),
+            (-0.08, 0.86, 0.03)]
+    b.tube(wisp, [0.045, 0.034, 0.020, 0.004], "SoulTeal", "Core",
+           sides=5)
+
+def build_sigil_shard():
+    b = new_piece("SigilShard",
+                  "Center of the shard. Small carved sigil stone "
+                  "about 0.73 tall with a glowing blue glyph on the "
+                  "-Y face, made to ring a Magic Circle.")
+    # Kite shaped carved stone, pointed at both ends like a marker
+    # driven around a drawn circle.
+    profile = [(0.0, 0.34), (0.16, 0.14), (0.20, -0.06), (0.09, -0.26),
+               (0.0, -0.34), (-0.09, -0.26), (-0.20, -0.06),
+               (-0.16, 0.14)]
+    b.extrude(profile, (0, 0, 0), Vector((1, 0, 0)), Vector((0, 0, 1)),
+              Vector((0, -1, 0)), 0.10, "SigilStone")
+    inner = [(x * 0.72, y * 0.76) for x, y in profile]
+    b.extrude(inner, (0, -0.055, 0), Vector((1, 0, 0)),
+              Vector((0, 0, 1)), Vector((0, -1, 0)), 0.035, "RockDark")
+    # Gold rim tracing the kite edge.
+    rim = [(x * 0.88, -0.062, y * 0.90) for x, y in profile]
+    rim.append(rim[0])
+    b.tube(rim, 0.016, "Gold", sides=4, smooth=False)
+    # Glowing glyph: a vertical stroke, a chevron, and a cross tick,
+    # drawn as tapered tubes so it reads as carved light.
+    b.tube([(0.0, -0.085, 0.22), (0.0, -0.085, -0.20)],
+           [0.010, 0.010], "RuneBlue", sides=4, smooth=False)
+    b.tube([(-0.10, -0.085, 0.10), (0.0, -0.085, 0.0),
+            (0.10, -0.085, 0.10)], 0.016, "RuneBlue", sides=4,
+           smooth=False)
+    b.tube([(-0.08, -0.085, -0.13), (0.08, -0.085, -0.13)], 0.014,
+           "RuneBlue", sides=4, smooth=False)
+    b.crystal((0, -0.09, 0.02), 0.045, 0.16, "CrystalBlue", seg=5,
+              rot=(math.pi / 2, 0, 0))
+    # Stone teeth gripping the back, so the shard looks anchored.
+    for sx in (-1, 1):
+        b.spike((sx * 0.10, 0.04, -0.22), (sx * 0.4, 0.5, -1), 0.20,
+                0.045, "SigilStone", seg=5)
+
+def build_rune_pillar():
+    b = new_piece("RunePillar",
+                  "Base center at ground level. Small rune pillar "
+                  "about 1.30 tall for Magic Circle corners, floating "
+                  "crystal cap in the RunePillar_Top subgroup.")
+    b.subgroup("Top", (0, 0, 0.92), node_name="RunePillar_Top")
+    # Stepped stone base and a tapered faceted shaft.
+    b.cyl((0, 0, 0.05), 0.30, 0.25, 0.10, "StoneMagic", seg=7,
+          smooth=False)
+    b.cyl((0, 0, 0.44), 0.17, 0.115, 0.68, "SigilStone", seg=7,
+          smooth=False, phase=0.22)
+    b.cyl((0, 0, 0.80), 0.16, 0.19, 0.09, "Gold", seg=7,
+          smooth=False, phase=0.22)
+    # Glowing rune column zigzagging up the front face.
+    b.tube([(0.0, -0.20, 0.14), (-0.06, -0.185, 0.36),
+            (0.05, -0.16, 0.56), (-0.02, -0.145, 0.74)],
+           [0.014, 0.024, 0.022, 0.012], "RuneBlue", sides=4,
+           smooth=False)
+    for z in (0.28, 0.48, 0.66):
+        b.tube([(-0.07, -0.19 + z * 0.05, z), (0.07, -0.19 + z * 0.05, z)],
+               0.013, "RuneBlue", sides=4, smooth=False)
+    # Buttress shards leaning against the base.
+    for i in range(3):
+        a = i * 2 * math.pi / 3 + 0.7
+        base = (math.cos(a) * 0.26, math.sin(a) * 0.26, 0.0)
+        b.spike(base, (-math.cos(a) * 0.45, -math.sin(a) * 0.45, 1),
+                0.42, 0.075, "StoneMagic", seg=5)
+    # Floating crystal cap with a bright heart and gold prongs. The
+    # subgroup origin sits at the cap so it can bob and spin.
+    b.crystal((0, 0, 1.02), 0.11, 0.42, "CrystalBlue", "Top", seg=6)
+    b.crystal((0, 0, 1.02), 0.05, 0.50, "SoulCore", "Top", seg=6,
+              rot=(0, 0, math.pi / 6))
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        b.spike((math.cos(a) * 0.13, math.sin(a) * 0.13, 0.86),
+                (math.cos(a) * 0.35, math.sin(a) * 0.35, 1), 0.22,
+                0.032, "Gold", "Top", seg=5)
+    b.tube([(math.cos(i * math.pi / 3) * 0.20,
+             math.sin(i * math.pi / 3) * 0.20, 0.90)
+            for i in range(7)], 0.014, "RuneBlue", "Top", sides=4,
+           smooth=False)
 
 BUILDERS = [
+    build_bone_shard, build_sigil_shard, build_rune_pillar,
     build_meteor_rock, build_meteor_shard, build_lightning_spear,
     build_fireball_core, build_soul_shard, build_ice_spike,
     build_stone_spike, build_tombstone, build_star_shard,
@@ -1447,12 +1768,15 @@ def write_metrics(glb_bytes):
         "origin_convention": (
             "Origin at the center of each piece, front faces -Y in "
             "Blender and +Z after glTF Y-up export, units are meters. "
-            "IceSpike, StoneSpike, Tombstone, and RootSegment sit on "
-            "their base. LightningSpear runs along Y with the tip "
-            "toward -Y. Clone the named piece node and position the "
-            "clone. Subgroup nodes keep their exact names: "
-            "MeteorRock_Cracks, SpearBlade, SpearCrystal, "
-            "FireballShell, ClockHands."),
+            "IceSpike, StoneSpike, Tombstone, RootSegment, and "
+            "RunePillar sit on their base. BoneShard and "
+            "LightningSpear run along Y with the tip toward -Y, "
+            "ready for lookAt style aiming. SigilShard and "
+            "RunePillar ring a Magic Circle. Clone the named piece "
+            "node and position the clone. Subgroup nodes keep their "
+            "exact names: BoneShard_Core, MeteorRock_Cracks, "
+            "SpearBlade, SpearCrystal, SpearArcs, FireballShell, "
+            "ClockHands, RunePillar_Top."),
         "materials": sorted(MATS),
         "textures": [{"name": img.name, "size": list(img.size)}
                      for img in bpy.data.images],
@@ -1468,10 +1792,12 @@ def write_metrics(glb_bytes):
 # ---------------------------------------------------------- contact sheet
 
 CONTACT_ORDER = [
-    "MeteorRock", "LightningSpear", "FireballCore", "HollowCore",
-    "EchoSkull", "ClockRing", "IceSpike", "StoneSpike", "RootSegment",
-    "Tombstone", "HexPanel", "SoulShard", "StarShard", "WindBlade",
-    "ChainLink", "MeteorShard", "CycloneDebris", "EmberMote",
+    "BoneShard", "MeteorRock", "LightningSpear", "FireballCore",
+    "HollowCore", "EchoSkull", "ClockRing",
+    "IceSpike", "StoneSpike", "RootSegment", "Tombstone", "HexPanel",
+    "SoulShard", "StarShard",
+    "WindBlade", "ChainLink", "MeteorShard", "CycloneDebris",
+    "EmberMote", "SigilShard", "RunePillar",
 ]
 
 def render_contact(roots):
@@ -1505,13 +1831,13 @@ def render_contact(roots):
         obj.data.materials.append(mat)
         return obj
 
-    add_box("ReviewBackdrop", (0, 9, 16), (84, 1.5, 52), backdrop_mat)
+    add_box("ReviewBackdrop", (0, 9, 16), (96, 1.5, 52), backdrop_mat)
     piece_by_name = {p.name: p for p in PIECES}
-    col_x = [-32.5, -19.5, -6.5, 6.5, 19.5, 32.5]
+    col_x = [-39.0, -26.0, -13.0, 0.0, 13.0, 26.0, 39.0]
     row_base = [24.0, 12.0, 0.0]
     label_spots = []
     for idx, name in enumerate(CONTACT_ORDER):
-        row, col = divmod(idx, 6)
+        row, col = divmod(idx, 7)
         piece = piece_by_name[name]
         lo, hi = piece.bbox()
         size = hi - lo
@@ -1520,6 +1846,8 @@ def render_contact(roots):
         # stands on its long axis, so their lengths count as height.
         if name == "LightningSpear":
             disp_w, disp_h = size.y * 0.62, size.y * 0.80
+        elif name == "BoneShard":
+            disp_w, disp_h = size.y * 0.62, size.y * 0.82
         elif name == "ChainLink":
             disp_w, disp_h = size.x, size.y
         elif name == "FireballCore":
@@ -1530,9 +1858,19 @@ def render_contact(roots):
         if name == "EmberMote":
             # Display only boost so the small mote stays readable.
             scale *= 1.7
+        if name == "SigilShard":
+            scale *= 1.25
         root = roots[name]
         root.scale = (scale, scale, scale)
-        if name == "LightningSpear":
+        if name == "BoneShard":
+            # Same diagonal display pose as the spear, tip up.
+            root.rotation_mode = "QUATERNION"
+            root.rotation_quaternion = (
+                Quaternion((0, 1, 0), math.radians(-38))
+                @ Euler((math.radians(-90), 0, 0)).to_quaternion()
+                @ Quaternion((0, 1, 0), math.radians(90)))
+            root.location = (col_x[col], 0, row_base[row] + 4.9)
+        elif name == "LightningSpear":
             # Roll the shaft so the flat blade faces the camera, tip
             # the -Y point up, then lean the whole spear on a diagonal
             # so blade, crystal, rune bands, and shaft all read.
@@ -1560,7 +1898,7 @@ def render_contact(roots):
 
     cam_data = bpy.data.cameras.new("ReviewCam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = 82.0
+    cam_data.ortho_scale = 94.0
     cam_data.clip_end = 300
     cam = bpy.data.objects.new("ReviewCam", cam_data)
     bpy.context.collection.objects.link(cam)
@@ -1626,7 +1964,7 @@ def render_contact(roots):
     scene.cycles.glossy_bounces = 2
     scene.cycles.caustics_reflective = False
     scene.cycles.caustics_refractive = False
-    scene.render.resolution_x = 2400
+    scene.render.resolution_x = 2800
     scene.render.resolution_y = 1350
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
