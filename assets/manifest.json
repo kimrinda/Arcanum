@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "gameVersion": "2.7.3",
+  "gameVersion": "2.7.4",
   "runtimeDependencies": [
     {
       "name": "Three.js",
