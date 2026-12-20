@@ -173,7 +173,7 @@
   @keyframes readyPulse{40%{filter:brightness(1.9) drop-shadow(0 0 22px var(--accent));transform:translateY(-4px)}}
   #active-spell{position:fixed;z-index:6;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translateX(-50%);padding:5px 16px;color:var(--gold2);font-family:Georgia,serif;
-    font-size:13px;font-weight:700;letter-spacing:.24em;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap}
+    font-size:16px;font-weight:700;letter-spacing:.1em;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap}
   #active-spell.show{opacity:1}
   #dash-pips{display:flex;gap:5px;margin-top:8px}
   #dash-pips i{width:26px;height:7px;background:rgba(0,0,0,.62);border:1px solid rgba(121,231,255,.65);
@@ -1183,7 +1183,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.7.2</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.7.3</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1226,7 +1226,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.2</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.3</p>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.7.2';
+const ARCANUM_VERSION='2.7.3';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -2434,7 +2434,7 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   roadZ.rotation.x=-Math.PI/2; roadZ.castShadow=false; world.add(roadZ);
   const plaza=mesh(new THREE.CircleGeometry(11.5,56),
     mat(0xd8cbb2,{map:plazaTex,bumpMap:plazaTex,bumpScale:.2,roughness:.9,flatShading:false}),0,.075,0);
-  { /* Four organic beds replace rectangular core grass plots. */
+  { /* Organic beds. */
     const soilMat=mat(0xffffff,{map:soilTex,bumpMap:soilTex,bumpScale:.25,roughness:1,flatShading:false});
     const beds=[[-13,18,.16],[13,18,-.14],[-13,-18,-.12],[13,-18,.18]];
     const stones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.24,0),darkStoneMat,beds.length*34);
@@ -2457,11 +2457,11 @@ leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([
 0,0,-.42,-.16,.035,-.12,0,.09,-.08,.16,.035,-.12,0,.06,.42],3));
 leafGeo.setIndex([0,1,2,0,2,3,1,4,2,2,4,3]); leafGeo.computeVertexNormals();
 const clusters=new THREE.InstancedMesh(leafGeo,
-mat(0xffffff,{roughness:.92,flatShading:false,side:THREE.DoubleSide}),beds.length*90);
-const petalGeo=new THREE.SphereGeometry(.11,8,5); petalGeo.scale(.72,.28,1.25);
+mat(0xffffff,{roughness:.92,flatShading:false,side:THREE.DoubleSide}),beds.length*150);
+const petalGeo=new THREE.SphereGeometry(.11,8,5); petalGeo.scale(.52,.3,1.05);
 const blooms=new THREE.InstancedMesh(petalGeo,
 mat(0xffffff,{roughness:.72,flatShading:false}),beds.length*150);
-const centers=new THREE.InstancedMesh(new THREE.SphereGeometry(.055,8,6),
+const centers=new THREE.InstancedMesh(new THREE.SphereGeometry(.08,8,6),
 mat(0xf2c94c,{roughness:.8,flatShading:false}),beds.length*30);
     const bloomCol=new THREE.Color(); let bIdx=0,leafIdx=0,petalIdx=0;
     beds.forEach(([x,z,ry],bi)=>{
@@ -2472,23 +2472,23 @@ mat(0xf2c94c,{roughness:.8,flatShading:false}),beds.length*30);
         const bh=.34+((i*13)%5)*.06;
         dummy.position.set(bx,.14+bh*.5,bz); dummy.rotation.set(0,0,0);
         dummy.scale.set(1,bh/.5,1); dummy.updateMatrix(); stems.setMatrixAt(bIdx,dummy.matrix);
-for(let leaf=0;leaf<3;leaf++){
-const la=i*1.7+leaf*2.09;
-dummy.position.set(bx+Math.sin(la)*.16,.2+leaf*.025,bz+Math.cos(la)*.16);
-dummy.rotation.set(-.28,la,.08); dummy.scale.setScalar(.85+((i+leaf)%4)*.14);
+for(let leaf=0;leaf<5;leaf++){
+const la=i*1.7+leaf*1.257;
+dummy.position.set(bx+Math.sin(la)*.23,.3+leaf*.02,bz+Math.cos(la)*.23);
+dummy.rotation.set(-.55,la,.08); dummy.scale.setScalar(.55+((i+leaf)%4)*.1);
 dummy.updateMatrix(); clusters.setMatrixAt(leafIdx,dummy.matrix);
-clusters.setColorAt(leafIdx,bloomCol.set([0x3f7d3a,0x57984a,0x2f6b3c][leaf]));
+clusters.setColorAt(leafIdx,bloomCol.set([0x3f7d3a,0x57984a,0x2f6b3c][leaf%3]));
 leafIdx++;
 }
 for(let petal=0;petal<5;petal++){
 const pa=i*1.7+petal*Math.PI*2/5;
-dummy.position.set(bx+Math.sin(pa)*.105,.17+bh,bz+Math.cos(pa)*.105);
-dummy.rotation.set(.22,pa,0); dummy.scale.setScalar(.9+((i*7)%4)*.12);
+dummy.position.set(bx+Math.sin(pa)*.17,.17+bh,bz+Math.cos(pa)*.17);
+dummy.rotation.set(.48,pa,0); dummy.scale.setScalar(.9+((i*7)%4)*.12);
 dummy.updateMatrix(); blooms.setMatrixAt(petalIdx,dummy.matrix);
-blooms.setColorAt(petalIdx,bloomCol.set([0xd86aa8,0xe8c476,0xf3ead8,0x9a7fe0][i%4]));
+blooms.setColorAt(petalIdx,bloomCol.set([0xd86aa8,0xe8c476,0xf3ead8,0x9a7fe0][i%4]).multiplyScalar(petal%2?.74:1.06));
 petalIdx++;
 }
-dummy.position.set(bx,.2+bh,bz); dummy.rotation.set(0,0,0); dummy.scale.setScalar(1);
+dummy.position.set(bx,.24+bh,bz); dummy.rotation.set(0,0,0); dummy.scale.setScalar(1);
 dummy.updateMatrix(); centers.setMatrixAt(bIdx,dummy.matrix);
         bIdx++;
       }
@@ -2743,51 +2743,51 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
   fountainGem.castShadow=false; fountain.add(fountainGem);
   world.userData.fountainWater=water; world.userData.fountainGem=fountainGem;
   world.userData.fountainRipples=[0,1,2].map(i=>{
-    const ripple=mesh(new THREE.RingGeometry(.92,1,48),
+    const ripple=mesh(new THREE.RingGeometry(.84,1,48),
       new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.16,
         depthWrite:false,side:THREE.DoubleSide}),0,1.13+i*.012,0);
     ripple.rotation.x=-Math.PI/2; ripple.castShadow=false; ripple.receiveShadow=false;
-    ripple.renderOrder=4; ripple.userData.phase=i/3; world.add(ripple); return ripple;
+    ripple.renderOrder=8; ripple.userData.phase=i/3; world.add(ripple); return ripple;
   });
-  world.userData.fountainSurface=mesh(new THREE.CircleGeometry(4.05,48),
+  world.userData.fountainSurface=mesh(new THREE.CircleGeometry(4.28,48),
     new THREE.ShaderMaterial({transparent:true,depthWrite:false,
       uniforms:{time:{value:0}},
       vertexShader:'varying vec2 vP; void main(){vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader:`precision highp float; uniform float time; varying vec2 vP;
-        void main(){ float r=length(vP)/4.05; float a=atan(vP.y,vP.x);
+        void main(){ float r=length(vP)/4.28; float a=atan(vP.y,vP.x);
           float ripple=sin(r*16.0-time*1.9+sin(a*5.0+time*.7)*.8)*.5+.5;
           float ringWave=exp(-pow((fract(r*1.7-time*.16)-.5)*5.0,2.0))*.16;
           float land=0.0;
-          for(int k=0;k<6;k++){ float la=float(k)*1.0472+.26;
+          for(int k=0;k<6;k++){ float la=float(k)*1.0472-.26;
             float da=atan(sin(a-la),cos(a-la));
-            land+=exp(-pow(da*3.1,2.0)-pow((r-.9)*6.2,2.0)); }
-          float foam=land*(.82+.28*sin(time*5.0+a*6.0));
+            land+=exp(-pow(da*2.4,2.0)-pow((r-.92)*4.6,2.0)); }
+          float foam=land*(1.05+.25*sin(time*5.0+a*6.0));
           foam+=ringWave+smoothstep(.93,1.0,r)*.3;
           vec3 col=mix(vec3(.12,.48,.7),vec3(.46,.8,.92),ripple*.32);
           col*=1.0-smoothstep(.86,1.0,r)*.34;
-          gl_FragColor=vec4(mix(col,vec3(.97,.99,1.0),clamp(foam,0.0,1.0)),.88*(1.0-smoothstep(.965,1.0,r))); }`}),0,1.16,0);
+          gl_FragColor=vec4(mix(col,vec3(.97,.99,1.0),clamp(foam,0.0,1.0)),.74*(1.0-smoothstep(.965,1.0,r))); }`}),0,1.16,0);
   world.userData.fountainSurface.rotation.x=-Math.PI/2;
   world.userData.fountainSurface.castShadow=false; world.userData.fountainSurface.receiveShadow=false;
   world.userData.fountainSurface.renderOrder=6; world.add(world.userData.fountainSurface);
-world.userData.fountainWet=mesh(new THREE.RingGeometry(4.55,6.35,56),
+world.userData.fountainWet=mesh(new THREE.RingGeometry(4.9,7.1,56),
 new THREE.ShaderMaterial({transparent:true,depthWrite:false,
 vertexShader:'varying vec2 vP; void main(){vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
 fragmentShader:`precision highp float; varying vec2 vP;
 void main(){ float r=length(vP);
-float a=smoothstep(4.55,4.95,r)*(1.0-smoothstep(5.1,6.35,r))*.38;
-gl_FragColor=vec4(vec3(.14,.18,.19),a); }`}),0,.088,0);
+float a=smoothstep(4.9,5.25,r)*(1.0-smoothstep(5.6,7.1,r))*.55*(.78+.22*sin(atan(vP.y,vP.x)*9.0+r*2.7));
+gl_FragColor=vec4(vec3(.14,.18,.19),a); }`}),0,.11,0);
 world.userData.fountainWet.rotation.x=-Math.PI/2;
 world.userData.fountainWet.castShadow=false; world.userData.fountainWet.renderOrder=2;
 world.add(world.userData.fountainWet);
 world.userData.fountainCrowns=[];
 for(let i=0;i<6;i++){
 const a=i*Math.PI/3+.26;
-const crown=mesh(new THREE.RingGeometry(.2,.46,24),
+const crown=mesh(new THREE.RingGeometry(.1,.58,24),
 new THREE.MeshBasicMaterial({color:0xeaf9ff,transparent:true,opacity:.5,
 depthWrite:false,side:THREE.DoubleSide}),
-Math.cos(a)*3.62,1.19,Math.sin(a)*3.62);
+Math.cos(a)*3.62,1.24,Math.sin(a)*3.62);
 crown.rotation.x=-Math.PI/2; crown.castShadow=false; crown.receiveShadow=false;
-crown.renderOrder=7; crown.userData.phase=i/6; world.add(crown);
+crown.renderOrder=9; crown.userData.phase=i/6; world.add(crown);
 world.userData.fountainCrowns.push(crown);
 }
   const fountainCollider=addCollider(0,0,4.9,{height:5.4}); registerCastlePlacement('Fountain',fountain);
@@ -3526,7 +3526,7 @@ async function loadCastleKit(){
         const gem=findMesh(clone,'Fountain_Gem')||findMesh(clone,'Gem');
         if(water){ world.userData.fountainWater=water;
           water.material=water.material.clone(); water.material.transparent=true;
-          water.material.opacity=.42; water.material.depthWrite=false; water.renderOrder=5; }
+          water.material.opacity=.58; water.material.depthWrite=false; water.renderOrder=5; }
         if(gem){ world.userData.fountainGem=gem; gem.userData.baseY=gem.position.y; }
         registerCloneParts(name=>/water/.test(name)?null:
           /gem/.test(name)?'fountain gem':
@@ -5051,7 +5051,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
   rig.orb.position.y=2.34+Math.sin(t*3.1)*.018+crystalBoost*.035;
   rig.light.intensity=3.5+manaK*4.5+crystalBoost*13;
   rig.light.color.set(activePose.name.includes('Fire')||activePose.name==='meteorCast'?0xff8a3c:
-    activePose.name==='novaCast'||activePose.name==='circleCast'?0xb45cff:0x79e7ff);
+    activePose.name==='novaCast'?0xb45cff:0x2fd8c8);
   rig.stridePhase=phase*Math.PI*2;
   actor.obj.userData.walkPhase=rig.stridePhase;
   actor.obj.userData.castAnim=Math.max(0,(actor.obj.userData.castAnim||0)-dt*2.6);
@@ -7143,7 +7143,7 @@ const grassShader={
           float coreK=step(abs(groundXZ.x),46.0)*step(abs(groundXZ.y),36.0);
           float bedK=max(max(bedMask(groundXZ,vec2(-13.0,18.0),.16),bedMask(groundXZ,vec2(13.0,18.0),-.14)),
             max(bedMask(groundXZ,vec2(-13.0,-18.0),-.12),bedMask(groundXZ,vec2(13.0,-18.0),.18)));
-          gardenK*=mix(1.0,bedK,coreK);
+          gardenK*=mix(1.0,bedK,coreK); gardenK=max(gardenK,bedK);
           float stoneGate=mix(1.0,max(bedK,max(stoneFringe*.1,fountainCracks*.2*(1.0-centralPath))),coreK);
           stoneGate=mix(stoneGate,max(stoneFringe*.1,fountainCracks*.2*(1.0-centralPath)),roadK*coreK);
           alive*=stoneGate;
@@ -7161,7 +7161,7 @@ const grassShader={
           float h=(.42+seed.z*.56+clumpK*.26+bladeSeed*.16)*(.4+growth*1.0)
             *(1.0+gardenK*.3+reedK*1.35)*(1.0-roadK*.58)
             *(1.0-scorch*.85)*(1.0-heat*.6)*(1.0-crack*.72);
-          h*=alive*(.34+.66*distFade)*countFade*heightScale*mix(1.0,.46+.5*bedK,coreK);
+          h*=alive*(.34+.66*distFade)*countFade*heightScale*mix(1.0,.46+1.15*bedK,coreK);
           /* Large rolling wind waves crossing the whole meadow. */
           float wave=sin(time*1.55+groundXZ.x*.17+groundXZ.y*.12)*.5
             +sin(time*2.6+seed.w*37.0+groundXZ.x*.3+groundXZ.y*.2)*.5;
@@ -7185,9 +7185,9 @@ const grassShader={
           float bladeAngle=position.z*2.094+seed.w*6.283+bladeSeed*.7;
           vec2 bladeDir=vec2(cos(bladeAngle),sin(bladeAngle));
           vec2 bladeRight=vec2(-bladeDir.y,bladeDir.x);
-          vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.055,groundXZ.y);
+          vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.055+bedK*.2,groundXZ.y);
           world.xz+=bladeDir*(.05+bladeSeed*.11);
-          world.xz+=bladeRight*position.x*bladeWidth*(1.0-roadK*.42)*mix(1.0,.4+.32*bedK,coreK)*(1.0-position.y*.82);
+          world.xz+=bladeRight*position.x*bladeWidth*(1.0-roadK*.42)*mix(1.0,.4+.95*bedK,coreK)*(1.0-position.y*.82);
           world.y+=position.y*h;
           world.xz+=(lean+bladeDir*(.16+bladeSeed*.2)*(1.0-roadK*.55))*bend*h;
           vShade=.62+position.y*.62;
@@ -7307,14 +7307,14 @@ const flowerShader={
           float bedD=min(min(length((groundXZ-vec2(-13.0,18.0))/vec2(5.3,3.15)),length((groundXZ-vec2(13.0,18.0))/vec2(5.3,3.15))),
             min(length((groundXZ-vec2(-13.0,-18.0))/vec2(5.3,3.15)),length((groundXZ-vec2(13.0,-18.0))/vec2(5.3,3.15))));
           float bedK=1.0-smoothstep(.72,1.0,bedD);
-          float show=step(seed.z,a.b*(.4+garden*1.0))*mix(1.0,bedK,coreK)*(1.0-a.r)*(1.0-b.r)
+          float show=step(seed.z,a.b*(.4+garden*1.0+bedK*.9))*mix(1.0,bedK,coreK)*(1.0-a.r)*(1.0-b.r)
             *(1.0-roadK*.96)*(1.0-waterK);
           float camDist=distance(groundXZ,cameraPosition.xz);
           show*=(1.0-smoothstep(tile*.36,tile*.5,camDist))*(1.0-smoothstep(visibleCount-160.0,visibleCount,aIndex));
           float h=.46+seed.w*.34;
           vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
           vec3 world=vec3(groundXZ.x,terrainH(groundXZ)+.08,groundXZ.y);
-          world+=right*position.x*.27;
+          world+=right*position.x*(.27+bedK*.2);
           world.y+=position.y*h;
           world.x+=sin(time*2.2+seed.w*31.0+groundXZ.x*.2)*.07*position.y;
           float pick=floor(seed.w*4.0);
@@ -8792,7 +8792,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
       item.rot.set(0,-angle,0);
       item.scale=len;
       item.width=(element==='meteor'?.16:.1)*(1-s/segments*.55)*clamp(power,.6,1.8);
-      item.t=0; item.life=element==='meteor'?34:26;
+      item.t=0; item.life=element==='meteor'?18:10;
       item.active=true; item.sleeping=true;
       crackPool.mesh.setColorAt(i,brokenColor.set(s===0&&element==='meteor'?0xffd76a:color));
       brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
@@ -8807,7 +8807,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
         const branch=crackPool.items[j];
         branch.pos.set((x+bx)/2,groundHeightAt((x+bx)/2,(z+bz)/2)+.07,(z+bz)/2);
         branch.rot.set(0,-branchAngle,0); branch.scale=len*.8; branch.width=.07;
-        branch.t=0; branch.life=24; branch.active=true; branch.sleeping=true;
+        branch.t=0; branch.life=8; branch.active=true; branch.sleeping=true;
         crackPool.mesh.setColorAt(j,brokenColor.set(color));
         brokenDummy.position.copy(branch.pos); brokenDummy.rotation.copy(branch.rot);
         brokenDummy.scale.set(branch.scale,1,.7); brokenDummy.updateMatrix();
@@ -8828,9 +8828,9 @@ function updateCrackPool(dt){
     if(!item.active) continue;
     item.t+=dt;
     if(item.t>=item.life){ item.active=false; item.pos.y=-8; changed=true; }
-    else if(item.life-item.t<4) changed=true;
-    if(changed||item.life-item.t<4){
-      const fade=clamp((item.life-item.t)/4,0,1);
+    else if(item.life-item.t<6) changed=true;
+    if(changed||item.life-item.t<6){
+      const fade=clamp((item.life-item.t)/6,0,1);
       brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
       brokenDummy.scale.set(item.active?item.scale:.0001,1,
         item.active?Math.max(.0001,(item.width||.1)/.1*fade):.0001);
@@ -10013,7 +10013,7 @@ function createLivingWorld260(deps) {
     const seed = new Float32Array(MAX_SPRAY * 4);
     for (let i = 0; i < MAX_SPRAY; i++) {
       seed.set([(i % 6) * Math.PI / 3 + 0.26 + (seeded(i, 1) - .5) * .12, 0.65 + seeded(i, 2) * 0.7,
-        seeded(i, 3), i % 7 === 0 ? 1 : i % 5 === 0 ? 2 : 0], i * 4);
+        seeded(i, 3), i % 11 === 0 ? 1 : i % 6 === 0 ? 2 : 0], i * 4);
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
@@ -10028,7 +10028,7 @@ function createLivingWorld260(deps) {
         varying float vFade;
         void main() {
           float mist = aSeed.w;
-          float cycle = mix(0.95, 1.7, mist);
+          float cycle = mix(1.04, 1.7, mist);
           float age = fract(time / cycle + aSeed.z);
           float t = age * cycle;
           vec2 dir = vec2(cos(aSeed.x), sin(aSeed.x));
@@ -10048,11 +10048,11 @@ function createLivingWorld260(deps) {
             worldPos = origin + vel * t;
             worldPos.y -= 3.62 * t * t;
             worldPos.xz += wind * t * t * 0.22;
-            vFade = (1.0 - age * 0.35) * 0.88;
+            vFade = (1.0 - smoothstep(.84,1.0,age)) * .95;
           }
           vec4 mv = viewMatrix * vec4(worldPos, 1.0);
           float dist = max(1.0, -mv.z);
-          gl_PointSize = clamp((mist > 1.5 ? 58.0 : mist > 0.5 ? 90.0 : 52.0) / dist, 1.5, 8.0);
+          gl_PointSize = clamp((mist > 1.5 ? 58.0 : mist > 0.5 ? 90.0 : 68.0) / dist, 1.5, 10.0);
           vFade *= 1.0 - smoothstep(42.0, 70.0, dist);
           gl_Position = projectionMatrix * mv;
         }`,
@@ -11997,13 +11997,13 @@ const boltCharge={active:false,t:0,fxT:0,mark:0,lockout:false,visual:null};
 function boltChargeVisual(){
 if(boltCharge.visual) return boltCharge.visual;
 const group=new THREE.Group();
-const shard=cloneMagicPiece('BoneShard',.34)||mesh(new THREE.OctahedronGeometry(.3,0),glow(0x63e6d8,2.4),0,0,0);
+const shard=cloneMagicPiece('BoneShard',.62)||mesh(new THREE.OctahedronGeometry(.3,0),glow(0x63e6d8,2.4),0,0,0);
 shard.castShadow=false; shard.receiveShadow=false; group.add(shard);
-const ringMat=new THREE.MeshBasicMaterial({color:0x63e6d8,transparent:true,opacity:.72,
+const ringMat=new THREE.MeshBasicMaterial({color:0x63e6d8,transparent:true,opacity:.45,
 side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
-const ring=mesh(new THREE.TorusGeometry(.52,.018,6,40),ringMat,0,0,0);
+const ring=mesh(new THREE.TorusGeometry(.42,.018,6,40),ringMat,0,0,0);
 ring.castShadow=false; ring.receiveShadow=false; group.add(ring);
-const ring2=mesh(new THREE.TorusGeometry(.68,.012,6,40),ringMat.clone(),0,0,0);
+const ring2=mesh(new THREE.TorusGeometry(.55,.012,6,40),ringMat.clone(),0,0,0);
 ring2.castShadow=false; ring2.receiveShadow=false; group.add(ring2);
 group.visible=false; group.renderOrder=24; scene.add(group);
 boltCharge.visual={group,shard,ring,ring2,ringMat};
@@ -12023,7 +12023,7 @@ function endBoltCharge(fire){
   document.getElementById('active-spell').classList.remove('show');
   if(fire) tryCast(charge);
 }
-function updateBoltInput(dt){
+function updateBoltInput(rawDt){
   if(!state.playing||!player.alive||state.settingsOpen||castState.active){
     if(boltCharge.active) endBoltCharge(false);
     return;
@@ -12042,10 +12042,10 @@ function updateBoltInput(dt){
   const rig=player.obj.userData.rig;
   if(rig) rig.pose.charge=charge;
   const label=document.getElementById('active-spell');
-  label.textContent='GRAVE SHARD '+(charge>=1?'FULL - RELEASE':'CHARGE '+Math.round(charge*100)+'%');
+  label.textContent='SHARD '+(charge>=1?'FULL - RELEASE':Math.round(charge*100)+'%');
   const visual=boltChargeVisual(), tipNow=getStaffTip();
   visual.group.visible=true; visual.group.position.copy(tipNow);
-  visual.group.scale.setScalar(.72+charge*.85);
+  visual.group.scale.setScalar(.9+charge*.7);
   visual.shard.rotation.y+=dt*(5+charge*9); visual.shard.rotation.x+=dt*2.2;
   visual.ring.rotation.set(Math.PI/2.4,boltCharge.t*3.1,0);
   visual.ring2.rotation.set(Math.PI/1.7,-boltCharge.t*2.3,.5);
@@ -12166,13 +12166,13 @@ const skillAssets={
   circleMidGeo:new THREE.RingGeometry(6.28,6.42,52),
   circleInnerGeo:new THREE.RingGeometry(4.84,4.96,48),
   circleDiscGeo:new THREE.CircleGeometry(8,40),
-  circleDiscMat:additiveMat(0x14424e,.1),
+  circleDiscMat:additiveMat(0x14424e,.03),
   circleRuneGeo:(()=>{const g=new THREE.OctahedronGeometry(.46,0);g.scale(.52,.16,1.55);return g;})(),
   runeCyanMat:(()=>{const m=glow(0x7ae7ff,2.2);m.transparent=true;return m;})(),
   runePinkMat:(()=>{const m=glow(0xe8c476,1.9);m.transparent=true;return m;})(),
-  circleBeamGeo:new THREE.CylinderGeometry(.03,.1,6.4,8,1,true),
-  beamCyanMat:additiveMat(0x2fd8c8,.3),
-  beamPinkMat:additiveMat(0xe8c476,.24),
+  circleBeamGeo:new THREE.CylinderGeometry(.02,.05,6.4,8,1,true),
+  beamCyanMat:additiveMat(0x2fd8c8,.14),
+  beamPinkMat:additiveMat(0xe8c476,.12),
   circlePillarGeo:new THREE.CylinderGeometry(6.7,7.45,7.2,40,1,true),
   circlePillarMat:additiveMat(0x2fd8c8,0),
   meteorShellMat:additiveMat(0xff6a1a,.2),
@@ -12705,11 +12705,11 @@ function castMagicCircle(target=null,charge=1){
   const runes=new THREE.Group(); const runeMeshes=[];
   for(let i=0;i<20;i++){
     const a=i/20*Math.PI*2;
-    const kit=cloneMagicPiece('SigilShard',.95);
+    const kit=cloneMagicPiece('SigilShard',.6);
     const rune=kit||mesh(skillAssets.circleRuneGeo,i%2?mats[4]:mats[3],0,0,0);
-    rune.position.set(Math.cos(a)*7.15,kit?.34:.06,Math.sin(a)*7.15);
+    rune.position.set(Math.cos(a)*7.15,kit?.2:.06,Math.sin(a)*7.15);
     rune.rotation.y=Math.atan2(Math.cos(a),Math.sin(a));
-    rune.userData.baseScale=kit?.95:1;
+    rune.userData.baseScale=kit?.6:1;
     rune.scale.setScalar(.001); rune.castShadow=false;
     runes.add(rune); runeMeshes.push(rune);
   }
@@ -12727,7 +12727,7 @@ function castMagicCircle(target=null,charge=1){
   const sealShards=new THREE.Group();
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2;
-    const shard=cloneMagicPiece('SoulShard',.85)||
+    const shard=cloneMagicPiece('SoulShard',.55)||
       mesh(skillAssets.soulShardGeo,i%2?skillAssets.soulShardPinkMat:skillAssets.soulShardCyanMat,0,0,0);
     shard.position.set(Math.cos(a)*7.15,2.3,Math.sin(a)*7.15);
     shard.userData.baseY=2.3;
@@ -12748,10 +12748,10 @@ const dome=mesh(skillAssets.soulDomeGeo,new THREE.ShaderMaterial({transparent:tr
 side:THREE.FrontSide,blending:THREE.AdditiveBlending,
 uniforms:{uAlpha:{value:0},uColor:{value:new THREE.Color(0x2fd8c8)},uGold:{value:new THREE.Color(0xe8c476)}},
 vertexShader:'varying vec3 vN; varying vec3 vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-fragmentShader:'precision highp float; uniform float uAlpha; uniform vec3 uColor; uniform vec3 uGold; varying vec3 vN; varying vec3 vW; void main(){ vec3 v=normalize(cameraPosition-vW); float fres=pow(1.0-abs(dot(normalize(vN),v)),2.6); float a=uAlpha*(.12+fres*1.15); if(a<.003) discard; gl_FragColor=vec4(mix(uColor,uGold,fres*.55),a); }'}),0,.05,0);
+fragmentShader:'precision highp float; uniform float uAlpha; uniform vec3 uColor; uniform vec3 uGold; varying vec3 vN; varying vec3 vW; void main(){ vec3 v=normalize(cameraPosition-vW); float fres=pow(1.0-abs(dot(normalize(vN),v)),1.8); float a=uAlpha*(.25+fres*1.4); if(a<.003) discard; gl_FragColor=vec4(mix(uColor,uGold,fres*.55),a); }'}),0,.05,0);
   dome.scale.setScalar(.94);
   dome.castShadow=false; dome.receiveShadow=false; g.add(dome);
-  if(typeof spawnSigil==='function'){ spawnSigil(center,R*.98,0x1fbfae,2.7,.96,8); spawnSigil(center,R*.64,0xe8c476,2.35,.72,8); }
+  if(typeof spawnSigil==='function'){ spawnSigil(center,R*.98,0x1fbfae,1.6,.6,8); spawnSigil(center,R*.64,0xe8c476,1.4,.42,8); }
   scene.add(g);
   magicCircles.push({obj:g,rings,runes,runeMeshes,beams,pillar,sealShards,pillars,dome,mats,
     center,R,t:0,phase:'charge',spiral:0,drawMark:0,
@@ -12776,10 +12776,10 @@ function updateMagicCircles(dt){
     c.obj.rotation.y-=dt*.28;
     if(c.pillars) c.pillars.rotation.y+=dt*(c.phase==='charge'?.5:2.2);
     if(c.phase==='charge'){
-      c.mats[0].opacity=.3; c.mats[1].opacity=.3; c.mats[2].opacity=.1;
+      c.mats[0].opacity=.14; c.mats[1].opacity=.12; c.mats[2].opacity=.03;
       c.mats[3].opacity=1; c.mats[4].opacity=1;
       const k=clamp(c.t/1.32,0,1);
-      if(c.dome) c.dome.material.uniforms.uAlpha.value=.035+k*.075; c.pillar.material.opacity=.012+k*.028;
+      if(c.dome) c.dome.material.uniforms.uAlpha.value=.08+k*.14; c.pillar.material.opacity=0;
       const step=Math.floor(k*4);
       if(step>c.drawMark){ c.drawMark=step; if(sfx.circleDraw) sfx.circleDraw(c.center,step); }
       c.rings.forEach(ring=>{
@@ -12817,7 +12817,7 @@ function updateMagicCircles(dt){
         fx.motes(c.center.clone().setY(1),0x2fd8c8,30,7.4,10,.48,1.1);
         fx.runes(c.center.clone().setY(1.2),0xffd76a,26,7,9,.58,1.15);
         fx.smoke(c.center.clone().setY(1.2),18,3.6,5,1.35,2,0x8a7a68);
-        fx.glow(c.center.clone().setY(2.2),0x2fd8c8,5.2,.5,.42);
+        fx.glow(c.center.clone().setY(2.2),0x2fd8c8,3.2,.5,.3);
         shockwave(c.center,0x2fd8c8,10.8,.8,.14);
         shockwave(c.center,0xe8c476,7.8,.62,.22);
         ribbonRing(c.center.clone(),c.R*.92,0x2fd8c8,.72,.3,2.4,10);
@@ -12825,22 +12825,22 @@ function updateMagicCircles(dt){
         ribbonRadial(c.center,c.R+1.3,0xe8c476,8,.5,.26,2.7,.55);
         groundGrid.set(c.center,c.R*.7,GROUND.soul,16,1);
         groundGrid.set(c.center,c.R*.45,GROUND.scorched,12,.7);
-        if(c.soulCombo){ fx.runes(c.center.clone().setY(1.4),0x9d5cff,30,7,9,.6,1.2);
-          shockwave(c.center,0x9d5cff,c.R+4,.9,.3); }
+        if(c.soulCombo){ fx.runes(c.center.clone().setY(1.4),0xe8c476,30,7,9,.6,1.2);
+          shockwave(c.center,0xe8c476,c.R+4,.9,.3); }
         impactWorld(c.center,c.R+2,1.15,'soul');
         director.impact({hitStop:.07,slow:.18,slowScale:.45,fov:3.6,shake:1.05,
           desat:.42,dir:c.center.clone().sub(player.obj.position),
-          flash:.52,duck:.5,ear:.42});
+          flash:.28,duck:.5,ear:.42});
         director.releaseSky();
         sfx.circleBlast(c.center);
         aoeDamage(c.center,c.R,c.dmg||138,3.4,'circle');
       }
     }else{
       const fade=Math.max(0,1-c.t*1.05);
-      c.mats[0].opacity=.3*fade; c.mats[1].opacity=.3*fade; c.mats[2].opacity=.1*fade;
+      c.mats[0].opacity=.14*fade; c.mats[1].opacity=.12*fade; c.mats[2].opacity=.03*fade;
       c.mats[3].opacity=fade; c.mats[4].opacity=fade;
-      if(c.dome) c.dome.material.uniforms.uAlpha.value=.11*fade;
-      c.pillar.material.opacity=Math.max(0,.04-c.t*.04);
+      if(c.dome) c.dome.material.uniforms.uAlpha.value=.22*fade;
+      c.pillar.material.opacity=0;
       c.rings.forEach((ring,i)=>{ ring.obj.position.y=.04+c.t*(1.2+i*.45); ring.obj.material.opacity=Math.max(0,1-c.t*1.05); });
       if(Math.random()<.7)
         fx.motes(c.center.clone().setY(.4),Math.random()<.5?0x2fd8c8:0xe8c476,2,3.2,5.4,.42,.9);
@@ -13990,7 +13990,7 @@ const billows=(()=>{
     }};
 })();
 ext.billows=billows;
-/* One quad SDF sigils. */
+/* SDF sigils. */
 const sigilPool=[];
 function makeSigil(){
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -14027,11 +14027,11 @@ max((1.0-smoothstep(.1,.18,abs(cell2.y-.5)))*step(abs(cell2.x),.55)*step(2.0,mod
 *step(abs(cell2.x),.75)*step(abs(cell2.y),.9);
         float diamond=smoothstep(.05,.018,abs(abs(q.x)+abs(q.y)-.3));
         float pulse=.85+.3*sin(time*5.0-r*7.0);
-        float ink=clamp(ring*.82+poly*.75+spokes*.55+runes*1.45+runes2*1.15+diamond*.7,0.0,1.35)*draw*pulse;
-        float disc=(1.0-smoothstep(.9,1.0,r))*.42*draw;
+        float ink=clamp(ring*.82+poly*.75+spokes*.55+runes*1.45+runes2*1.15+diamond*.7,0.0,.95)*draw*pulse;
+        float disc=(1.0-smoothstep(.7,1.0,r))*.15*draw;
         float outA=max(disc,clamp(ink,0.0,1.0))*alpha;
         if(outA<.02) discard;
-        vec3 outC=mix(vec3(.03,.14,.16),color*(.85+ink*.55),clamp(ink*1.6,0.0,1.0));
+        vec3 outC=mix(vec3(.03,.14,.16),color*(.8+ink*.3),clamp(ink*1.6,0.0,1.0));
         gl_FragColor=vec4(outC,outA);
       }`
 });
@@ -16590,7 +16590,7 @@ function animate(){
       const k=(t*.22+ripple.userData.phase)%1;
       ripple.visible=fountainAlive;
       ripple.scale.setScalar(.7+k*2.9);
-      ripple.material.opacity=(1-k)*.3;
+      ripple.material.opacity=.14+(1-k)*.5;
     });
   }
   if(world.userData.fountainSurface){
@@ -16601,8 +16601,8 @@ function animate(){
   if(world.userData.fountainCrowns) world.userData.fountainCrowns.forEach(crown=>{
     const k=(t*.9+crown.userData.phase)%1;
     crown.visible=fountainAlive;
-    crown.scale.setScalar(.75+k*.85);
-    crown.material.opacity=(1-k)*.55;
+    crown.scale.setScalar(.8+k*.7);
+    crown.material.opacity=.85-k*.55;
   });
   if(world.userData.fountainGem){
     world.userData.fountainGem.rotation.y+=dt*1.8;
