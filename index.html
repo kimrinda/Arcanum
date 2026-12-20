@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>ARCANUM</title>
-<meta name="description" content="Explore a walled kingdom as a skeleton mage, face waves of monsters, unlock nineteen spells, and duel a rival in your browser." />
+<meta name="description" content="Explore a walled kingdom as a skeleton mage, face waves of monsters, unlock twenty spells, and duel a rival in your browser." />
 <meta name="theme-color" content="#7ec3ee" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./assets/icons/icon-192.png" />
@@ -17,7 +17,7 @@
   #game{position:fixed;inset:0}
   canvas{display:block;image-rendering:auto}
   .hud{position:fixed;z-index:5;pointer-events:none}
-  #top{top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  #top{top:calc(10px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));right:calc(66px + env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .plate{position:relative;padding:9px 18px 10px 14px;color:#fff;
     background:linear-gradient(105deg,rgba(10,6,28,.88),rgba(43,22,84,.72) 72%,rgba(10,6,28,.25));
     border-left:3px solid var(--gold);
@@ -34,7 +34,7 @@
     font-weight:700;letter-spacing:.14em;color:var(--gold2)}
   #stats small{display:block;margin-top:2px;font-family:system-ui,sans-serif;
     font-size:10px;font-weight:800;letter-spacing:.16em;color:#d9d1ff}
-  #bars{left:14px;bottom:16px;width:min(300px,34vw);padding:11px 14px 12px;
+  #bars{left:calc(12px + env(safe-area-inset-left,0px));top:58px;bottom:auto;width:min(232px,28vw);padding:7px 12px 8px 10px;
     background:linear-gradient(105deg,rgba(8,5,24,.86),rgba(35,18,72,.62));
     border-left:3px solid var(--gold);
     clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
@@ -49,7 +49,7 @@
   .bar i{display:block;height:100%;width:100%;transition:width .16s ease-out}
   #hp i{background:linear-gradient(90deg,#c81e4a,#ff5a3c 58%,#ffb03a)}
   #mp i{background:linear-gradient(90deg,#315fe8,#7b3ff2 55%,#e04fd0)}
-  #combo{right:20px;bottom:104px;text-align:right;font-family:Georgia,serif;
+  #combo{right:20px;bottom:30px;text-align:right;font-family:Georgia,serif;
     font-size:clamp(22px,4vw,40px);font-weight:700;letter-spacing:.08em;color:var(--gold2);
     text-shadow:0 0 22px rgba(255,154,60,.75),0 3px 12px #000;transform:rotate(-2deg);
     opacity:0;transition:opacity .2s}
@@ -99,7 +99,7 @@
     transition:filter .16s,transform .16s}
   #start:hover{filter:brightness(1.1) drop-shadow(0 0 18px rgba(255,190,80,.55))}
   .card .fineprint{margin-top:15px;font-size:11px;font-weight:700;letter-spacing:.12em;color:#bdb1e8}
-  #settings-btn{position:fixed;z-index:12;right:14px;top:84px;width:44px;height:44px;
+  #settings-btn{position:fixed;z-index:12;right:calc(12px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:44px;height:44px;
     display:grid;place-items:center;border:1px solid rgba(232,196,118,.72);border-radius:50%;
     color:var(--gold2);background:radial-gradient(circle at 35% 30%,rgba(121,231,255,.28),rgba(16,9,40,.94) 68%);
     box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 18px rgba(0,0,0,.45)}
@@ -125,26 +125,18 @@
   .letterbox{position:fixed;left:0;right:0;height:0;background:#000;z-index:7;transition:height .45s cubic-bezier(.7,0,.2,1)}
   #lb-top{top:0}#lb-bottom{bottom:0}
   body.focus-bars .letterbox{height:11vh}
-  #skills{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    display:flex;flex-wrap:nowrap;gap:6px;pointer-events:none;white-space:nowrap;width:min(864px,97vw)}
-  .skill{--accent:#ff8a3c;position:relative;flex:1 1 0;min-width:0;width:68px;height:76px;overflow:hidden;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    color:#fff;cursor:pointer;pointer-events:auto;
-    background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 58%),
-    linear-gradient(165deg,rgba(35,20,78,.94),rgba(8,5,24,.96));
-    border:1px solid color-mix(in srgb,var(--accent) 72%,#e8c476);
-    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
-    box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 0 22px rgba(0,0,0,.5)}
-  .skill:nth-child(2){--accent:#79e7ff}.skill:nth-child(3){--accent:#2fd8c8}.skill:nth-child(4){--accent:#ffb03a}.skill:nth-child(5){--accent:#9d5cff}
-  .skill svg{width:31px;height:31px;fill:none;stroke:var(--accent);stroke-width:2.2;
+  #skills{position:fixed;z-index:6;left:calc(12px + env(safe-area-inset-left,0px));top:134px;display:flex;flex-wrap:nowrap;gap:5px;pointer-events:none;white-space:nowrap;width:min(508px,52vw)}
+  .skill{--accent:#ff8a3c;position:relative;flex:1 1 0;min-width:0;height:66px;overflow:visible;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding-top:11px;color:#fff;cursor:pointer;pointer-events:auto;background:none;border:0;box-shadow:none}
+  .skill::before{content:"";position:absolute;left:50%;top:0;width:46px;height:46px;transform:translateX(-50%);border-radius:50%;border:1.5px solid var(--brass);background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--accent) 38%,transparent),rgba(18,14,10,.88) 72%);box-shadow:inset 0 0 0 3px rgba(0,0,0,.55),0 5px 14px rgba(0,0,0,.42)}
+  .skill:nth-child(2){--accent:#79e7ff}.skill:nth-child(3){--accent:#2fd8c8}.skill:nth-child(4){--accent:#ffb03a}.skill:nth-child(5){--accent:#7c3aed}
+  .skill svg{position:relative;z-index:1;width:24px;height:24px;fill:none;stroke:var(--accent);stroke-width:2.2;
     stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px var(--accent))}
-  .skill .name{font-size:8.5px;font-weight:1000;letter-spacing:.13em;white-space:nowrap}
-  .skill .cost{font-size:9px;font-weight:900;letter-spacing:.08em;color:#bcd7ff;white-space:nowrap}
-  .skill .key{position:absolute;left:5px;top:5px;min-width:18px;padding:2px 4px;text-align:center;
+  .skill .name{margin-top:13px;font-size:7.5px;font-weight:300;letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 5px #000}
+  .skill .cost{font-size:7px;font-weight:300;letter-spacing:.06em;color:#cfe6ff;white-space:nowrap;opacity:.82;text-shadow:0 1px 5px #000}
+  .skill .key{position:absolute;z-index:2;left:1px;top:-2px;width:15px;height:15px;padding:1px 0;text-align:center;
     background:rgba(0,0,0,.58);border:1px solid rgba(232,196,118,.65);color:var(--gold2);
     font-size:9px;font-weight:1000}
-  .skill .cd{position:absolute;left:0;right:0;bottom:0;height:0%;background:rgba(0,0,0,.68);
-    border-top:2px solid var(--gold)}
+  .skill .cd{position:absolute;z-index:1;left:50%;top:0;width:46px;height:46px;transform:translateX(-50%);border-radius:50%;background:conic-gradient(rgba(0,0,0,.72) calc(var(--cd,0)*1turn),transparent 0);pointer-events:none}
   .skill.ready{filter:brightness(1.14) drop-shadow(0 0 13px color-mix(in srgb,var(--accent) 62%,transparent))}
   .skill.nomana{opacity:.48;filter:saturate(.45)}
   #crosshair{position:fixed;left:50%;top:50%;z-index:6;width:26px;height:26px;
@@ -160,7 +152,7 @@
   #hurt{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse,transparent 45%,rgba(255,0,60,.5));opacity:0}
   #spell-flash{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,.96),rgba(255,190,90,.55) 42%,transparent 78%)}
   .skill.charging{filter:brightness(1.45) drop-shadow(0 0 18px var(--accent));transform:translateY(-3px) scale(1.05)}
-  .skill .charge-ring{position:absolute;inset:3px;pointer-events:none;opacity:0;
+  .skill .charge-ring{position:absolute;z-index:2;left:50%;top:-2px;width:50px;height:50px;transform:translateX(-50%);border-radius:50%;pointer-events:none;opacity:0;
     background:conic-gradient(var(--accent) calc(var(--charge,0)*1turn),transparent 0);
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
     mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
@@ -171,7 +163,7 @@
   @keyframes denyShake{25%{transform:translateX(-3px)}55%{transform:translateX(3px)}80%{transform:translateX(-2px)}}
   .skill.ready-pulse{animation:readyPulse .55s}
   @keyframes readyPulse{40%{filter:brightness(1.9) drop-shadow(0 0 22px var(--accent));transform:translateY(-4px)}}
-  #active-spell{position:fixed;z-index:6;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #active-spell{position:fixed;z-index:6;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translateX(-50%);padding:5px 16px;color:var(--gold2);font-family:Georgia,serif;
     font-size:16px;font-weight:700;letter-spacing:.1em;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap}
   #active-spell.show{opacity:1}
@@ -279,7 +271,7 @@
   #boot-bar{width:min(420px,82vw);height:10px;margin:18px auto;border:1px solid rgba(232,196,118,.7);background:rgba(0,0,0,.55)}
   #boot-bar i{display:block;height:100%;width:18%;background:linear-gradient(90deg,#315fe8,#e04fd0,#ffb03a);transition:width .25s}
   #boot-retry{padding:11px 22px;border:1px solid var(--gold);color:var(--gold2);background:rgba(255,255,255,.08);font-weight:1000;letter-spacing:.14em}
-  #tutorial-hint{position:fixed;z-index:9;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);max-width:min(620px,88vw);padding:8px 16px;text-align:center;color:#fff;background:linear-gradient(165deg,rgba(24,13,52,.92),rgba(8,5,24,.88));border:1px solid rgba(121,231,255,.55);font-size:12px;font-weight:900;letter-spacing:.08em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tutorial-hint{position:fixed;z-index:9;left:50%;bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);max-width:min(620px,88vw);padding:8px 16px;text-align:center;color:#fff;background:linear-gradient(165deg,rgba(24,13,52,.92),rgba(8,5,24,.88));border:1px solid rgba(121,231,255,.55);font-size:12px;font-weight:900;letter-spacing:.08em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #device-prompt{position:fixed;z-index:9;right:16px;top:132px;padding:5px 9px;color:#bcd7ff;background:rgba(8,5,24,.72);border:1px solid rgba(121,231,255,.4);font-size:10px;font-weight:900;letter-spacing:.12em;pointer-events:none}
   #draw-layer{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .15s}
   body.drawing #draw-layer{opacity:1}
@@ -301,7 +293,7 @@
   .loadout-slot b{display:block;color:var(--cyan);font-size:13px;margin-bottom:4px}
   #grimoire-detail{min-height:58px;padding:11px 13px;border-left:3px solid var(--gold);background:rgba(255,255,255,.055);font-size:13px;line-height:1.5;color:#e9e4ff}
 
-  #grimoire-panel{width:min(1040px,97vw);background:
+  #grimoire-panel{width:min(980px,92vw);max-height:86dvh;background:
     radial-gradient(circle at 18% 8%,rgba(121,231,255,.16),transparent 34%),
     radial-gradient(circle at 86% 18%,rgba(255,122,217,.14),transparent 36%),
     linear-gradient(165deg,rgba(31,17,66,.98),rgba(7,4,22,.99))}
@@ -365,16 +357,16 @@
   #profile-import-file{display:none}
   #update-prompt{position:fixed;z-index:30;left:50%;top:46px;transform:translateX(-50%);padding:8px 12px;border:1px solid var(--gold);color:#fff;background:rgba(8,5,24,.94);font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 6px 22px rgba(0,0,0,.35)}
   #update-prompt button{margin-left:10px;padding:7px 11px;border:1px solid var(--gold);color:#2a1503;background:linear-gradient(180deg,#ffe9ad,#d99a45);font-weight:1000}
-  .skill.selected{outline:2px solid rgba(255,240,189,.9);outline-offset:2px}
-  .skill .clip{position:absolute;right:5px;top:5px;padding:2px 4px;background:rgba(0,0,0,.58);border:1px solid rgba(255,176,58,.7);color:#ffd76a;font-size:9px;font-weight:1000}
+  .skill.selected::before{outline:2px solid rgba(255,240,189,.9);outline-offset:2px}
+  .skill .clip{position:absolute;z-index:2;right:0;top:-2px;padding:2px 4px;background:rgba(0,0,0,.58);border:1px solid rgba(255,176,58,.7);color:#ffd76a;font-size:9px;font-weight:1000}
   body.left-handed #touch{flex-direction:row-reverse}
-  body.left-handed #bars{left:auto;right:14px}
+  body.left-handed #bars{left:auto;right:12px}body.left-handed #skills{left:auto;right:12px;flex-direction:row-reverse}body.left-handed #top{flex-direction:row-reverse;left:66px;right:12px}
   body.left-handed #settings-btn{right:auto;left:14px}
   body.left-handed #settings-panel{right:auto;left:14px}
   body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   #top,#bars,#combo{transform:scale(var(--hud-scale));transform-origin:top left}
   #stats{transform-origin:top right}
-  #skills{transform:translateX(-50%) scale(var(--hud-scale));transform-origin:bottom center}
+  #skills{transform:scale(var(--hud-scale));transform-origin:top left}body.left-handed #skills{transform-origin:top right}
   .tbtns button,#stick{transform:scale(var(--touch-scale))}
   @media (max-height:520px){
     .panel{padding:15px;max-height:96dvh}
@@ -497,12 +489,7 @@
   .setting-row label{color:#3a2c1c}
   .setting-row output{color:#7a1f24}
   #stats-content b{color:#7a1f24}
-  #skills{gap:7px;padding:7px 10px;background:linear-gradient(180deg,rgba(28,23,18,.92),rgba(16,12,9,.94));
-    border:1px solid var(--brass);box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6);
-    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
-  .skill{border-radius:50%;border:2px solid var(--brass);
-    background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--accent) 34%,#241e19),#171310 72%);
-    box-shadow:inset 0 0 0 3px rgba(0,0,0,.65),inset 0 0 18px rgba(0,0,0,.7)}
+  #skills{background:none;border:0;box-shadow:none}
   .skill svg{stroke:var(--bone);filter:drop-shadow(0 2px 3px #000)}
   .skill .name{color:#e6dbc2;font-family:Georgia,serif}
   .skill .cost{color:#bcd7e8}
@@ -568,23 +555,22 @@
   #stats{padding:6px 12px 7px 20px;font-size:clamp(13px,1.7vw,17px);
     background:linear-gradient(255deg,rgba(12,14,26,.78),rgba(38,34,52,.55) 72%,rgba(12,14,26,.12))}
   #stats small{font-size:9px;color:#e8f2ff}
-  #bars{width:min(248px,30vw);padding:8px 14px 9px 11px;bottom:14px;
+  #bars{width:min(232px,28vw);padding:7px 12px 8px 10px;
     background:linear-gradient(105deg,rgba(12,14,26,.78),rgba(38,34,52,.52))}
   .bar{height:9px}
-  #skills{width:min(726px,94vw);gap:5px;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
-  .skill{height:64px;background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 58%),
-    linear-gradient(165deg,rgba(24,24,40,.88),rgba(10,12,24,.92))}
-  .skill svg{width:26px;height:26px}
-  .skill .name{font-size:8px}
-  .skill .cost{font-size:8.5px;color:#cfe6ff}
-  #boss-hud{top:60px;width:min(460px,64vw)}
+  #skills{width:min(508px,52vw);gap:5px}
+  .skill{height:66px;background:none}
+  .skill svg{width:24px;height:24px}
+  .skill .name{font-size:7.5px;font-weight:300}
+  .skill .cost{font-size:7px;font-weight:300;color:#cfe6ff}
+  #boss-hud{top:54px;width:min(420px,38vw)}
   #boss-bar{height:8px}#boss-stagger{height:5px}
-  #combo{bottom:88px;font-size:clamp(18px,3vw,30px)}
-  #active-spell{bottom:calc(82px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  #combo{bottom:30px;font-size:clamp(18px,3vw,30px)}
+  #active-spell{bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     padding:4px 14px;font-size:12px;background:linear-gradient(105deg,rgba(12,14,26,.72),rgba(38,34,52,.5));
     border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
   #compass{position:fixed;z-index:5;left:50%;top:8px;transform:translateX(-50%);
-    width:min(300px,42vw);height:30px;overflow:hidden;pointer-events:none;
+    width:min(260px,34vw);height:28px;overflow:hidden;pointer-events:none;
     color:#fff8dc;font-size:12.5px;font-weight:900;letter-spacing:.16em;line-height:26px;
     background:linear-gradient(180deg,rgba(10,14,28,.72),rgba(10,14,28,.42));
     border:1px solid rgba(232,196,118,.55);border-radius:4px;
@@ -680,7 +666,7 @@
 
   
   #top, #bars, #combo, #skills, #stick, .tbtns button { transform: none; }
-  #skills { transform: translateX(-50%); }
+  #skills { transform: none; }
 
   /* Top row: title plate left, wave plate right, gear in its own rail. */
   #top {
@@ -718,10 +704,10 @@
 
   /* Vitality plate: compact, top left, clear of boss and joystick. */
   #bars {
-    top: calc(54px + var(--safe-t));
+    top: calc(50px + var(--safe-t));
     bottom: auto;
     left: calc(8px + var(--safe-l));
-    width: 192px;
+    width: 176px;
     padding: 7px 12px 7px 10px;
   }
   body.left-handed #bars {
@@ -742,9 +728,10 @@
   #device-prompt { display: none !important; }
 
   #boss-hud {
-    top: calc(54px + var(--safe-t));
-    width: min(440px, 42vw);
+    top: calc(50px + var(--safe-t));
+    width: min(300px, 34vw);
   }
+  #compass { width: min(190px, 26vw); top: calc(8px + var(--safe-t)); }
   #boss-hud .boss-name { font-size: 12px; letter-spacing: .22em; white-space: nowrap; }
   #boss-bar { height: 8px; margin-top: 4px; }
   #boss-stagger { height: 5px; margin-top: 3px; }
@@ -801,43 +788,36 @@
   body.left-handed .tbtns button { direction: ltr; }
 
   #skills {
-    left: var(--zone-center);
-    bottom: calc(8px + var(--safe-b));
-    width: min(560px, calc(100vw - var(--zone-l) - var(--zone-r)));
-    gap: 4px;
-    padding: 6px;
+    left: calc(8px + var(--safe-l));
+    right: auto;
+    top: calc(128px + var(--safe-t));
+    bottom: auto;
+    width: min(430px, 58vw);
+    gap: 3px;
+    padding: 0;
   }
-  .skill {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    height: var(--skill-h);
-    gap: 1px;
-  }
-  .skill svg { width: 22px; height: 22px; flex: 0 0 auto; }
-  .skill .name { font-size: 7px; letter-spacing: .02em; line-height: 1.1; }
-  .skill .cost { font-size: 7px; letter-spacing: .02em; line-height: 1.1; }
-  .skill .key {
-    left: 2px;
-    top: 2px;
-    min-width: 14px;
-    padding: 1px 2px;
-    font-size: 8px;
-  }
-  .skill .clip { right: 2px; top: 2px; padding: 1px 2px; font-size: 8px; }
+  body.left-handed #skills { left: auto; right: calc(8px + var(--safe-r)); }
+  .skill { flex: 1 1 0; width: auto; min-width: 0; height: 56px; gap: 0; padding-top: 9px; }
+  .skill::before,.skill .cd { width: 38px; height: 38px; }
+  .skill .charge-ring { width: 42px; height: 42px; }
+  .skill svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  .skill .name { margin-top: 10px; font-size: 6.5px; font-weight: 300; letter-spacing: .02em; line-height: 1.1; }
+  .skill .cost { display: none; }
+  .skill .key { left: 0; top: -2px; width: 13px; height: 13px; padding: 0; font-size: 8px; }
+  .skill .clip { right: 0; top: -2px; padding: 1px 2px; font-size: 8px; }
 
   #active-spell {
-    left: var(--zone-center);
-    bottom: calc(82px + var(--safe-b));
-    max-width: calc(100vw - var(--zone-l) - var(--zone-r));
+    left: 50%;
+    bottom: calc(18px + var(--safe-b));
+    max-width: 52vw;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 12px;
     padding: 4px 12px;
   }
   #tutorial-hint {
-    left: var(--zone-center);
-    bottom: calc(112px + var(--safe-b));
+    left: 50%;
+    bottom: calc(54px + var(--safe-b));
     max-width: min(520px, calc(100vw - var(--zone-l) - var(--zone-r)));
     font-size: 11px;
     padding: 7px 12px;
@@ -1045,8 +1025,8 @@
     gap: 5px;
     flex-basis: 152px;
   }
-  #skills { gap: 3px; padding: 5px; }
-  #bars { width: 172px; }
+  #skills { gap: 2px; padding: 0; width: min(410px, 58vw); }
+  #bars { width: 168px; }
   #boss-hud { width: min(380px, 40vw); }
 }
 
@@ -1162,7 +1142,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.7.9</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.8.0</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1197,7 +1177,7 @@
 <div id="overlay">
   <div class="card">
     <div class="eyebrow">THE WALLED KINGDOM</div><h1>ARCANUM</h1><h2>A SKELETON IN THE KINGDOM</h2><div class="rule"></div>
-    <p>You are a skeleton mage in a walled kingdom. Explore the castle streets, forest, river, bridge, and ruins. Break the kingdom with magic, survive the monster waves, master nineteen spells, and face a rival skeleton mage.</p>
+    <p>You are a skeleton mage in a walled kingdom. Explore the castle streets, forest, river, bridge, and ruins. Break the kingdom with magic, survive the monster waves, master twenty spells, and face a rival skeleton mage.</p>
     <div class="keys">
       <span>WASD to move</span><span>Mouse to look and aim</span><span>Tap or hold click: Grave Shard, your default damage skill</span>
       <span>Hold 1 Fireball</span><span>Hold 2 Lightning Spear</span><span>Hold 3 to aim Magic Circle</span>
@@ -1205,7 +1185,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.9</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.8.0</p>
   </div>
 </div>
 
@@ -1363,7 +1343,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.7.9';
+const ARCANUM_VERSION='2.8.0';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -5010,7 +4990,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
   rig.orb.position.y=2.34+Math.sin(t*3.1)*.018+crystalBoost*.035;
   rig.light.intensity=3.5+manaK*4.5+crystalBoost*13;
   rig.light.color.set(activePose.name.includes('Fire')||activePose.name==='meteorCast'?0xff8a3c:
-    activePose.name==='novaCast'?0xb45cff:0x2fd8c8);
+    activePose.name==='novaCast'?0x6d28d9:0x2fd8c8);
   rig.stridePhase=phase*Math.PI*2;
   actor.obj.userData.walkPhase=rig.stridePhase;
   actor.obj.userData.castAnim=Math.max(0,(actor.obj.userData.castAnim||0)-dt*2.6);
@@ -9231,7 +9211,7 @@ function pondImpact(pos,radius=8,power=1,element='shock'){
   }else{
     fx.motes(center.clone().setY(center.y+.35),element==='soul'?0xb45cff:0x9fd8ff,
       30,3.8,5.5,.42,.9);
-    shockwave(center,element==='soul'?0xb45cff:0x9fd8ff,site.radius*1.65,.72,.13);
+    shockwave(center,element==='soul'?0x6d28d9:0x9fd8ff,site.radius*1.65,.72,.13);
   }
   return true;
 }
@@ -10987,7 +10967,7 @@ const sfx = {
     this.noise({dur:1.4,vol:.05,f0:500,f1:2400,type:'bandpass',kind:'pink',bus:'music',reverb:.4});
   },
   novaLayer(){
-    [261.6,392,523.2,784].forEach((f,i)=>this.tone({type:'sine',f0:f,dur:2.6,vol:.045,delay:i*.14,bus:'music',reverb:.7,echo:.22,attack:.3}));
+    [196,293.7,392,587.3].forEach((f,i)=>this.tone({type:'sine',f0:f,dur:2.4,vol:.04,delay:i*.14,bus:'music',reverb:.68,echo:.2,attack:.3}));
   },
   spatial(pos){
     if(!pos||typeof player==='undefined') return {pan:0,gain:1};
@@ -11434,15 +11414,15 @@ const sfx = {
     this.playSample('soul_nova',{vol:.5,bus:'spell',pos,reverb:.58,echo:.18});
     this.staffWhoosh();
     this.duck(.3,.9);
-    this.noise({dur:.8,vol:.25,f0:500,f1:6800,type:'bandpass',kind:'pink',bus:'spell',pos,reverb:.55});
-    this.tone({type:'sine',f0:180,f1:720,dur:.72,vol:.17,bus:'spell',pos,reverb:.55});
-    [659.3,987.8,1318.5,1975.5].forEach((f,i)=>
-      this.tone({type:'triangle',f0:f,dur:.85,vol:.062,delay:.08+i*.07,bus:'spell',pos,reverb:.7,echo:.18}));
-    this.tone({f0:74,f1:32,dur:1.0,vol:.36,delay:.12,bus:'impact',pos,reverb:.55});
+    this.noise({dur:.72,vol:.18,f0:320,f1:3600,type:'bandpass',kind:'pink',bus:'spell',pos,reverb:.52});
+    this.tone({type:'sine',f0:110,f1:392,dur:.78,vol:.16,bus:'spell',pos,reverb:.55});
+    [392,587.3,784,1174.7].forEach((f,i)=>
+      this.tone({type:'triangle',f0:f,dur:.8,vol:.045,delay:.08+i*.07,bus:'spell',pos,reverb:.68,echo:.16}));
+    this.tone({f0:62,f1:28,dur:1.05,vol:.34,delay:.12,bus:'impact',pos,reverb:.52});
   },
   domainWave(pos=null){
-    this.noise({dur:.42,vol:.14,f0:700,f1:5200,type:'bandpass',bus:'spell',pos,reverb:.55});
-    this.tone({type:'triangle',f0:880,f1:440,dur:.38,vol:.055,bus:'spell',pos,reverb:.6});
+    this.noise({dur:.38,vol:.1,f0:420,f1:2800,type:'bandpass',bus:'spell',pos,reverb:.52});
+    this.tone({type:'triangle',f0:587.3,f1:293.7,dur:.36,vol:.045,bus:'spell',pos,reverb:.58});
   },
   meteorFall(pos=null){
     this.duck(.38,1.25);
@@ -11898,7 +11878,7 @@ function updateSkillBar(){
     const item=skillEls[name];
     const cd=state.skillCd[name]||0;
     const pct=s.cd?Math.round(clamp(cd/s.cd*100,0,100)):0;
-    if(pct!==item.last){item.cdEl.style.height=pct+'%';item.last=pct;}
+    if(pct!==item.last){item.cdEl.style.setProperty('--cd',pct/100);item.last=pct;}
     const ready=cd<=0&&player.mana>=s.cost, nomana=player.mana<s.cost;
     if(ready!==item.ready){
       item.el.classList.toggle('ready',ready);
@@ -12133,15 +12113,15 @@ const skillAssets={
   meteorSkyRingGeo:new THREE.RingGeometry(6.7,7.15,64),
   meteorSkyRingMats:[additiveMat(0xff8a3c,.7),additiveMat(0xff5533,.65),additiveMat(0xffd76a,.6)],
   soulDomeGeo:new THREE.SphereGeometry(8.6,36,18,0,Math.PI*2,0,Math.PI*.52),
-  soulDomeMat:new THREE.MeshBasicMaterial({color:0x2e7f9e,transparent:true,opacity:.07,
+  soulDomeMat:new THREE.MeshBasicMaterial({color:0x24104f,transparent:true,opacity:.055,
     side:THREE.FrontSide,blending:THREE.AdditiveBlending,depthWrite:false}),
   soulRingGeo:new THREE.RingGeometry(8.18,8.6,64),
-  soulRingMat:additiveMat(0x8a5cff,.5),
+  soulRingMat:additiveMat(0x5b2ee5,.34),
   soulShardGeo:new THREE.OctahedronGeometry(.34,0),
-  soulShardCyanMat:glow(0x79e7ff,2.4),
+  soulShardCyanMat:glow(0x67e8f9,1.9),
   soulShardPinkMat:glow(0xe8c476,2),
   soulMoteGeo:new THREE.OctahedronGeometry(.24,0),
-  soulMoteMat:glow(0xb45cff,2.8),
+  soulMoteMat:glow(0x6d28d9,1.65),
 };
 const plantedSpears=[], soulDomains=[], soulMotes=[];
 const CAST_GRAMMAR={
@@ -12149,7 +12129,7 @@ const CAST_GRAMMAR={
   spear:{name:'LIGHTNING SPEAR',state:'charging',max:.86,pose:'chargeSpear',color:0x7ae7ff,overcharge:true},
   circle:{name:'MAGIC CIRCLE',state:'steering',max:2.15,pose:'circleCast',color:0x2fd8c8},
   meteor:{name:'METEOR FALL',state:'pouring',max:1.9,pose:'meteorCast',color:0xff5533},
-  nova:{name:'SOUL NOVA',state:'choosing',max:1.05,pose:'novaCast',color:0x9d5cff},
+  nova:{name:'SOUL NOVA',state:'choosing',max:1.05,pose:'novaCast',color:0x6d28d9},
 };
 const castState={kind:null,t:0,active:false,state:'idle',charge:0,reserved:0,
   target:new THREE.Vector3(),softLock:null,scanT:0,fxT:0,overT:0,committing:null,source:null};
@@ -13020,19 +13000,19 @@ function castSoulNova(mode='domain',charge=1){
   setSkeletonPose('novaCast',1.05,charge);
   const center=player.obj.position.clone(); center.y=groundHeightAt(center.x,center.z);
   if(mode==='burst'){
-    groundGrid.set(center,5.6,GROUND.soul,8,.9);
-    fx.motes(center.clone().setY(1.4),0x9d5cff,58,9,8,.58,1.1);
-    fx.runes(center.clone().setY(.8),0x9d5cff,26,7,5,.58,1.05);
-    fx.glow(center.clone().setY(2),0x9d5cff,8.5,.5,.62);
+    groundGrid.set(center,5.6,GROUND.soul,6,.62);
+    fx.motes(center.clone().setY(1.4),0x6d28d9,34,7,6,.42,.85);fx.motes(center.clone().setY(1.2),0x67e8f9,16,6,5,.34,.75);
+    fx.runes(center.clone().setY(.8),0xa5f3fc,18,6,4,.46,.9);
+    fx.glow(center.clone().setY(2),0x5b2ee5,5.4,.38,.42);
     for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
-      spawnMagicProp('SoulShard',center.clone().add(new THREE.Vector3(Math.cos(a)*3.4,1.7,Math.sin(a)*3.4)),1.05,1.15,2.6,0,.35); }
-    shockwave(center,0x9d5cff,9.2,.72,.18);
-    shockwave(center,0x79e7ff,6.8,.55,.28);
-    ribbonSpiral(center.clone(),4.6,5.2,0x8a5cff,.75,.15,1.8);
-    ribbonRadial(center,6.2,0x79e7ff,8,.55,.3,2.2,.8);
+      spawnMagicProp('SoulShard',center.clone().add(new THREE.Vector3(Math.cos(a)*3.4,1.45,Math.sin(a)*3.4)),.82,1.05,2.2,0,.28); }
+    shockwave(center,0x6d28d9,8.6,.62,.16);
+    shockwave(center,0x67e8f9,6.2,.48,.24);
+    ribbonSpiral(center.clone(),4.2,5.6,0x5b2ee5,.72,.075,2.35);ribbonSpiral(center.clone(),3.1,4.6,0x67e8f9,.58,.045,2.8);
+    ribbonRadial(center,5.8,0x67e8f9,7,.48,.16,2.2,.62);
     impactWorld(center,8.5,.95,'soul');
     director.impact({hitStop:.045,slow:.2,slowScale:.45,fov:2.6,shake:.72,
-      desat:.35,flash:.3,duck:.36,ear:.24});
+      desat:.22,flash:.16,duck:.34,ear:.2});
     sfx.nova(center);
     aoeDamage(center,6.8,124,5.2,'nova');
     return true;
@@ -13045,25 +13025,25 @@ function castSoulNova(mode='domain',charge=1){
   const shards=[];
   for(let i=0;i<12;i++){
     const kitShard=cloneMagicPiece('SoulShard',.95);
-    const shard=kitShard||mesh(skillAssets.soulShardGeo,i%2?skillAssets.soulShardPinkMat:skillAssets.soulShardCyanMat,0,1.6,0);
+    const shard=kitShard||mesh(skillAssets.soulShardGeo,skillAssets.soulShardCyanMat,0,1.6,0);
     shard.userData.kit=!!kitShard;
     shard.castShadow=false; group.add(shard); shards.push(shard);
   }
   group.scale.setScalar(.15);
   scene.add(group);
   soulDomains.push({obj:group,dome,ring,shards,center:center.clone(),radius:7.4+charge*1.2,t:0,dur:4.2+charge*1.4,waveT:.18,paintT:0,angle:0,element:kingdomWorld.at(center)===GROUND.burning?'fire':kingdomWorld.at(center)===GROUND.cracked?'stone':'soul'});
-  groundGrid.set(center,7.8,GROUND.soul,9,.9);
-  fx.motes(center.clone().setY(1.4),0x9d5cff,52,8,7,.55,1.15);
-  fx.motes(center.clone().setY(1.4),0x79e7ff,34,7,6,.48,1.05);
-  fx.runes(center.clone().setY(.7),0x79e7ff,24,6,4,.58,1.1);
-  fx.glow(center.clone().setY(2),0x9d5cff,8,.55,.68);
-  shockwave(center,0x9d5cff,10.5,.82,.18);
-  shockwave(center,0x79e7ff,7.6,.62,.28);
-  ribbonSpiral(center.clone(),5.6,6.4,0x8a5cff,.9,.16,2);
-  ribbonRing(center.clone(),6.8,0x79e7ff,.8,.32,1.8,11);
+  groundGrid.set(center,7.8,GROUND.soul,7,.62);
+  fx.motes(center.clone().setY(1.4),0x6d28d9,32,7,6,.42,.9);
+  fx.motes(center.clone().setY(1.4),0x67e8f9,22,6,5,.36,.85);
+  fx.runes(center.clone().setY(.7),0xa5f3fc,18,5,4,.46,.95);
+  fx.glow(center.clone().setY(2),0x5b2ee5,5.2,.42,.46);
+  shockwave(center,0x6d28d9,9.6,.7,.16);
+  shockwave(center,0x67e8f9,7,.54,.24);
+  ribbonSpiral(center.clone(),5,6.8,0x5b2ee5,.86,.08,2.5);ribbonSpiral(center.clone(),3.7,5.4,0x67e8f9,.66,.045,3);
+  ribbonRing(center.clone(),6.4,0x67e8f9,.68,.14,1.8,11);
   director.anticipate({sky:.48,tint:0x1d0d38,pose:'novaCast',dur:1.05,charge:1});
   director.impact({hitStop:.05,slow:.3,slowScale:.42,fov:3,shake:.78,
-    desat:.4,flash:.36,duck:.42,ear:.3});
+    desat:.26,flash:.2,duck:.4,ear:.26});
   if(sfx.novaLayer) sfx.novaLayer();
   sfx.nova(center);
   aoeDamage(center,7.4+charge*1.2,92,3.6,'nova');
@@ -13084,12 +13064,12 @@ function updateSoulDomains(dt){
     const scale=(.15+.85*(1-Math.pow(1-grow,3)))*Math.max(.08,collapse);
     domain.center.lerp(player.obj.position.clone().setY(0),Math.min(1,dt*1.45));
     domain.paintT-=dt;
-    if(domain.paintT<=0){ domain.paintT=.55; groundGrid.set(domain.center,7.4,GROUND.soul,7,.72); }
+    if(domain.paintT<=0){ domain.paintT=.7; groundGrid.set(domain.center,7.4,GROUND.soul,5.5,.52); }
     domain.obj.position.copy(domain.center);
     const radiusScale=domain.radius/8.6;
     domain.obj.scale.set(scale*radiusScale,scale*(0.72+grow*.28),scale*radiusScale);
-    domain.dome.material.opacity=.085*collapse+Math.sin(domain.t*5)*.014;
-    domain.ring.material.opacity=.78*collapse;
+    domain.dome.material.opacity=.052*collapse+Math.sin(domain.t*5)*.008;
+    domain.ring.material.opacity=.42*collapse;
     domain.ring.rotation.z+=dt*1.4;
     domain.shards.forEach((shard,i)=>{
       const a=domain.angle+i/12*Math.PI*2;
@@ -13102,15 +13082,15 @@ function updateSoulDomains(dt){
     if(Math.random()<.72){
       const a=rand(0,Math.PI*2), r=rand(1,domain.radius*.9);
       fx.motes(domain.center.clone().add(new THREE.Vector3(Math.cos(a)*r,rand(.3,2.8),Math.sin(a)*r)),
-        Math.random()<.55?0x9d5cff:0x79e7ff,2,.7,2.2,.46,.95);
+        Math.random()<.5?0x6d28d9:0x67e8f9,1,.6,1.9,.34,.8);
     }
     domain.waveT-=dt;
     if(domain.waveT<=0&&domain.t<domain.dur-.5){
       domain.waveT=.82;
-      shockwave(domain.center,0x9d5cff,domain.radius+1.4,.72,.2);
-      shockwave(domain.center,0x79e7ff,domain.radius*.72,.55,.3);
-      ribbonRing(domain.center.clone(),domain.radius*.88,0x8a5cff,.6,.1,1.5,10);
-      fx.runes(domain.center.clone().setY(.8),0x9d5cff,12,5,4,.52,.9);
+      shockwave(domain.center,0x6d28d9,domain.radius+1.1,.62,.18);
+      shockwave(domain.center,0x67e8f9,domain.radius*.72,.48,.26);
+      ribbonRing(domain.center.clone(),domain.radius*.88,0x5b2ee5,.54,.055,1.5,10);
+      fx.runes(domain.center.clone().setY(.8),0xa5f3fc,10,4.5,4,.42,.8);
       sfx.domainWave(domain.center);
       [...enemies].forEach(e=>{
         const away=e.obj.position.clone().sub(domain.center).setY(0);
@@ -13119,7 +13099,7 @@ function updateSoulDomains(dt){
           if(d>.01) knockEnemy(e,away.normalize(),clamp(domain.radius-d,1,3.8)*.9);
           damageEnemy(e,(d<4?58:40)*(domain.element==='fire'?1.22:1),true,'nova');
           if(domain.element==='fire') kingdomWorld.applyHeat(e.obj.position,1.6,.45,'domain');
-          spawnLightning(domain.center.clone().setY(2),e.obj.position.clone().setY(1.5),0xb45cff,.3,.42);
+          spawnLightning(domain.center.clone().setY(2),e.obj.position.clone().setY(1.5),0x67e8f9,.26,.36);
         }
       });
     }
@@ -13129,13 +13109,13 @@ function updateSoulDomains(dt){
       if(d<domain.radius&&e.domainCd<=0){
         e.domainCd=.72;
 damageEnemy(e,13,false,'nova');
-        fx.sparks(e.obj.position.clone().setY(1.3),0xb45cff,8,4,4,.34,.55);
+        fx.sparks(e.obj.position.clone().setY(1.3),0x67e8f9,6,3.5,3.5,.3,.48);
       }
     });
     if(domain.t>=domain.dur){
-      fx.motes(domain.center.clone().setY(1.6),0x9d5cff,46,8,7,.55,1.15);
-      fx.runes(domain.center.clone().setY(.8),0x79e7ff,20,6,5,.55,1);
-      shockwave(domain.center,0x9d5cff,9.5,.75,.2);
+      fx.motes(domain.center.clone().setY(1.6),0x6d28d9,28,7,6,.42,.9);fx.motes(domain.center.clone().setY(1.3),0x67e8f9,14,5,4,.34,.75);
+      fx.runes(domain.center.clone().setY(.8),0xa5f3fc,14,5,4,.44,.85);
+      shockwave(domain.center,0x6d28d9,8.8,.64,.18);
       director.releaseSky();
       scene.remove(domain.obj);
       domain.dome.material.dispose(); domain.ring.material.dispose();
@@ -13150,7 +13130,7 @@ damageEnemy(e,13,false,'nova');
     mote.vel.multiplyScalar(Math.exp(-dt*2.1));
     mote.obj.position.addScaledVector(mote.vel,dt);
     mote.obj.rotation.y+=dt*7;
-    if(Math.random()<.65) fx.motes(mote.obj.position,0x9d5cff,1,.35,.8,.36,.55);
+    if(Math.random()<.5) fx.motes(mote.obj.position,0x67e8f9,1,.3,.7,.3,.48);
     if(mote.obj.position.distanceTo(player.obj.position.clone().setY(2.1))<.75||mote.t>3.2){
       player.mana=clamp(player.mana+7,0,player.maxMana);
       fx.motes(player.obj.position.clone().setY(2.1),0x79e7ff,10,2.4,3,.42,.8);
@@ -13402,7 +13382,7 @@ const SPELL_DEFS={
   spear:{name:'Lightning Spear',short:'SPEAR',cost:20,cd:3,color:0x7ae7ff,accent:'#7ae7ff',role:'Pierce',verb:'Tap or hold charge',desc:'A piercing spear plants, then calls a sky bolt.',icon:'M28 3 10 28h11l-4 17 20-27H25z'},
   circle:{name:'Magic Circle',short:'CIRCLE',cost:35,cd:8,color:0x2fd8c8,accent:'#2fd8c8',role:'Control',verb:'Hold to steer, release to lock',desc:'A seal that slows, pulls, and blasts enemies inside.',icon:'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38zM24 13a11 11 0 1 0 0 22 11 11 0 0 0 0-22z'},
   meteor:{name:'Meteor Fall',short:'METEOR',cost:60,cd:12,color:0xffb03a,accent:'#ffb03a',role:'Burst',verb:'Tap small, hold to gather and steer',desc:'A falling rock that cracks and burns the kingdom.',icon:'M27 25 8 6M33 23 20 4M38 27l-7-20M22 27l7-5 9 4 3 10-6 8H23l-7-7z'},
-  nova:{name:'Soul Nova',short:'NOVA',cost:45,cd:9,color:0x9d5cff,accent:'#9d5cff',role:'Domain',verb:'Tap burst, hold domain',desc:'A soul burst or a moving domain that returns mana.',icon:'M24 17a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 2v8M24 38v8M2 24h8M38 24h8'},
+  nova:{name:'Soul Nova',short:'NOVA',cost:45,cd:9,color:0x6d28d9,accent:'#7c3aed',role:'Domain',verb:'Tap burst, hold domain',desc:'A soul burst or a moving domain that returns mana.',icon:'M24 17a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 2v8M24 38v8M2 24h8M38 24h8'},
   gravechill:{name:'Gravechill',short:'CHILL',cost:18,cd:5,color:0xa8e8ff,accent:'#a8e8ff',role:'Control',verb:'Hold to pour frost',desc:'Pour a freezing cone. Burning ground turns to steam and wet stone.',unlock:'Reach wave 3',icon:'M24 4v40M8 12l32 24M40 12L8 36M24 4l-6 7M24 4l6 7M24 44l-6-7M24 44l6-7'},
   kingsgale:{name:'Kingsgale',short:'GALE',cost:16,cd:5,color:0xb8ffd8,accent:'#7dffb0',role:'Push',verb:'Tap gust, hold wide gust',desc:'Push enemies and carry fire downwind. Wall impacts stagger.',unlock:'Reach wave 3',icon:'M6 16h24a7 7 0 1 0-7-7M4 26h32a7 7 0 1 1-7 7M8 36h18'},
   rootbound:{name:'Rootbound',short:'ROOTS',cost:20,cd:7,color:0x7dff8a,accent:'#7dff8a',role:'Sustain',verb:'Hold to pour regrowth',desc:'Restore scorched ground, grow roots, and bind small enemies.',unlock:'Earn a combo badge or reach wave 6',icon:'M24 42V24M24 24C14 24 9 17 8 7c11 1 17 6 18 15M24 20c8 0 13-5 14-14-10 1-15 5-16 12M14 42c3-6 7-8 10-8s7 2 10 8'},
@@ -13767,7 +13747,7 @@ function updateWorldUniforms(dt,t){
   for(let i=0;i<4;i++) WorldUniforms.spellLampPos.value[i].w*=Math.exp(-dt*2.2);
   if(castState.active) setSpellLamp(0,getStaffTip(),CAST_GRAMMAR[castState.kind].color,7,1);
   if(projectiles[0]) setSpellLamp(1,projectiles[0].obj.position,projectiles[0].color||0xffffff,8,1);
-  if(soulDomains[0]) setSpellLamp(2,soulDomains[0].center.clone().setY(2),0x9d5cff,soulDomains[0].radius,1);
+  if(soulDomains[0]) setSpellLamp(2,soulDomains[0].center.clone().setY(2),0x6d28d9,soulDomains[0].radius,1);
   if(state.meteor) setSpellLamp(3,state.meteor.obj.position,0xff8a3c,13,1);
 }
 const leafDabs=(()=>{
@@ -14283,13 +14263,13 @@ function spellSound(kind,pos,power=1){
   sfx.init();
   if(!sfx.allow('spell-'+kind,95)) return;
   const def=SPELL_DEFS[kind];
-  const base={gravechill:720,kingsgale:260,rootbound:330,ember:880,hexwall:520,cyclone:190,
+  const base={gravechill:520,kingsgale:260,rootbound:330,ember:880,hexwall:520,cyclone:190,
     teeth:110,chains:620,starfall:980,oathline:1400,gravefall:180,hollow:90,ancestor:75,still:660,violet:540}[kind]||440;
   sfx.tone({type:kind==='kingsgale'||kind==='cyclone'?'sine':'triangle',f0:base,f1:base*(kind==='gravefall'?.45:1.7),
     dur:.45+power*.35,vol:.1+power*.07,bus:'spell',pos,reverb:.45,echo:.18});
   sfx.noise({dur:.35+power*.3,vol:.07+power*.06,f0:base*2,f1:base*.5,kind:kind==='teeth'||kind==='ancestor'?'brown':'pink',
     bus:'spell',pos,reverb:.35});
-  if(kind==='gravechill') sfx.iceCrack(pos,.7+power*.5);
+  if(kind==='gravechill'){ sfx.iceCrack(pos,.85+power*.55); sfx.noise({dur:.34,vol:.09,f0:6800,f1:1800,type:'highpass',kind:'pink',bus:'spell',pos,reverb:.42}); }
   else if(kind==='kingsgale'||kind==='cyclone')
     sfx.noise({dur:.7,vol:.12*power,f0:420,f1:2600,type:'bandpass',kind:'pink',bus:'world',pos,reverb:.4});
   else if(kind==='rootbound') sfx.creak(pos,1.2);
@@ -14454,6 +14434,7 @@ function executeUnlockSpell(kind,charge,target,held){
   setSkeletonPose('cast',.65,charge);
   director.anticipate({sky:.18,tint:0x140d30,pullback:kind==='ancestor'?3:kind==='gravefall'?2:0.7,pose:'cast',dur:.65,charge});
   if(kind==='gravechill'||kind==='kingsgale'||kind==='rootbound'){
+    if(!castState.pourTicks){ castState.extTick=0; updatePourSpell(kind,.12); }
     banner(def.name.toUpperCase(),kind==='gravechill'?'The ground freezes.':kind==='kingsgale'?'The kingdom wind answers.':'Roots reclaim the stone.');
     return true;
   }
@@ -14638,13 +14619,13 @@ function updatePourSpell(kind,dt){
   center.y=groundHeightAt(center.x,center.z);
   castState.extTick=(castState.extTick||0)-dt;
   if(castState.extTick>0) return;
-  castState.extTick=.12;
+  castState.extTick=.12; castState.pourTicks=(castState.pourTicks||0)+1;
   const drain=kind==='rootbound'?5.2:6.2;
   player.mana=Math.max(0,player.mana-drain*.12);
   if(player.mana<=0){ releaseCast(kind); return; }
   fx.motes(getStaffTip(),def.color,5,2,2,.42,.5);
-  spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.18,.18,kind==='gravechill'?.17:.1,true,{opacity:kind==='gravechill'?.6:.35,taper:1});
-  if(kind==='gravechill') ribbonFan(origin,dir,range*.92,0x4fc8ff,5,.44,.34,.21,.38,.66);
+  spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.18,kind==='gravechill'?.13:.18,kind==='gravechill'?.16:.1,true,{opacity:kind==='gravechill'?.78:.35,taper:1});
+  if(kind==='gravechill'){ ribbonFan(origin,dir,range*.96,0x7ddcff,7,.5,.44,.17,.2,.72); ribbonFan(origin,dir,range*.82,0xe0f7ff,5,.38,.36,.085,.28,.46); }
   else if(kind==='kingsgale') ribbonFan(origin,dir,range,0xd8ffe8,5,.6,.46,.26,1.9);
   else ribbonFan(origin,dir,range*.85,0x7dd95e,5,.46,.4,.3,.3);
   if(kind==='gravechill'){
@@ -14655,9 +14636,9 @@ function updatePourSpell(kind,dt){
       e.slowT=Math.max(e.slowT||0,1.5); e.extSlowFactor=.48;
       damageEnemy(e,burning?13:8,false,'gravechill');
     });
-    fx.motes(center.clone().setY(1),def.color,7,5,3,.24,.8);
-    if(Math.random()<.12) spawnSigil(center,2.2,0xbfeaff,.7,.35,6);
-    if(Math.random()<.3){const ix=center.x+rand(-1.6,1.6),iz=center.z+rand(-1.6,1.6);spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.4,.75),1.4,0);}
+    fx.motes(center.clone().setY(1),0xa5f3fc,9,5,3,.22,.72);fx.runes(center.clone().setY(.45),0xe0f7ff,5,4,2.4,.34,.62);
+    if(Math.random()<.2) spawnSigil(center,2.4,0xa5f3fc,.65,.3,6);
+    for(let i=-1;i<=1;i++){const a=Math.atan2(dir.x,dir.z)+i*.28,d=range*(.42+Math.abs(i)*.13)+rand(-.4,.4),ix=origin.x+Math.sin(a)*d,iz=origin.z+Math.cos(a)*d;spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.34,.58),1.15,0,rand(-.08,.08));}
     if(burning){ fx.smoke(center.clone().setY(1.4),18,3,4,1.25,1.8,0xd8e8ff); kingdomWorld.applyWet(center,5,.8); }
     torches.forEach(torch=>{ if(torch.pos.distanceTo(center)<6) torch.lit=0; });
     reactiveProps.forEach(prop=>{ if(prop.obj.position.distanceTo(center)<6) prop.burning=0; });
@@ -14697,7 +14678,7 @@ function updatePourSpell(kind,dt){
     if(Math.random()<.55) spawnMagicProp('RootSegment',
       center.clone().add(new THREE.Vector3(rand(-3,3),0,rand(-3,3))),rand(.8,1.4),4,0);
   }
-  if(Math.random()<.5)ribbonRing(center.clone(),3.2,def.color,.45,.07,.7,8);spellSound(kind,center,.45);
+  if(kind==='gravechill'||Math.random()<.5)ribbonRing(center.clone(),kind==='gravechill'?3.8:3.2,kind==='gravechill'?0xa5f3fc:def.color,.42,.055,.55,9);spellSound(kind,center,kind==='gravechill'?.62:.45);
 }
 function updateSpellEntities(dt){
   updateHoming(dt); updateBarriers(dt);
@@ -15352,7 +15333,7 @@ function updateSkillBarExtended(force=false){
     const def=SPELL_DEFS[id], el=$id(SKILLS[id].el); if(!el) return;
     const cd=state.skillCd[id]||0;
     const cdEl=el._cdEl||(el._cdEl=el.querySelector('.cd'));
-    if(cdEl) cdEl.style.height=clamp(cd/def.cd*100,0,100)+'%';
+    if(cdEl) cdEl.style.setProperty('--cd',clamp(cd/def.cd,0,1));
     const ready=cd<=0&&player.mana>=def.cost;
     const was=el.classList.contains('ready');
     el.classList.toggle('ready',ready);
@@ -15382,7 +15363,7 @@ beginCast=function(kind,source='input'){
   const grammar=CAST_GRAMMAR[kind];
   castState.kind=kind; castState.t=0; castState.charge=0; castState.overT=0;
   castState.active=true; castState.state=grammar.state; castState.source=source; castState.toggle=settings.toggleCharge;
-  castState.reserved=SKILLS[kind].cost; castState.extTick=0; castState.extMass=0;
+  castState.reserved=SKILLS[kind].cost; castState.extTick=0; castState.extMass=0; castState.pourTicks=0;
   castState.mark=0; castState.fxT=0; castState.sigilT=0;
   player.mana-=castState.reserved;
   refreshSoftLock(); refreshCastTarget();
@@ -15568,7 +15549,7 @@ castMagicCircle=function(target,charge){
 };
 castSoulNova=function(mode,charge){
   const ok=extOriginal.castSoulNova(mode,charge);
-  if(ok) spawnSigil(player.obj.position,8.4,SPELL_DEFS.nova.color,2,.9,10);
+  if(ok) spawnSigil(player.obj.position,7.2,0x67e8f9,1.25,.42,10);
   return ok;
 };
 updateEnemies=function(dt,t){
