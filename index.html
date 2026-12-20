@@ -603,7 +603,7 @@
   #compass{transition:opacity .3s}
 
 
-/* Bounded dialogs on any short screen, including a short desktop window. */
+/* Bounded dialogs. */
 @media (max-height: 560px) {
   .panel,
   #stats-panel {
@@ -1183,7 +1183,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.7.6</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.7.7</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1226,7 +1226,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.6</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.7</p>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.7.6';
+const ARCANUM_VERSION='2.7.7';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -6562,9 +6562,7 @@ function setSkeletonPose(name,dur=.55,charge=0){
   player.obj.userData.castAnim=1;
 }
 
-/* KingdomWorld: one original multi-channel ground database. Spells write
-   heat, frost, wetness, growth, cracks, soul stain, and height here.
-   Ground shading, grass, flowers, fire, trees, props, and combos read it. */
+/* KingdomWorld ground state: heat, frost, wet, growth, crack, soul, height. */
 const GROUND={normal:0,burning:1,scorched:2,cracked:3,soul:4};
 const kingdomWorld={
   cols:192, rows:160, originX:-96, originZ:-80, cell:1,
@@ -8666,9 +8664,7 @@ function updateAftermath(dt){
 }
 
 
-/* Broken world layer: groundwater crater ponds, persistent crack networks,
-   lifted earth slabs, material shards, and readable structural damage.
-   Everything is pooled. No new point lights are created here. */
+/* Broken world layer: pooled crater ponds, cracks, slabs, and shards. */
 const brokenDummy=new THREE.Object3D();
 const brokenColor=new THREE.Color();
 function makeShardPool(geometry,material,cap){
@@ -8793,7 +8789,7 @@ const crackPool=makeShardPool(new THREE.BoxGeometry(1,.05,.1),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92}),640);
 crackPool.mesh.castShadow=false; crackPool.mesh.receiveShadow=false;
 const crackColors={meteor:0xff7a2a,fire:0xff8a3c,earth:0x241a20,lightning:0xbdf3ff,
-  frost:0xd8f4ff,root:0x57a83e,soul:0xb45cff,seal:0x1f8f83,wind:0x9fd8c8,shock:0x33283e,cut:0x2c2438};
+  frost:0xeaf9ff,root:0x57a83e,soul:0x2fd8c8,seal:0x1f8f83,wind:0x9fd8c8,shock:0x33283e,cut:0x2c2438};
 function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
   const branches=Math.round(clamp(6+radius*.65,7,13));
   const color=crackColors[element]||crackColors.earth;
@@ -8811,7 +8807,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
       item.rot.set(0,-angle,0);
       item.scale=len;
       item.width=(element==='meteor'?.16:.1)*(1-s/segments*.55)*clamp(power,.6,1.8);
-      item.t=0; item.life=element==='meteor'?18:10;
+      item.t=0; item.life=element==='meteor'?18:element==='frost'||element==='soul'?4:10;
       item.active=true; item.sleeping=true;
       crackPool.mesh.setColorAt(i,brokenColor.set(s===0&&element==='meteor'?0xffd76a:color));
       brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
@@ -8826,7 +8822,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
         const branch=crackPool.items[j];
         branch.pos.set((x+bx)/2,groundHeightAt((x+bx)/2,(z+bz)/2)+.07,(z+bz)/2);
         branch.rot.set(0,-branchAngle,0); branch.scale=len*.8; branch.width=.07;
-        branch.t=0; branch.life=8; branch.active=true; branch.sleeping=true;
+        branch.t=0; branch.life=item.life; branch.active=true; branch.sleeping=true;
         crackPool.mesh.setColorAt(j,brokenColor.set(color));
         brokenDummy.position.copy(branch.pos); brokenDummy.rotation.copy(branch.rot);
         brokenDummy.scale.set(branch.scale,1,.7); brokenDummy.updateMatrix();
@@ -8908,9 +8904,7 @@ function updateSlabPool(dt){
   slabPool.mesh.visible=slabPool.items.some(item=>item.active);
 }
 
-/* Structural crack decals. A small pooled set of branching dark and glowing
-   strips follows damaged parts and faces the camera, so damage reads before
-   the part falls without repainting shared castle materials. */
+/* Structural crack decals on damaged parts. */
 const partCrackPool=[];
 const partCrackSegments=[];
 for(let s=0;s<7;s++){
@@ -8957,7 +8951,7 @@ function showPartCracks(part,element='shock'){
   if(!item) item=partCrackPool.find(entry=>!entry.part)||partCrackPool[0];
   item.part=part; item.element=element;
   const colors={fire:0xff7a2a,meteor:0xff8a3c,frost:0xbfeaff,lightning:0xbdf3ff,
-    soul:0xb45cff,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,seal:0x1f8f83,shock:0x3a4450};
+    soul:0x2fd8c8,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,seal:0x1f8f83,shock:0x3a4450};
   for(let s=0;s<partCrackSegments.length;s++)
     partCrackMesh.setColorAt(item.index*partCrackSegments.length+s,
       brokenColor.set(colors[element]||colors.shock));
@@ -11794,7 +11788,7 @@ addEventListener('keydown',e=>{
       cancelled=true; cancelCast('cancelled');
     }
   });
-  el.addEventListener('pointerup',e=>{e.preventDefault(); const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind; if(!cancelled) releaseCast(kind);});
+  el.addEventListener('pointerup',e=>{e.preventDefault(); const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind; castState.suppress=null; if(!cancelled) releaseCast(kind);});
   el.addEventListener('pointercancel',()=>{ const kind=el.dataset.activeKind||el.dataset.spell||fallbackKind; if(castState.kind===kind) cancelCast('cancelled'); });
 });
 document.getElementById('cast-cancel').addEventListener('pointerdown',e=>{e.preventDefault();cancelCast('cancelled');});
@@ -11803,7 +11797,7 @@ addEventListener('keyup',e=>{
   if(e.code==='Space') releaseJump();
   if(e.code==='KeyF') player.ward=false;
   const kind=skillKeys[e.code];
-  if(kind){
+  if(kind){castState.suppress=null;
     releaseCast(kind);
     const next=Object.entries(skillKeys).find(([code])=>keys[code]);
     if(next) beginCast(next[1],'keyboard');
@@ -12042,7 +12036,7 @@ function endBoltCharge(fire){
   if(boltCharge.visual) boltCharge.visual.group.visible=false;
   sfx.stopCharge();
   if(!fire&&charge>.12&&sfx.fizzle) sfx.fizzle();
-  document.getElementById('active-spell').classList.remove('show');
+  const l=document.getElementById('active-spell'); l.classList.remove('show'); l.textContent=''; l.style.opacity='0';
   if(fire) tryCast(charge);
 }
 function updateBoltInput(rawDt){
@@ -12073,7 +12067,7 @@ function updateBoltInput(rawDt){
   visual.ring2.rotation.set(Math.PI/1.7,-boltCharge.t*2.3,.5);
   visual.ringMat.color.set(charge>=1?0xffd76a:0x63e6d8);
   visual.ring2.material.color.set(charge>=1?0x63e6d8:0xe8c476);
-  label.classList.add('show');
+  label.style.opacity=''; label.classList.add('show');
   boltCharge.fxT-=rawDt;
   if(boltCharge.fxT<=0){
     boltCharge.fxT=1/17;
@@ -12210,7 +12204,7 @@ const skillAssets={
   soulDomeMat:new THREE.MeshBasicMaterial({color:0x2e7f9e,transparent:true,opacity:.07,
     side:THREE.FrontSide,blending:THREE.AdditiveBlending,depthWrite:false}),
   soulRingGeo:new THREE.RingGeometry(8.18,8.6,64),
-  soulRingMat:additiveMat(0x9d5cff,.8),
+  soulRingMat:additiveMat(0x8a5cff,.5),
   soulShardGeo:new THREE.OctahedronGeometry(.34,0),
   soulShardCyanMat:glow(0x79e7ff,2.4),
   soulShardPinkMat:glow(0xe8c476,2),
@@ -12318,11 +12312,11 @@ function refreshCastTarget(){
 function showCastHud(kind){
   const label=$('active-spell');
   label.textContent=CAST_GRAMMAR[kind].name+(kind==='nova'?'  TAP BURST / HOLD DOMAIN':'');
-  label.classList.add('show');
+  label.style.opacity=''; label.classList.add('show');
   if(IS_TOUCH) $('cast-cancel').classList.remove('hidden');
 }
 function hideCastHud(){
-  $('active-spell').classList.remove('show');
+  const l=$('active-spell'); l.classList.remove('show'); l.textContent=''; l.style.opacity='0';
   $('cast-cancel').classList.add('hidden');
 }
 function chargeMilestone(kind){
@@ -12372,6 +12366,8 @@ function endCastVisual(){
   castState.active=false; castState.kind=null; castState.t=0; castState.charge=0;
   castState.state='idle'; castState.reserved=0; castState.wallT=0; castState.softLock=null;
   castPreview.group.visible=false; castPreview.marker.visible=false;
+  if(castState.previewSigil){castState.previewSigil.active=false;castState.previewSigil.obj.visible=false;castState.previewSigil=null;}
+  sigilPool.forEach(s=>{if(s.active&&s.alpha<=.3){s.active=false;s.obj.visible=false;}});
   hideCastHud(); document.body.classList.remove('focus-bars');
   sfx.stopCharge();
   director.releaseSky();
@@ -12462,7 +12458,7 @@ function updateCast(dt){
     if(kind==='circle'||kind==='meteor'){
       castState.sigilT=(castState.sigilT||0)-1/42;
       if(castState.sigilT<=0){ castState.sigilT=.8;
-        spawnSigil(castState.target,radius,color,.7,.28,8); }
+        castState.previewSigil=spawnSigil(castState.target,radius,color,.7,.28,8); }
     }
     if(kind==='nova')
       fx.motes(player.obj.position.clone().setY(1.2),color,2,3.2,3,.46,.8);
@@ -13092,13 +13088,13 @@ function castSoulNova(mode='domain',charge=1){
   if(mode==='burst'){
     groundGrid.set(center,5.6,GROUND.soul,8,.9);
     fx.motes(center.clone().setY(1.4),0x9d5cff,58,9,8,.58,1.1);
-    fx.runes(center.clone().setY(.8),0xff7ad9,26,7,5,.58,1.05);
+    fx.runes(center.clone().setY(.8),0x9d5cff,26,7,5,.58,1.05);
     fx.glow(center.clone().setY(2),0x9d5cff,8.5,.5,.62);
     for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
       spawnMagicProp('SoulShard',center.clone().add(new THREE.Vector3(Math.cos(a)*3.4,1.7,Math.sin(a)*3.4)),1.05,1.15,2.6,0,.35); }
     shockwave(center,0x9d5cff,9.2,.72,.18);
     shockwave(center,0x79e7ff,6.8,.55,.28);
-    ribbonSpiral(center.clone(),4.6,5.2,0x9d5cff,.75,.36,1.8);
+    ribbonSpiral(center.clone(),4.6,5.2,0x8a5cff,.75,.15,1.8);
     ribbonRadial(center,6.2,0x79e7ff,8,.55,.3,2.2,.8);
     impactWorld(center,8.5,.95,'soul');
     director.impact({hitStop:.045,slow:.2,slowScale:.45,fov:2.6,shake:.72,
@@ -13125,11 +13121,11 @@ function castSoulNova(mode='domain',charge=1){
   groundGrid.set(center,7.8,GROUND.soul,9,.9);
   fx.motes(center.clone().setY(1.4),0x9d5cff,52,8,7,.55,1.15);
   fx.motes(center.clone().setY(1.4),0x79e7ff,34,7,6,.48,1.05);
-  fx.runes(center.clone().setY(.7),0xff7ad9,24,6,4,.58,1.1);
+  fx.runes(center.clone().setY(.7),0x79e7ff,24,6,4,.58,1.1);
   fx.glow(center.clone().setY(2),0x9d5cff,8,.55,.68);
   shockwave(center,0x9d5cff,10.5,.82,.18);
   shockwave(center,0x79e7ff,7.6,.62,.28);
-  ribbonSpiral(center.clone(),5.6,6.4,0x9d5cff,.9,.38,2);
+  ribbonSpiral(center.clone(),5.6,6.4,0x8a5cff,.9,.16,2);
   ribbonRing(center.clone(),6.8,0x79e7ff,.8,.32,1.8,11);
   director.anticipate({sky:.48,tint:0x1d0d38,pose:'novaCast',dur:1.05,charge:1});
   director.impact({hitStop:.05,slow:.3,slowScale:.42,fov:3,shake:.78,
@@ -13179,7 +13175,7 @@ function updateSoulDomains(dt){
       domain.waveT=.82;
       shockwave(domain.center,0x9d5cff,domain.radius+1.4,.72,.2);
       shockwave(domain.center,0x79e7ff,domain.radius*.72,.55,.3);
-      ribbonRing(domain.center.clone(),domain.radius*.88,0x9d5cff,.6,.28,1.5,10);
+      ribbonRing(domain.center.clone(),domain.radius*.88,0x8a5cff,.6,.1,1.5,10);
       fx.runes(domain.center.clone().setY(.8),0x9d5cff,12,5,4,.52,.9);
       sfx.domainWave(domain.center);
       [...enemies].forEach(e=>{
@@ -14138,7 +14134,7 @@ function spawnRibbon(from,to,color=0xcdf6ff,life=.32,jitter=.55,width=.16,beam=f
   item.obj.material.color.set(color); item.obj.material.opacity=item.opacity; item.obj.visible=true;
   writeRibbon(item); return item;
 }
-/* Shaped ribbon language shared by the spell kit. All original staging. */
+/* Shaped spell ribbons. */
 function ribbonRadial(center,radius,color,count=7,life=.5,width=.3,arc=2.2,y=.5){
   for(let i=0;i<count;i++){
     const a=i/count*Math.PI*2+rand(-.18,.18);
@@ -14153,7 +14149,7 @@ function ribbonRing(center,radius,color,life=.55,width=.26,height=1.1,segments=9
     const a1=i/segments*Math.PI*2, a2=(i+1)/segments*Math.PI*2;
     const from=center.clone().add(new THREE.Vector3(Math.cos(a1)*radius,height,Math.sin(a1)*radius));
     const to=center.clone().add(new THREE.Vector3(Math.cos(a2)*radius,height,Math.sin(a2)*radius));
-    spawnRibbon(from,to,color,life,.12,width,true,{arc:.5,taper:0,opacity:.8});
+    spawnRibbon(from,to,color,life,.12,width,true,{arc:.5,taper:0,opacity:.55});
   }
 }
 function ribbonSpiral(center,radius,height,color,life=.7,width=.3,turns=1.6){
@@ -14165,7 +14161,7 @@ function ribbonSpiral(center,radius,height,color,life=.7,width=.3,turns=1.6){
       Math.cos(a1)*radius*(1-k1*.35),.4+k1*height,Math.sin(a1)*radius*(1-k1*.35)));
     const to=center.clone().add(new THREE.Vector3(
       Math.cos(a2)*radius*(1-k2*.35),.4+k2*height,Math.sin(a2)*radius*(1-k2*.35)));
-    spawnRibbon(from,to,color,life,.14,width,true,{taper:1,opacity:.85});
+    spawnRibbon(from,to,color,life,.14,width,true,{taper:1,opacity:.6});
   }
 }
 function ribbonFan(origin,dir,range,color,count=5,spread=.55,life=.4,width=.26,arc=1.1,opacity=.34){
@@ -14705,8 +14701,8 @@ function updatePourSpell(kind,dt){
   player.mana=Math.max(0,player.mana-drain*.12);
   if(player.mana<=0){ releaseCast(kind); return; }
   fx.motes(getStaffTip(),def.color,5,2,2,.42,.5);
-  spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.16,.18,.1,true,{opacity:.35,taper:1});
-  if(kind==='gravechill') ribbonFan(origin,dir,range*.92,0x6fb8e8,4,.32,.15,.08,.4,.18);
+  spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.18,.18,kind==='gravechill'?.17:.1,true,{opacity:kind==='gravechill'?.6:.35,taper:1});
+  if(kind==='gravechill') ribbonFan(origin,dir,range*.92,0x4fc8ff,5,.44,.34,.21,.38,.66);
   else if(kind==='kingsgale') ribbonFan(origin,dir,range,0xd8ffe8,5,.6,.46,.26,1.9);
   else ribbonFan(origin,dir,range*.85,0x7dd95e,5,.46,.4,.3,.3);
   if(kind==='gravechill'){
@@ -14719,7 +14715,7 @@ function updatePourSpell(kind,dt){
     });
     fx.motes(center.clone().setY(1),def.color,7,5,3,.24,.8);
     if(Math.random()<.12) spawnSigil(center,2.2,0xbfeaff,.7,.35,6);
-    if(Math.random()<.14){const ix=center.x+rand(-1.6,1.6),iz=center.z+rand(-1.6,1.6);spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.28,.5),1.4,0);}
+    if(Math.random()<.3){const ix=center.x+rand(-1.6,1.6),iz=center.z+rand(-1.6,1.6);spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.4,.75),1.4,0);}
     if(burning){ fx.smoke(center.clone().setY(1.4),18,3,4,1.25,1.8,0xd8e8ff); kingdomWorld.applyWet(center,5,.8); }
     torches.forEach(torch=>{ if(torch.pos.distanceTo(center)<6) torch.lit=0; });
     reactiveProps.forEach(prop=>{ if(prop.obj.position.distanceTo(center)<6) prop.burning=0; });
@@ -15416,6 +15412,7 @@ function updateSkillBarExtended(force=false){
   });
 }
 beginCast=function(kind,source='input'){
+  if(castState.suppress===kind&&performance.now()-castState.suppressT<2500)return false;
   if(settings.toggleCharge&&castState.active&&castState.kind===kind){
     ext.suppressRelease=kind; return releaseCast(kind);
   }
@@ -15481,6 +15478,7 @@ releaseCast=function(kind){
 };
 cancelCast=function(reason='cancelled'){
   const wasActive=castState.active;
+  if(wasActive){castState.suppress=castState.kind;castState.suppressT=performance.now();}
   document.body.classList.remove('drawing'); ext.draw.active=false; renderDrawLayer();
   const ok=extOriginal.cancelCast(reason);
   if(wasActive&&ok) tutorialComplete('cancel');
@@ -16701,6 +16699,7 @@ function animate(){
     for(const k in state.skillCd) state.skillCd[k]=Math.max(0,state.skillCd[k]-dt);
     player.mana=clamp(player.mana+dt*4.6,0,player.maxMana);
     updateBoltInput(rawDt);
+    if(!castState.active&&!boltCharge.active&&$('active-spell').classList.contains('show'))hideCastHud();
     if(state.comboT>0){state.comboT-=dt; if(state.comboT<=0){state.combo=0;hud();}}
 
     /* Wave spawning */
@@ -16757,7 +16756,7 @@ function animate(){
           if(p.type==='fireball') explodeFireball(p);
           else if(p.type==='spear'){ p.plantPoint=p.obj.position.clone(); plantSpear(p); }
           else{ fx.sparks(p.obj.position,p.color,14,5,5,.34,.58);
-            fx.motes(p.obj.position,0xb45cff,7,2.8,3.4,.42,.65);
+            fx.motes(p.obj.position,p.color,7,2.8,3.4,.42,.65);
             groundGrid.set(p.obj.position,1.2,GROUND.soul,4,.7);
             if(sfx.shardHit) sfx.shardHit(p.obj.position,p.charge||0); }
           if(p.type!=='spear') scene.remove(p.obj);
@@ -16813,7 +16812,7 @@ function animate(){
         if(p.type==='fireball') explodeFireball(p);
         else if(p.type==='spear'){ p.plantPoint=p.obj.position.clone(); plantSpear(p); }
         else{ fx.sparks(p.obj.position,p.color,14,5,5,.34,.58);
-          fx.motes(p.obj.position,0xb45cff,7,2.8,3.4,.42,.65);
+          fx.motes(p.obj.position,p.color,7,2.8,3.4,.42,.65);
           shockwave(p.obj.position,p.color,1.6+(p.charge||0)*1.6,.4,.14);
           groundGrid.set(p.obj.position,1.3+(p.charge||0)*1.2,GROUND.soul,5,.8);
           if(sfx.shardHit) sfx.shardHit(p.obj.position,p.charge||0); }
@@ -16843,7 +16842,7 @@ function animate(){
           if(p.hitSet&&p.hitSet.has(e)) continue;
           if(p.hitSet) p.hitSet.add(e);
           fx.sparks(hitPoint,p.color,14+Math.round((p.charge||0)*14),5.5,5,.36,.62);
-          fx.motes(hitPoint,0xb45cff,8,3.4,4.2,.44,.7);
+          fx.motes(hitPoint,p.color,8,3.4,4.2,.44,.7);
           fx.runes(hitPoint,p.color,5,2.6,3.2,.44,.6);
           shockwave(hitPoint.clone().setY(groundHeightAt(hitPoint.x,hitPoint.z)),
             p.color,1.5+(p.charge||0)*1.8,.38,.14);
