@@ -1183,7 +1183,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.7.5</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.7.6</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1226,7 +1226,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.5</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.6</p>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.7.5';
+const ARCANUM_VERSION='2.7.6';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -2776,8 +2776,8 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
           float land=0.0;
           for(int k=0;k<6;k++){ float la=float(k)*1.0472-.787;
             float da=atan(sin(a-la),cos(a-la));
-            land+=exp(-pow(da*4.2,2.0)-pow((r-.855)*5.2,2.0)); }
-          float foam=land*(.95+.2*sin(time*5.0+a*6.0));
+            land+=exp(-pow(da*7.5,2.0)-pow((r-.855)*9.0,2.0)); }
+          float foam=land*(.72+.18*sin(time*5.0+a*6.0));
           foam+=ringWave+smoothstep(.93,1.0,r)*.12;
           vec3 col=mix(vec3(.12,.48,.7),vec3(.46,.8,.92),ripple*.32);
           col*=1.0-smoothstep(.86,1.0,r)*.34;
@@ -2799,7 +2799,7 @@ world.add(world.userData.fountainWet);
 world.userData.fountainCrowns=[];
 for(let i=0;i<6;i++){
 const a=i*Math.PI/3+.787;
-const crown=mesh(new THREE.CylinderGeometry(.6,.34,.36,28,1,true),
+const crown=mesh(new THREE.CylinderGeometry(.42,.26,.3,28,1,true),
 new THREE.MeshBasicMaterial({color:0xeaf9ff,transparent:true,opacity:.5,
 depthWrite:false,side:THREE.DoubleSide}),
 Math.cos(a)*3.6,1.3,Math.sin(a)*3.6);
@@ -3543,8 +3543,9 @@ async function loadCastleKit(){
         const gem=findMesh(clone,'Fountain_Gem')||findMesh(clone,'Gem');
         if(water){ world.userData.fountainWater=water;
           water.material=water.material.clone(); water.material.transparent=true;
-          water.material.opacity=.42; water.material.depthWrite=false; water.renderOrder=5; water.castShadow=false; }
-        if(gem){ world.userData.fountainGem=gem; gem.userData.baseY=gem.position.y; }
+          water.material.opacity=.32; water.material.depthWrite=false; water.renderOrder=5; water.castShadow=false;
+          water.material.color?.set(0x9fd8f2); water.material.emissive?.set(0x2a6d8a); water.material.emissiveIntensity=.4; }
+        if(gem){ world.userData.fountainGem=gem; gem.userData.baseY=gem.position.y; gem.castShadow=false; }
         registerCloneParts(name=>/water/.test(name)?null:
           /gem/.test(name)?'fountain gem':
           /bowl/.test(name)?'fountain bowl':
@@ -4134,7 +4135,7 @@ function buildSkeletonMage(){
   const runeBands=[];
   [.48,1.08,1.68].forEach((y,i)=>{
     const band=mesh(new THREE.TorusGeometry(.105+i*.018,.018,7,22),
-      glow(i===1?0xff7ad9:0x79e7ff,1.9),Math.sin(y*2)*.04,y,0);
+      glow(i===1?0xe8c476:0x79e7ff,1.9),Math.sin(y*2)*.04,y,0);
     band.rotation.x=Math.PI/2; band.castShadow=false; staff.add(band); runeBands.push(band);
   });
   const staffTip=new THREE.Object3D(); staffTip.position.set(.62,2.34,.02); staff.add(staffTip);
@@ -4321,7 +4322,7 @@ async function loadBlenderSkeleton(){
         mats.forEach(mat=>{
           if(!mat) return;
           if('envMapIntensity' in mat) mat.envMapIntensity=.72;
-          if(mat.name==='Crystal'&&!crystalMats.includes(mat)) crystalMats.push(mat);
+          if(mat.name==='Crystal'&&!crystalMats.includes(mat)){mat.emissive?.set(0x159a8c);mat.color?.set(0x8fe8da);crystalMats.push(mat);}
         });
       }
     });
@@ -4356,7 +4357,7 @@ async function loadBlenderSkeleton(){
     staffTip.name='StaffTip';
     staffTip.position.set(-.65,3.02,.34);
     wrapper.add(staffTip);
-    const crystalLight=new THREE.PointLight(0x8a5cff,5.5,9);
+    const crystalLight=new THREE.PointLight(0x2fd8c8,5.5,9);
     crystalLight.position.copy(staffTip.position);
     wrapper.add(crystalLight);
     let handBone=null;
@@ -4654,7 +4655,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
     const glowBoost=(charging||anim.castT>0)?1:actor.ward?.55:0;
     if(ud.crystalLight){
       ud.crystalLight.intensity=3.2+manaK*3.2+glowBoost*9;
-      ud.crystalLight.color.set(glowBoost>.8?0xb45cff:0x8a5cff);
+      ud.crystalLight.color.set(glowBoost>.8?0xe8c476:0x2fd8c8);
     }
     ud.crystalMats?.forEach(mat=>{ mat.emissiveIntensity=2.1+glowBoost*2.2+Math.sin(t*4.6)*.22; });
 
@@ -6449,7 +6450,7 @@ const fx={
   },
   debris(pos,n=16,speed=8){
     this.burst(pos,0x8a7a68,n,speed,9,.52,1.25,FX_KIND.debris,14);
-    this.burst(pos,0x8d86b5,Math.ceil(n*.55),speed*.72,7,.4,1.05,FX_KIND.debris,13);
+    this.burst(pos,0x8a94a2,Math.ceil(n*.55),speed*.72,7,.4,1.05,FX_KIND.debris,13);
   },
   inward(pos,color,n=18,radius=5,height=2.4,size=.45,life=.8,kind=FX_KIND.mote){
     n=this.countFor(n);
@@ -6930,7 +6931,7 @@ const kingdomWorld={
         }
       }
       if(this.soul[i]>70&&Math.random()<dt*1.7)
-        fx.motes(c.clone().setY(.35),0x9d5cff,1,.32,1.7,.38,.9);
+        fx.motes(c.clone().setY(.35),0x2fd8c8,1,.32,1.7,.38,.9);
       if(this.crack[i]>90&&this.heat[i]>20&&Math.random()<dt*1.2)
         fx.sparks(c.clone().setY(.22),0xff8a3c,1,.45,1.1,.28,.55);
       if(damageTick&&this.heat[i]>42){
@@ -7217,7 +7218,7 @@ const grassShader={
           vColor=mix(root,tip,position.y);
           vColor=mix(vColor,vec3(.05,.04,.04),max(scorch,crack*.8));
           vColor=mix(vColor,vec3(.82,.94,1.0),frost*.85);
-          vColor=mix(vColor,vec3(.5,.24,.85),soul*.55);
+          vColor=mix(vColor,vec3(.08,.5,.46),soul*.55);
           vColor+=vec3(1.0,.32,.05)*heat*.6;
           vColor=mix(vColor,fogColor,smoothstep(46.0,150.0,camDist)*.55);
           vGlow=step(.975,ghash(floor(groundXZ*2.0)))*position.y
@@ -8717,7 +8718,7 @@ const shardPools={
 };
 const shardPalettes={
   wood:[0x8a5a34,0x6e4528,0xa87648,0x4e3421],
-  stone:[0x8d86b5,0x6d6694,0xa49bc2,0x554e78],
+  stone:[0x8a94a2,0x6d7684,0xa4adb8,0x545e6a],
   tile:[0x9a4a3a,0x7c3a34,0xb06048,0x5f4a72],
   metal:[0xb8c2d4,0x7d8798,0xd8b46a,0x4a5264],
   crystal:[0x7ae7ff,0xff7ad9,0xb45cff,0xffd76a],
@@ -8956,7 +8957,7 @@ function showPartCracks(part,element='shock'){
   if(!item) item=partCrackPool.find(entry=>!entry.part)||partCrackPool[0];
   item.part=part; item.element=element;
   const colors={fire:0xff7a2a,meteor:0xff8a3c,frost:0xbfeaff,lightning:0xbdf3ff,
-    soul:0xb45cff,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,shock:0x241a30};
+    soul:0xb45cff,root:0x57a83e,earth:0x241a20,wind:0x9fd8c8,cut:0x2c2438,seal:0x1f8f83,shock:0x3a4450};
   for(let s=0;s<partCrackSegments.length;s++)
     partCrackMesh.setColorAt(item.index*partCrackSegments.length+s,
       brokenColor.set(colors[element]||colors.shock));
@@ -11783,7 +11784,7 @@ addEventListener('keydown',e=>{
   const el=document.getElementById(id);
   let startX=0,startY=0,cancelled=false;
   el.addEventListener('pointerdown',e=>{
-    e.preventDefault(); startX=e.clientX; startY=e.clientY; cancelled=false;
+    if(e.button>0)return; e.preventDefault(); startX=e.clientX; startY=e.clientY; cancelled=false;
     const kind=el.dataset.spell||fallbackKind; el.dataset.activeKind=kind;
     el.setPointerCapture?.(e.pointerId); beginCast(kind,'touch');
   });
@@ -11817,10 +11818,10 @@ function clearHeldInput(){
 }
 addEventListener('blur',clearHeldInput);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearHeldInput(); });
-addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('contextmenu',e=>{e.preventDefault();if(castState.active)cancelCast('cancelled');});
 addEventListener('pointerdown',e=>{if(e.button===2&&castState.active){e.stopPropagation();cancelCast('cancelled');}},true);
 addEventListener('keydown',e=>{if(e.code==='Escape'&&castState.active){e.preventDefault();e.stopPropagation();cancelCast('cancelled');}},true);
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&castState.active&&castState.source==='keyboard')cancelCast('cancelled');});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&castState.active)cancelCast('cancelled');});
 addEventListener('pointermove',e=>{
   if(document.pointerLockElement===renderer.domElement){
     applyCameraLook(e.movementX,e.movementY,.00235*settings.sensitivity);
@@ -12358,6 +12359,8 @@ function beginCast(kind,source='input'){
   castPreview.group.visible=true;
   showCastHud(kind);
   hud(true);
+  if(kind==='circle'){const w=castState.watch=(castState.watch||0)+1;
+    setTimeout(()=>{if(castState.active&&castState.kind==='circle'&&castState.watch===w)releaseCast('circle');},2650);}
   return true;
 }
 function beginCharge(kind){ return beginCast(kind); }
@@ -12367,7 +12370,7 @@ function endCastVisual(){
     if(el){ el.classList.remove('charging','aiming','overcharged'); el.style.setProperty('--charge',0); }
   }
   castState.active=false; castState.kind=null; castState.t=0; castState.charge=0;
-  castState.state='idle'; castState.reserved=0; castState.softLock=null;
+  castState.state='idle'; castState.reserved=0; castState.wallT=0; castState.softLock=null;
   castPreview.group.visible=false; castPreview.marker.visible=false;
   hideCastHud(); document.body.classList.remove('focus-bars');
   sfx.stopCharge();
@@ -14165,14 +14168,14 @@ function ribbonSpiral(center,radius,height,color,life=.7,width=.3,turns=1.6){
     spawnRibbon(from,to,color,life,.14,width,true,{taper:1,opacity:.85});
   }
 }
-function ribbonFan(origin,dir,range,color,count=5,spread=.55,life=.4,width=.26,arc=1.1){
+function ribbonFan(origin,dir,range,color,count=5,spread=.55,life=.4,width=.26,arc=1.1,opacity=.34){
   const base=Math.atan2(dir.x,dir.z);
   for(let i=0;i<count;i++){
     const a=base+(count===1?0:(i/(count-1)-.5)*spread*2);
     const from=origin.clone(); from.y+=1.1;
     const to=origin.clone().add(new THREE.Vector3(Math.sin(a)*range,0,Math.cos(a)*range));
     to.y=groundHeightAt(to.x,to.z)+.45;
-    spawnRibbon(from,to,color,life,.16,width,true,{arc,taper:1,opacity:.34});
+    spawnRibbon(from,to,color,life,.16,width,true,{arc,taper:1,opacity});
   }
 }
 function updateRibbons(dt){
@@ -14268,7 +14271,7 @@ function initPhysicsDiscipline(){
       item.kind=['stone','plank','tile'][i%3];
       item.scaleVec=item.kind==='plank'?new THREE.Vector3(1.8,.35,.7):
         item.kind==='tile'?new THREE.Vector3(1.25,.22,1.05):new THREE.Vector3(1,1,1);
-      debrisPool.mesh.setColorAt(i,new THREE.Color(item.kind==='plank'?0x8a5a32:item.kind==='tile'?0x7a2e4d:0x8d86b5));
+      debrisPool.mesh.setColorAt(i,new THREE.Color(item.kind==='plank'?0x8a5a32:item.kind==='tile'?0x7a4a3d:0x8a94a2));
       debrisPool.write(i);
     });
     if(debrisPool.mesh.instanceColor) debrisPool.mesh.instanceColor.needsUpdate=true;
@@ -14703,7 +14706,7 @@ function updatePourSpell(kind,dt){
   if(player.mana<=0){ releaseCast(kind); return; }
   fx.motes(getStaffTip(),def.color,5,2,2,.42,.5);
   spawnRibbon(getStaffTip(),center.clone().setY(1.2),def.color,.16,.18,.1,true,{opacity:.35,taper:1});
-  if(kind==='gravechill') ribbonFan(origin,dir,range*.92,0x9fd8f2,3,.34,.22,.12,.18);
+  if(kind==='gravechill') ribbonFan(origin,dir,range*.92,0x6fb8e8,4,.32,.15,.08,.4,.18);
   else if(kind==='kingsgale') ribbonFan(origin,dir,range,0xd8ffe8,5,.6,.46,.26,1.9);
   else ribbonFan(origin,dir,range*.85,0x7dd95e,5,.46,.4,.3,.3);
   if(kind==='gravechill'){
@@ -14714,9 +14717,9 @@ function updatePourSpell(kind,dt){
       e.slowT=Math.max(e.slowT||0,1.5); e.extSlowFactor=.48;
       damageEnemy(e,burning?13:8,false,'gravechill');
     });
-    fx.motes(center.clone().setY(1),def.color,7,5,3,.3,.8);
+    fx.motes(center.clone().setY(1),def.color,7,5,3,.24,.8);
     if(Math.random()<.12) spawnSigil(center,2.2,0xbfeaff,.7,.35,6);
-    if(Math.random()<.22){const ix=center.x+rand(-1.6,1.6),iz=center.z+rand(-1.6,1.6);spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.45,.8),1.6,0);}
+    if(Math.random()<.14){const ix=center.x+rand(-1.6,1.6),iz=center.z+rand(-1.6,1.6);spawnMagicProp('IceSpike',new THREE.Vector3(ix,groundHeightAt(ix,iz),iz),rand(.28,.5),1.4,0);}
     if(burning){ fx.smoke(center.clone().setY(1.4),18,3,4,1.25,1.8,0xd8e8ff); kingdomWorld.applyWet(center,5,.8); }
     torches.forEach(torch=>{ if(torch.pos.distanceTo(center)<6) torch.lit=0; });
     reactiveProps.forEach(prop=>{ if(prop.obj.position.distanceTo(center)<6) prop.burning=0; });
@@ -16610,8 +16613,8 @@ function animate(){
     world.userData.fountainRipples.forEach(ripple=>{
       const k=(t*.22+ripple.userData.phase)%1;
       ripple.visible=fountainAlive;
-      ripple.scale.setScalar(.3+k*.8);
-      ripple.material.opacity=.08+(1-k)*.52;
+      ripple.scale.setScalar(.25+k*.55);
+      ripple.material.opacity=.04+(1-k)*.26;
     });
   }
   if(world.userData.fountainSurface){
@@ -16622,8 +16625,8 @@ function animate(){
   if(world.userData.fountainCrowns) world.userData.fountainCrowns.forEach(crown=>{
     const k=(t*.9+crown.userData.phase)%1;
     crown.visible=fountainAlive;
-    crown.scale.set(.8+k*.45,1-k*.25,.8+k*.45);
-    crown.material.opacity=.92-k*.38;
+    crown.scale.set(.55+k*.3,1-k*.25,.55+k*.3);
+    crown.material.opacity=.4-k*.18;
   });
   if(world.userData.fountainGem){
     world.userData.fountainGem.rotation.y+=dt*1.8;
