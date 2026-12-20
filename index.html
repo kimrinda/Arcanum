@@ -558,9 +558,7 @@
   @media (max-height:500px){.wax-seal{width:40px;height:40px;font-size:20px}
     .eyebrow{padding:6px 26px}}
 
-  /* 2.4.1 bright kingdom HUD: thin carved obsidian and brass plates that
-     leave the meadow visible. Menu and Grimoire ornament stays as built.
-     The phone landscape block below still owns small screen geometry. */
+  
   #vignette{background:radial-gradient(ellipse at center,transparent 62%,rgba(20,40,60,.34) 100%)}
   #overlay{background:radial-gradient(ellipse at 50% 26%,rgba(255,244,200,.20),transparent 58%),
     linear-gradient(rgba(24,58,96,.10),rgba(16,34,64,.42))}
@@ -663,7 +661,7 @@
   .panel-foot #settings-close { position: static; }
 }
 
-/* Phone landscape: the four audited viewports all land in this block. */
+
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
   :root {
     --safe-t: env(safe-area-inset-top, 0px);
@@ -680,8 +678,7 @@
     --zone-r: calc(var(--safe-r) + 102px);
   }
 
-  /* Scale sliders must not push fixed zones into each other on a phone.
-     The stored setting still applies on larger screens. */
+  
   #top, #bars, #combo, #skills, #stick, .tbtns button { transform: none; }
   #skills { transform: translateX(-50%); }
 
@@ -918,9 +915,7 @@
     background: linear-gradient(180deg, #322a23, #1c1712);
   }
 
-  /* Grimoire and Tab picker are the same panel. Fixed budget:
-     head 34 + loadout 52 + detail 68 + grid + close 58 + gaps.
-     Grid height is whatever remains inside 86dvh, and it scrolls alone. */
+  
   #grimoire-panel { display: block; }
   #grimoire-panel.hidden { display: none !important; }
   #loadout-slots { gap: 6px; margin: 4px 0; }
@@ -1032,8 +1027,7 @@
   }
 }
 
-/* Narrower landscape phones than the audited set: shrink zones first,
-   keep nine skills in one row, accept smaller medallions below 700px. */
+
 @media (pointer: coarse) and (orientation: landscape) and (max-width: 739px) {
   :root {
     --zone-l: calc(var(--safe-l) + 94px);
@@ -1056,8 +1050,7 @@
   #boss-hud { width: min(380px, 40vw); }
 }
 
-/* Portrait: rotate gate above every game surface except boot failure.
-   HUD and panels are hidden outright, not merely covered. */
+
 @media (pointer: coarse) and (orientation: portrait) {
   #rotate {
     display: grid;
@@ -1169,7 +1162,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.7.8</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.7.9</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1212,7 +1205,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.8</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.7.9</p>
   </div>
 </div>
 
@@ -1370,7 +1363,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.7.8';
+const ARCANUM_VERSION='2.7.9';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1414,8 +1407,7 @@ function computeRenderRatio(q=QUALITY_STEPS[quality.level],cssW=innerWidth,cssH=
   return ratio;
 }
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance', failIfMajorPerformanceCaveat:false});
-/* Detect software rendering before the world is built, so grass counts,
-   shadow size, and render scale start low instead of dropping late. */
+
 const SOFTWARE_RENDERER=(()=>{ try{
   const gl=renderer.getContext();
   const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -1570,9 +1562,7 @@ addEventListener('resize', ()=>{
   globalThis.ArcanumExtension?.onResize?.();
 });
 
-/* ---------- Procedural textures drawn on canvas, with no image files ----------
-   Surface detail for grass, stone, and bark makes materials
-   feel real without adding repository weight. */
+
 const registeredTextures=[];
 function makeTexture(size, draw, repeat=1){
   const c=document.createElement('canvas'); c.width=c.height=size;
@@ -2162,7 +2152,7 @@ function marketStall(x,z,ry,color){
     const crate=box(g,.72,.62,.72,woodMat,-1.7+i*.85,1.5,rand(-.65,.65),rand(-.3,.3));
     crate.castShadow=true;
     const goods=mesh(new THREE.SphereGeometry(.28,12,9),
-      mat([0xff8a3c,0xffd76a,0x7ae7ff,0xff7ad9][i%4],{roughness:.55,flatShading:false}),
+      mat([0xff8a3c,0xffd76a,0x7ae7ff,0xffd76a][i%4],{roughness:.55,flatShading:false}),
       -1.7+i*.85,1.98,rand(-.5,.5));
     g.add(goods);
   }
@@ -2259,7 +2249,7 @@ function flowerCart(x,z,ry=0){
   for(let i=0;i<9;i++){
     const px=-.95+(i%3)*.9,pz=-.38+Math.floor(i/3)*.38;
     cyl(g,.2,.26,.42,mat(0x8a4a24,{map:leatherTex,roughness:.9}),px,1.16,pz,10);
-    ellipsoid(g,.3,.24,.3,mat([0xff7ad9,0xffd76a,0xb45cff,0xff8a5c][i%4],{roughness:.55,flatShading:false}),px,1.52,pz,12);
+    ellipsoid(g,.3,.24,.3,mat([0xffd76a,0xffd76a,0xb45cff,0xff8a5c][i%4],{roughness:.55,flatShading:false}),px,1.52,pz,12);
   }
   world.add(g); const collider=addCollider(x,z,1.45,{height:2}); registerCastlePlacement('Cart',g);
   reactiveProps.push({obj:g,kind:'cart',hp:70,maxHp:70,collider,base:g.position.clone(),baseRotY:g.rotation.y,vel:new THREE.Vector3(),spin:new THREE.Vector3(),broken:false,restY:g.position.y,flammable:true,burning:0});
@@ -2506,15 +2496,13 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
 0,.082,0);
   plazaEdge.rotation.x=-Math.PI/2; plazaEdge.castShadow=false; plazaEdge.renderOrder=1;
   world.add(plazaEdge);
-  const ring=mesh(new THREE.RingGeometry(8.2,8.7,64),
-    new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}),
+  const ring=mesh(new THREE.RingGeometry(8.35,8.62,64),
+    new THREE.MeshBasicMaterial({color:0xe8c476,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}),
     0,.09,0);
   ring.rotation.x=-Math.PI/2; ring.castShadow=false; world.add(ring);
   world.userData.plazaRing=ring;
 
-  /* One merged dirt road mesh for every exterior lane. The painted strip
-     carries pale dust, two darker wheel tracks, small stones, and a soft
-     grass worn edge. One draw call replaces dozens of road planes. */
+  
   {
     const roadTex=makeTexture(256,(ctx,size)=>{
       ctx.clearRect(0,0,size,size);
@@ -2627,8 +2615,7 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
     detailMeshes.push(roadStones);
   }
 
-  // Kingdom core walls. Each 8 unit segment is a real destructible part
-  // with its own segment collider, so a breach opens a walkable gap.
+
   const wallH=15, wallT=3.2;
   const wallSegment=(cx,cz,ry)=>{
     const g=new THREE.Group(); g.position.set(cx,0,cz); g.rotation.y=ry; world.add(g);
@@ -2943,9 +2930,7 @@ world.userData.fountainCrowns.push(crown);
       {boundsRadius:6,material:'stone',structureId:'southeast-ruins'});
     world.userData.ruinsFallback=ruins;
 
-    /* Exterior housing. Homes sit back from wide dirt lanes, with yards,
-       fences, gardens, fields, wells, carts, and stalls at the road edge.
-       The center of every lane stays open for combat and enemy pathing. */
+    
     house(7.5,49,-Math.PI/2,8,7,5.4,0xf0dfbc,0);
     house(28.5,49,Math.PI/2,8,7,5.5,0xf3d9c8,1);
     house(7.5,61,-Math.PI/2,8,7,5.3,0xe8d9b8,2);
@@ -3007,13 +2992,12 @@ world.userData.fountainCrowns.push(crown);
       .forEach(([x,z])=>torch(x,z));
     [[44,46,.8]].forEach(([x,z,ry])=>signpost(x,z,ry));
     [[-64,10],[34,60]]
-      .forEach(([x,z],i)=>crystal(x,z,1+i*.08,[0xff7ad9,0xffd76a][i%2]));
+      .forEach(([x,z],i)=>crystal(x,z,1+i*.08,[0xffd76a,0xffd76a][i%2]));
     [[58,-20,1.3],[-70,-40,1.6],[42,36,1.1]]
       .forEach(([x,z,s])=>rockCluster(x,z,s));
     [[79,10],[45,45]].forEach(([x,z])=>barrelAt(x,z));
     [[50,46]].forEach(([x,z],i)=>crateAt(x,z,i*.4));
 
-    // Deterministic nature scatter. Placements are instanced later from the
     // Blender nature kit, with a procedural instanced fallback.
     let seed=1837465;
     const srand=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
@@ -3221,12 +3205,11 @@ world.userData.fountainCrowns.push(crown);
     dummy.position.set(x,terrainHeight(x,z)+rand(.28,.55),z);
     dummy.rotation.set(0,rand(0,3),0); dummy.scale.setScalar(rand(.8,1.45));
     dummy.updateMatrix(); flowers.setMatrixAt(placed,dummy.matrix);
-    flowers.setColorAt(placed,col.set([0xff7ad9,0xffd76a,0xb45cff,0xffffff][placed%4]));
+    flowers.setColorAt(placed,col.set([0xffd76a,0xffd76a,0xb45cff,0xffffff][placed%4]));
     placed++;
   }
   flowers.userData.fullCount=placed; flowers.count=Math.floor(placed*Math.min(1,QUALITY_STEPS[quality.level].grass+.18)); world.add(flowers);
 
-  // Rounded hills beyond the walls, layered so fog melts them into the
   // horizon. No sharp dark cones anywhere in the silhouette.
   for(let i=0;i<16;i++){
     const a=i/16*Math.PI*2+rand(-.1,.1),r=rand(126,158);
@@ -3949,7 +3932,7 @@ function buildSkeletonMage(){
     vertebra.scale.z=.78;
     taperedBetween(torso,[0,y,-.2],[0,y+.03,-.36],.035,.018,boneDark,7);
   }
-  // Rib cage: paired curved ribs that wrap from spine to sternum.
+
   for(let i=0;i<7;i++){
     const y=.88-i*.115, width=.52-i*.025, drop=.1+i*.018;
     [-1,1].forEach(side=>{
@@ -4043,7 +4026,7 @@ function buildSkeletonMage(){
     const neckBone=lathe(head,[[.06,-.035],[.11,-.01],[.11,.035],[.06,.055]],i%2?boneDark:bone,0,-.02+i*.075,-.08,12);
     neckBone.scale.z=.8;
   }
-  // Anatomical skull: long narrow cranium, face plane, brow, cheeks, maxilla.
+
   const cranium=ellipsoid(head,.34,.43,.46,bone,0,.48,-.04,28);
   cranium.rotation.x=-.08;
   const forehead=ellipsoid(head,.31,.3,.24,bone,0,.58,.22,24);
@@ -4081,7 +4064,7 @@ function buildSkeletonMage(){
     const x=-.157+i*.045;
     roundedSlab(jawGroup,.036,.11,.04,bone,x,-.17,.45);
   }
-  // Cranial seams and cracks keep the skull from reading as a ball.
+
   curvedTube(head,[[-.25,.82,.12],[0,.9,.18],[.25,.82,.12]],.012,boneDark,16,5);
   curvedTube(head,[[-.18,.78,-.28],[.02,.86,-.34],[.2,.74,-.2]],.01,boneDark,14,5);
 
@@ -4243,9 +4226,7 @@ function tryDash(){
 }
 scene.add(player.obj);
 
-/* The shipped skeleton is an original Blender GLB. The procedural mage
-   stays in the scene until the GLB has loaded and validated, so a missing
-   or broken model can never leave the player invisible. */
+
 const EXTERNAL_CLIPS=['idle','walk','run','strafeleft','straferight','backpedal',
   'dash','cast','ward','hurt','death','jumpstart','jumpair','fall','land'];
 function externalClipKey(name){
@@ -4283,8 +4264,7 @@ async function loadBlenderSkeleton(){
       if(o.isMesh){
         meshCount++;
         o.castShadow=true; o.receiveShadow=true;
-        /* Skinned bounds move with the pose, so do not let a stale bind
-           sphere cull the skeleton during dash, cast, or death. */
+        
         o.frustumCulled=false;
         const geo=o.geometry;
         triangleCount+=Math.floor((geo.index?geo.index.count:geo.attributes.position.count)/3);
@@ -4315,9 +4295,7 @@ async function loadBlenderSkeleton(){
       action.setEffectiveWeight(key==='idle'?1:0);
       action.play();
     }
-    /* Blender height is about 1.74 m for the skeleton and 1.85 m including
-       the shortened staff. Scale to the kingdom character height, with the
-       lowest bind pose point resting on the root ground plane. */
+    
     model.scale.setScalar(1.72);
     model.position.set(0,-.03,0);
     const wrapper=new THREE.Group();
@@ -4456,9 +4434,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
     const velocityForward=actor.vel?actor.vel.dot(forwardVec)/actorSpeed:0;
     const velocityStrafe=actor.vel?actor.vel.dot(rightVec)/actorSpeed:0;
     const hasInput=Math.hypot(inputForward,inputStrafe)>.03;
-    /* Blend commanded input with measured velocity. Input keeps the feet
-       honest at the first step, velocity keeps them honest while stopping,
-       turning, colliding, or being slowed by ward and cast states. */
+    
     const targetForward=hasInput?inputForward*.62+velocityForward*.38:velocityForward;
     const targetStrafe=hasInput?inputStrafe*.62+velocityStrafe*.38:velocityStrafe;
     const smoothK=dt>0?1-Math.exp(-dt*13):1;
@@ -4535,8 +4511,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
         else addLocomotion(.08);
       }
     }else if(dashing){
-      /* Dash keeps a directional locomotion layer under the dash pose, so a
-         sideways or backward dash does not pretend the feet run forward. */
+      
       const dashForward=actor.dashDir?actor.dashDir.dot(forwardVec):1;
       const dashStrafe=actor.dashDir?actor.dashDir.dot(rightVec):0;
       const dashDirectional={walk:Math.max(0,dashForward)*.25,run:Math.max(0,dashForward)*.75,backpedal:Math.max(0,-dashForward),
@@ -4545,9 +4520,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
       targets.dash=.68;
       for(const key of Object.keys(dashDirectional)) targets[key]+=.32*dashDirectional[key]/dashSum;
     }else if(charging||anim.castT>0){
-      /* No upper body mask is baked into the GLB clips. A weighted full body
-         blend keeps cast readable while the locomotion layer preserves the
-         correct foot direction during a moving cast. */
+      
       const castWeight=moveWeight>.08?.72:1;
       targets.cast=castWeight;
       addLocomotion(1-castWeight);
@@ -4608,8 +4581,7 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
     ud.currentAction=dominant;
     ud.mixer.update(dt);
 
-    /* Keep the spell origin on the crystal side of the staff. The anchor is
-       derived from the animated hand bone after the mixer update. */
+    
     if(ud.handBone&&ud.staffTip){
       actor.obj.updateMatrixWorld(true);
       const handWorld=new THREE.Vector3();
@@ -4835,7 +4807,6 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
   rig.hips.rotation.z=animSpring(rig,'hipsRoll',hipsRoll,dt,10,1);
   rig.hips.rotation.x=animSpring(rig,'hipsPitch',hipsPitch,dt,10,1);
 
-  // Convert planted world feet into hips space, then solve both legs with IK.
   actor.obj.updateMatrixWorld(true);
   rig.hips.updateMatrixWorld(true);
   const footYawBase=clamp(movementAngle,-1.1,1.1)*.42*moveWeight;
@@ -5009,7 +4980,6 @@ function updateSkeleton(dt,t,inputForward=0,inputStrafe=0,dashing=false,actor=pl
   rig.head.rotation.z=animSpring(rig,'headZ',-hipsRoll*.58+hurtWeight*.16,dt,8,.95);
   rig.jaw.rotation.x=animSpring(rig,'jaw',jawOpen,dt,14,.82);
 
-  // Secondary motion: pouch, staff, crystal, and rune bands lag the body.
   rig.pouchPivot.rotation.x=animSpring(rig,'pouchX',
     clamp(-motion.localAccel.y*.018,-.34,.34)+Math.sin(gaitAngle*2-.7)*.1*moveWeight,dt,7,.62);
   rig.pouchPivot.rotation.z=animSpring(rig,'pouchZ',
@@ -6429,13 +6399,12 @@ const fx={
       this.spawn({pos:start,vel,kind,color,size:size*rand(.6,1.3),life:life*rand(.75,1.1),alpha:.9,gravity:0,drag:.15,growth:-.2});
     }
   },
-  update(dt){ this.light.update(dt); this.soft.update(dt); },
+  update(dt){const now=performance.now();if(this.lastNow)dt=Math.max(dt,Math.min(.3,(now-this.lastNow)/1000));this.lastNow=now;this.light.update(dt); this.soft.update(dt); },
   clear(){ this.light.clear(); this.soft.clear(); }
 };
 fx.setBudget(QUALITY_STEPS[quality.level].particles);
 
-/* Spell director: one place for anticipation, impact timing, camera feel,
-   sky pressure, flash, and audio ducking hooks. */
+
 const director={
   hitStop:0, slowT:0, slowScale:1, fov:0, fovVel:0, pullback:0, pullTarget:0,
   shake:0, shakeDir:new THREE.Vector3(1,0,0), flash:0, skyDark:0, skyTarget:0, desat:0,
@@ -6881,7 +6850,7 @@ const kingdomWorld={
       if(decayTick){
         this.frost[i]=Math.max(0,this.frost[i]-3);
         this.wet[i]=Math.max(0,this.wet[i]-2);
-        this.soul[i]=Math.max(0,this.soul[i]-2);
+        this.soul[i]=Math.max(0,this.soul[i]-7);this.crack[i]=Math.max(0,this.crack[i]-3);
         if(this.heat[i]<=2&&this.scorch[i]>0) this.scorch[i]=Math.max(0,this.scorch[i]-1);
         if(this.growth[i]<this.baseGrowth[i]&&this.heat[i]<8)
           this.growth[i]=Math.min(this.baseGrowth[i],this.growth[i]+1);
@@ -6895,7 +6864,7 @@ const kingdomWorld={
           if(Math.random()<.3) fx.smoke(c.clone().setY(.85),1,.32,1.2,.85,1.5,0x3d3748);
         }
       }
-      if(this.soul[i]>70&&Math.random()<dt*1.7)
+      if(this.soul[i]>95&&Math.random()<dt*.9)
         fx.motes(c.clone().setY(.35),0x2fd8c8,1,.32,1.7,.38,.9);
       if(this.crack[i]>90&&this.heat[i]>20&&Math.random()<dt*1.2)
         fx.sparks(c.clone().setY(.22),0xff8a3c,1,.45,1.1,.28,.55);
@@ -7029,8 +6998,7 @@ function repairKingdom(fraction=.3){
   return repaired;
 }
 
-/* Original instanced grass and flower shaders. Blades live in a tile around
-   the camera and read KingdomWorld state instead of CPU matrix updates. */
+
 function makeSeedAttribute(count){
   const data=new Float32Array(count*4);
   for(let i=0;i<count;i++) data.set([Math.random(),Math.random(),Math.random(),Math.random()],i*4);
@@ -7110,8 +7078,7 @@ const grassShader={
           float growth=a.b; float scorch=a.r; float frost=a.g; float soul=a.a;
           float heat=b.r; float crack=b.b;
           float alive=step(.02,uv.x)*step(uv.x,.98)*step(.02,uv.y)*step(uv.y,.98);
-          /* Road and plaza cores stay clear, their blended edge grows a
-             tall fringe. Garden beds and riverbanks grow tallest. */
+          
           float roadK=smoothstep(.35,.85,surface)*(1.0-smoothstep(1.15,1.65,surface));
           float gardenK=smoothstep(1.55,1.95,surface)*(1.0-smoothstep(2.3,2.7,surface));
           float reedK=smoothstep(2.15,2.72,surface)*(1.0-smoothstep(2.9,3.0,surface));
@@ -8682,7 +8649,7 @@ const shardPalettes={
   stone:[0x8a94a2,0x6d7684,0xa4adb8,0x545e6a],
   tile:[0x9a4a3a,0x7c3a34,0xb06048,0x5f4a72],
   metal:[0xb8c2d4,0x7d8798,0xd8b46a,0x4a5264],
-  crystal:[0x7ae7ff,0xff7ad9,0xb45cff,0xffd76a],
+  crystal:[0x7ae7ff,0xffd76a,0xb45cff,0xffd76a],
   ice:[0xbfeaff,0x8fd4ff,0xe6f7ff,0x6fb8e8],
   cloth:[0x7a2e4d,0x274e7d,0x2e7d6b,0x8a4a24],
   leaf:[0x37955a,0x57a83e,0x2e7d46,0x8a6a2e],
@@ -8751,7 +8718,7 @@ function updateShardPools(dt){
   }
 }
 const crackPool=makeShardPool(new THREE.BoxGeometry(1,.05,.1),
-  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92}),640);
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68}),640);
 crackPool.mesh.castShadow=false; crackPool.mesh.receiveShadow=false;
 const crackColors={meteor:0xff7a2a,fire:0xff8a3c,earth:0x241a20,lightning:0xbdf3ff,
   frost:0xeaf9ff,root:0x57a83e,soul:0x2fd8c8,seal:0x1f8f83,wind:0x9fd8c8,shock:0x33283e,cut:0x2c2438};
@@ -8772,7 +8739,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
       item.rot.set(0,-angle,0);
       item.scale=len;
       item.width=(element==='meteor'?.16:.1)*(1-s/segments*.55)*clamp(power,.6,1.8);
-      item.t=0; item.life=element==='meteor'?18:element==='frost'||element==='soul'?4:10;
+      item.t=0; item.life=element==='meteor'?14:['frost','soul','seal'].includes(element)?3.2:7;item.born=performance.now();
       item.active=true; item.sleeping=true;
       crackPool.mesh.setColorAt(i,brokenColor.set(s===0&&element==='meteor'?0xffd76a:color));
       brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
@@ -8787,7 +8754,7 @@ function spawnCrackNetwork(pos,radius=6,element='earth',power=1){
         const branch=crackPool.items[j];
         branch.pos.set((x+bx)/2,groundHeightAt((x+bx)/2,(z+bz)/2)+.07,(z+bz)/2);
         branch.rot.set(0,-branchAngle,0); branch.scale=len*.8; branch.width=.07;
-        branch.t=0; branch.life=item.life; branch.active=true; branch.sleeping=true;
+        branch.t=0; branch.life=item.life;branch.born=item.born; branch.active=true; branch.sleeping=true;
         crackPool.mesh.setColorAt(j,brokenColor.set(color));
         brokenDummy.position.copy(branch.pos); brokenDummy.rotation.copy(branch.rot);
         brokenDummy.scale.set(branch.scale,1,.7); brokenDummy.updateMatrix();
@@ -8806,11 +8773,11 @@ function updateCrackPool(dt){
   for(let i=0;i<crackPool.items.length;i++){
     const item=crackPool.items[i];
     if(!item.active) continue;
-    item.t+=dt;
+    item.t+=dt;if(item.born)item.t=Math.max(item.t,(performance.now()-item.born)/1000);
     if(item.t>=item.life){ item.active=false; item.pos.y=-8; changed=true; }
-    else if(item.life-item.t<6) changed=true;
-    if(changed||item.life-item.t<6){
-      const fade=clamp((item.life-item.t)/6,0,1);
+    else if(item.life-item.t<2.5) changed=true;
+    if(changed||item.life-item.t<2.5){
+      const fade=clamp((item.life-item.t)/2.5,0,1);
       brokenDummy.position.copy(item.pos); brokenDummy.rotation.copy(item.rot);
       brokenDummy.scale.set(item.active?item.scale:.0001,1,
         item.active?Math.max(.0001,(item.width||.1)/.1*fade):.0001);
@@ -9461,8 +9428,7 @@ function updateBrokenWorld(dt,t){
 }
 
 
-/* Kingdom reaction: banners, torches, stalls, crates, barrels, and grass
-   all answer a blast instead of standing still through it. */
+
 const grassWave={center:new THREE.Vector3(),t:9,radius:8,strength:0};
 const grassDummy=new THREE.Object3D();
 function fallDamage(d,radius){ return clamp(1-d/(radius+3),0,1); }
@@ -10809,7 +10775,7 @@ function shockwave(pos,color,maxRadius=7,duration=.65,y=.12){
   const item=shockwavePool.find(w=>!w.active)||shockwavePool[0];
   item.obj.position.set(pos.x,y,pos.z);
   item.obj.material.color.set(color);
-  item.obj.material.opacity=.88;
+  item.obj.material.opacity=.62;
   item.obj.scale.setScalar(.35);
   item.obj.visible=true;
   item.t=0; item.duration=duration; item.maxRadius=maxRadius; item.active=true; item.born=performance.now();
@@ -11575,8 +11541,7 @@ function saveSettings(){
   document.getElementById('fps')?.classList.toggle('hidden',!settings.fps);
 }
 
-/* Local progression. Counters stay in memory and flush on wave clear,
-   death, badge unlock, or a one second debounce. */
+
 const BADGES=[
   {id:'firstWave',name:'FIRST WARD',test:p=>p.bestWave>=2},
   {id:'waveFive',name:'KINGDOM DEFENDER',test:p=>p.bestWave>=5},
@@ -12293,7 +12258,7 @@ function chargeMilestone(kind){
   if(sfx.chargeMark) sfx.chargeMark(mark);
   const tip=getStaffTip(), color=CAST_GRAMMAR[kind].color;
   fx.runes(tip,mark===2?0xffd76a:color,10,3,3,.5,.7);
-  fx.glow(tip,mark===2?0xffd76a:color,1.35,.26,.42);
+  fx.glow(tip,mark===2?0xffd76a:color,1.35,.26,.42);ribbonRing(tip.clone().setY(tip.y-.4),.75,mark===2?0xffd76a:color,.38,.07,.25,8);
   castPreview.ring.material.opacity=1;
 }
 function beginCast(kind,source='input'){
@@ -12420,6 +12385,8 @@ function updateCast(dt){
     fx.inward(tip,color,1,1.2+castState.charge*1.15,1.05,.28+castState.charge*.22,.42,
       kind==='fire'||kind==='meteor'?FX_KIND.flame:kind==='spear'?FX_KIND.spark:FX_KIND.mote);
     fx.glow(tip,color,.68+castState.charge*.78,.15,.2+castState.charge*.18);
+    if(castState.charge>.18&&Math.random()<.5){const ga=performance.now()*.006;
+      spawnRibbon(tip.clone().add(new THREE.Vector3(Math.cos(ga)*1.5,-.7,Math.sin(ga)*1.5)),tip,color,.24,.16,.05,true,{arc:.42,taper:1,opacity:.6});}
     if(kind==='spear'&&Math.random()<.32)
       spawnLightning(player.obj.position.clone().setY(rand(.5,2.6)),tip,0x9be9ff,.15,.26);
     if(kind==='circle'||kind==='meteor'){
@@ -12805,8 +12772,8 @@ function updateMagicCircles(dt){
         shockwave(c.center,0xe8c476,7.8,.62,.22);
         ribbonRing(c.center.clone(),c.R*.92,0x2fd8c8,.62,.09,1.7,10);
         ribbonSpiral(c.center.clone(),c.R*.8,5.4,0x2fd8c8,.58,.08,1.0);
-        groundGrid.set(c.center,c.R*.7,GROUND.soul,7,.42);
-        groundGrid.set(c.center,c.R*.45,GROUND.scorched,12,.7);
+        groundGrid.set(c.center,c.R*.7,GROUND.soul,3.5,.3);
+        groundGrid.set(c.center,c.R*.45,GROUND.scorched,6,.45);
         if(c.soulCombo){ fx.runes(c.center.clone().setY(1.4),0xe8c476,30,7,9,.6,1.2);
           shockwave(c.center,0xe8c476,c.R+4,.9,.3); }
         impactWorld(c.center,c.R+2,1.15,'seal');
@@ -13443,17 +13410,18 @@ const SPELL_DEFS={
   hexwall:{name:'Hexwall',short:'HEXWALL',cost:28,cd:10,color:0x79e7ff,accent:'#79e7ff',role:'Defense',verb:'Hold and draw a wall',desc:'Draw a segmented barrier. Each cell has its own health.',unlock:'Reach wave 7',icon:'M24 4l16 9v22L24 44 8 35V13zM24 4v40M8 13l16 9 16-9M8 35l16-9 16 9'},
   cyclone:{name:'Cyclone Shepherd',short:'CYCLONE',cost:34,cd:11,color:0xb8fff2,accent:'#5ff2d0',role:'Steer',verb:'Hold to steer, release to leave it',desc:'Lead a vortex that takes the element of the ground below.',unlock:'Reach wave 10',icon:'M10 10h28M14 19h24M18 28h18M22 37h10M24 37v7'},
   teeth:{name:'Kingdom Teeth',short:'TEETH',cost:36,cd:12,color:0xd8c7a3,accent:'#e8c476',role:'Terrain',verb:'Hold and draw ground marks',desc:'Stone pillars rise in sequence and remain as cover.',unlock:'Reach wave 12',icon:'M7 42l5-24 6 24M19 42l6-34 6 34M32 42l5-22 5 22'},
-  chains:{name:'Tomb Chains',short:'CHAINS',cost:38,cd:16,color:0xc9b8ff,accent:'#c9b8ff',role:'Anti boss',verb:'Hold to mark, release to bind',desc:'Bind an elite or boss. Heavy hits break chains for stagger.',unlock:'Break a stone golem',icon:'M14 14a7 7 0 1 0 10 10M34 34a7 7 0 1 0-10-10M20 20l8 8M12 36l8-8M36 12l-8 8'},
+  chains:{name:'Tomb Chains',short:'CHAINS',cost:38,cd:16,color:0xd8c7a3,accent:'#e8c476',role:'Anti boss',verb:'Hold to mark, release to bind',desc:'Bind an elite or boss. Heavy hits break chains for stagger.',unlock:'Break a stone golem',icon:'M14 14a7 7 0 1 0 10 10M34 34a7 7 0 1 0-10-10M20 20l8 8M12 36l8-8M36 12l-8 8'},
   starfall:{name:'Starfall Script',short:'STARFALL',cost:40,cd:13,color:0xffd76a,accent:'#ffd76a',role:'Drawn homing',verb:'Hold and draw rune circles',desc:'Drawn circles fire homing soul darts in sequence.',unlock:'Reach wave 15',icon:'M12 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM36 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12z'},
   oathline:{name:'Oathline',short:'OATHLINE',cost:34,cd:12,color:0xffffff,accent:'#fff0bd',role:'Drawn cut',verb:'Hold and draw a cutting line',desc:'Time slows while you draw. Release cuts along the line.',unlock:'Reach wave 15',icon:'M6 40L42 8M14 42l4-10M28 34l4-10M38 24l4-8'},
   gravefall:{name:'Gravefall',short:'GRAVEFALL',cost:46,cd:15,color:0x9d5cff,accent:'#9d5cff',role:'Mobility',verb:'Hold to aim, release to dive',desc:'Leap into the sky and land as a soul crater.',unlock:'Reach wave 20',icon:'M24 5v22M14 18l10 12 10-12M8 42h32M14 36l-4 6M34 36l4 6'},
   hollow:{name:'Hollow Star',short:'HOLLOW',cost:42,cd:16,color:0x6d3df5,accent:'#8a5cff',role:'Gravity',verb:'Hold open, release to collapse',desc:'A gravity well gathers enemies, debris, and fire.',unlock:'Reach wave 12',icon:'M24 8a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM4 24h10M34 24h10'},
   ancestor:{name:'Ancestor Echo',short:'ANCESTOR',cost:55,cd:20,color:0xbdf3ff,accent:'#bdf3ff',role:'Ultimate',verb:'Hold to raise, release to slam',desc:'A giant skeleton echo slams its staff into the kingdom.',unlock:'Win a rival duel or reach wave 18',icon:'M24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 42c2-10 6-15 12-15s10 5 12 15M8 30l-4 10M40 30l4 10'},
+  violet:{name:'Violet Conjunction',short:'VIOLET',cost:44,cd:11,color:0x9d5cff,accent:'#9d5cff',role:'Long range pierce',verb:'Hold to combine red and blue, release the violet star',desc:'Red and blue orbs orbit the staff, merge into a violet core, and pierce far down the lane.',unlock:'Reach wave 8',icon:'M14 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM34 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 18l3 6-3 6-3-6z'},
   still:{name:'Still Hour',short:'STILL',cost:48,cd:22,color:0xe8e4ff,accent:'#e8e4ff',role:'Time',verb:'Tap to stop time, then prime spells',desc:'Freeze the kingdom briefly and prime up to two spells.',unlock:'Win three duels or earn five badges',icon:'M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36zM24 14v11l8 5'},
 };
 const STARTER_SPELLS=['fire','spear','circle','meteor','nova'];
 const DEFAULT_SPELLS=['fire','spear','circle','meteor','nova','gravechill','kingsgale','rootbound','ember'];
-const UNLOCK_SPELLS=['gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still'];
+const UNLOCK_SPELLS=['gravechill','kingsgale','rootbound','ember','hexwall','cyclone','teeth','chains','starfall','oathline','gravefall','hollow','ancestor','still','violet'];
 const DRAW_SPELLS=new Set(['hexwall','teeth','starfall','oathline']);
 const POUR_SPELLS=new Set(['gravechill','kingsgale','rootbound']);
 Object.entries(SPELL_DEFS).forEach(([id,def])=>{
@@ -13509,7 +13477,7 @@ function spellUnlocked(id){
     cyclone:wave>=10,teeth:wave>=12,chains:(profile.kills.golem||0)>=1,
     starfall:wave>=15,oathline:wave>=15,gravefall:wave>=20,hollow:wave>=12,
     ancestor:(profile.duel.wins||0)>=1||wave>=18,
-    still:(profile.duel.wins||0)>=3||profile.badges.length>=5,
+    still:(profile.duel.wins||0)>=3||profile.badges.length>=5,violet:wave>=8,
   };
   if(rules[id]){ profile.unlocked.push(id); saveProfile(true); showBadge('SPELL UNLOCKED: '+SPELL_DEFS[id].name.toUpperCase()); return true; }
   return false;
@@ -14028,7 +13996,7 @@ function spawnSigil(pos,radius,color,life=1.6,alpha=.9,sides=6){
   item.obj.material.uniforms.alpha.value=alpha;
   item.obj.material.uniforms.sides.value=sides;
   item.obj.material.uniforms.reveal.value=0;
-  item.t=0; item.life=life; item.active=true; item.spin=rand(-.35,.35); item.alpha=alpha; item.born=performance.now(); item.preview=false;
+  life=Math.min(life,2.2);alpha*=.78;item.t=0; item.life=life; item.active=true; item.spin=rand(-.35,.35); item.alpha=alpha; item.born=performance.now(); item.preview=false;
   return item;
 }
 function updateSigils(dt){
@@ -14093,7 +14061,7 @@ function spawnRibbon(from,to,color=0xcdf6ff,life=.32,jitter=.55,width=.16,beam=f
   if(!item) return null;
   item.from.copy(from); item.to.copy(to); item.t=0; item.life=life; item.active=true;
   item.jitter=jitter; item.width=width; item.beam=beam; item.seed=rand(1,100); item.restrike=0;
-  item.arc=opts.arc||0; item.taper=opts.taper||0; item.opacity=opts.opacity??.96; item.born=performance.now();
+  item.arc=opts.arc||0; item.taper=opts.taper||0; item.opacity=(opts.opacity??.96)*.88; item.born=performance.now();
   item.obj.material.color.set(color); item.obj.material.opacity=item.opacity; item.obj.visible=true;
   writeRibbon(item); return item;
 }
@@ -14316,7 +14284,7 @@ function spellSound(kind,pos,power=1){
   if(!sfx.allow('spell-'+kind,95)) return;
   const def=SPELL_DEFS[kind];
   const base={gravechill:720,kingsgale:260,rootbound:330,ember:880,hexwall:520,cyclone:190,
-    teeth:110,chains:620,starfall:980,oathline:1400,gravefall:180,hollow:90,ancestor:75,still:660}[kind]||440;
+    teeth:110,chains:620,starfall:980,oathline:1400,gravefall:180,hollow:90,ancestor:75,still:660,violet:540}[kind]||440;
   sfx.tone({type:kind==='kingsgale'||kind==='cyclone'?'sine':'triangle',f0:base,f1:base*(kind==='gravefall'?.45:1.7),
     dur:.45+power*.35,vol:.1+power*.07,bus:'spell',pos,reverb:.45,echo:.18});
   sfx.noise({dur:.35+power*.3,vol:.07+power*.06,f0:base*2,f1:base*.5,kind:kind==='teeth'||kind==='ancestor'?'brown':'pink',
@@ -14335,7 +14303,7 @@ function spellSound(kind,pos,power=1){
     [1568,2093,2637].forEach((f,i)=>sfx.tone({type:'sine',f0:f,f1:f*1.4,dur:.4,vol:.045,delay:i*.06,bus:'spell',pos,reverb:.55,echo:.16}));
   else if(kind==='hexwall'||kind==='oathline'||kind==='still')
     [784,1174].forEach((f,i)=>sfx.tone({type:'triangle',f0:f,dur:.8,vol:.055,delay:i*.1,bus:'spell',pos,reverb:.65,echo:.2}));
-  if(def) fx.glow(pos.clone().setY(1.6),def.color,2.4+power*2,.35,.55);
+  sfx.tone({type:'sine',f0:base*.5,f1:base*.32,dur:.5,vol:.05+power*.04,bus:'impact',pos,reverb:.4});if(def) fx.glow(pos.clone().setY(1.6),def.color,2.4+power*2,.35,.45);
 }
 function enemiesInCone(origin,dir,range,angle){
   return enemies.filter(e=>{
@@ -14361,7 +14329,7 @@ function spawnHoming(pos,target,opts={}){
   const speed=opts.speed||26;
   const dir=opts.dir||(chosenTarget?enemyAimPoint(chosenTarget,speed,pos).sub(pos).normalize():aimDirection3D(pos,speed).dir);
   ext.projectiles.push({obj,target:chosenTarget,prevPos:pos.clone(),radius:.34,vel:dir.clone().normalize().multiplyScalar(speed),
-    dmg:opts.dmg||38,life:opts.life||3.2,color,turn:opts.turn||2.4,source:opts.source||'ember',age:0,trailT:0});
+    dmg:opts.dmg||38,life:opts.life||3.2,color,turn:opts.turn||2.4,source:opts.source||'ember',age:0,trailT:0,pierce:opts.pierce||1,hitSet:new Set()});
   return obj;
 }
 function segmentDistance(p,a,b){
@@ -14383,22 +14351,25 @@ function updateHoming(dt){
     p.trailT-=dt;
     if(p.trailT<=0){ p.trailT=.035; fx.motes(p.obj.position,p.color,2,.6,1,.36,.45);
       fx.streak(p.obj.position,p.vel.clone().multiplyScalar(-.14),p.color,.55,.32);
-      if(p.source==='ember') spawnRibbon(p.obj.position.clone(),
+      spawnRibbon(p.obj.position.clone(),
         p.obj.position.clone().addScaledVector(p.vel,-.16)
           .add(new THREE.Vector3(0,.35,0)),
-        0xffb03a,.3,.16,.2,true,{arc:.5,taper:1,opacity:.85}); }
+        p.color,.3,.16,.2,true,{arc:.5,taper:1,opacity:.8});}
     let dead=p.life<=0||p.obj.position.y<.15||Math.abs(p.obj.position.x)>WORLD.halfW||Math.abs(p.obj.position.z)>WORLD.halfD;
     if(!dead&&p.age>.1){
       dead=colliders.some(c=>Math.hypot(p.obj.position.x-c.x,p.obj.position.z-c.z)<c.r*.62&&p.obj.position.y<7)||
         ext.barriers.some(b=>b.hp>0&&segmentDistance(p.obj.position,b.a.clone().setY(1.4),b.b.clone().setY(1.4))<.55);
     }
-    if(!dead&&p.target&&p.target!==ext.rival&&sweptEnemyHit(p.prevPos,p.obj.position,p.target,.38)){
+    if(!dead&&p.pierce>1){for(const e of enemies){if(e.state!=='dead'&&!p.hitSet.has(e)&&sweptEnemyHit(p.prevPos,p.obj.position,e,.55)){
+      p.hitSet.add(e);damageEnemy(e,p.dmg,true,p.source);p.pierce--;
+      fx.sparks(p.obj.position,p.color,12,5,4,.36,.55);if(p.pierce<=0){dead=true;break;}}}}
+    else if(!dead&&p.target&&p.target!==ext.rival&&sweptEnemyHit(p.prevPos,p.obj.position,p.target,.38)){
       if(p.target===ext.rival) damageRival(p.dmg,p.source);
       else damageEnemy(p.target,p.dmg,false,p.source);
       dead=true;
     }
     if(dead){
-      fx.sparks(p.obj.position,p.color,14,4.5,4,.34,.55);
+      fx.sparks(p.obj.position,p.color,14,4.5,4,.34,.55);ribbonRing(p.obj.position.clone(),1.5,p.color,.42,.08,.8,8);shockwave(p.obj.position.clone().setY(groundHeightAt(p.obj.position.x,p.obj.position.z)),p.color,2.4,.45,.16);
       if(p.source==='ember'){ kingdomWorld.applyHeat(p.obj.position,1.6,.35,'ember');
         ribbonRadial(p.obj.position.clone().setY(groundHeightAt(p.obj.position.x,p.obj.position.z)),
           1.9,0xffb03a,5,.4,.2,1.2,.7); }
@@ -14479,7 +14450,7 @@ function updateBarriers(dt){
 }
 function executeUnlockSpell(kind,charge,target,held){
   const def=SPELL_DEFS[kind], dir=aimDir(), origin=player.obj.position.clone();
-  spellSound(kind,origin,charge);
+  spellSound(kind,origin,charge);ribbonRing((target||origin).clone(),2.2+charge*1.6,def.color,.5,.09,1.1,9);fx.runes(getStaffTip(),def.color,8,2.6,3,.46,.65);
   setSkeletonPose('cast',.65,charge);
   director.anticipate({sky:.18,tint:0x140d30,pullback:kind==='ancestor'?3:kind==='gravefall'?2:0.7,pose:'cast',dur:.65,charge});
   if(kind==='gravechill'||kind==='kingsgale'||kind==='rootbound'){
@@ -14618,6 +14589,15 @@ function executeUnlockSpell(kind,charge,target,held){
     spawnSigil(target,7,def.color,1.6,.9,8);
     return true;
   }
+  if(kind==='violet'){
+    const tip=getStaffTip();
+    fx.motes(tip,0xff4a3c,10,3,3,.46,.6);fx.motes(tip,0x3c8aff,10,3,3,.46,.6);
+    ribbonRing(tip.clone(),1.1,0x9d5cff,.5,.08,.5,9);
+    spawnHoming(tip,ext.lastSoftLock||selectAimEnemy(60),{dmg:88+charge*72,source:'violet',
+      color:0x9d5cff,piece:'SoulShard',pieceScale:2.4+charge,speed:42+charge*10,life:2.4,turn:.85,pierce:3+Math.round(charge*2)});
+    director.impact({hitStop:.035,shake:.5,fov:2,flash:.1,duck:.25});
+    return true;
+  }
   if(kind==='still'){
     ext.stillT=2.6+charge*1.2; ext.primed=[];
     spawnSigil(origin,9,def.color,ext.stillT,.85,12);
@@ -14717,7 +14697,7 @@ function updatePourSpell(kind,dt){
     if(Math.random()<.55) spawnMagicProp('RootSegment',
       center.clone().add(new THREE.Vector3(rand(-3,3),0,rand(-3,3))),rand(.8,1.4),4,0);
   }
-  spellSound(kind,center,.45);
+  if(Math.random()<.5)ribbonRing(center.clone(),3.2,def.color,.45,.07,.7,8);spellSound(kind,center,.45);
 }
 function updateSpellEntities(dt){
   updateHoming(dt); updateBarriers(dt);
@@ -14904,7 +14884,7 @@ function buildRival(){
 function damageRival(dmg,source=null){
   const rival=buildRival();
   if(!ext.duel.active||rival.hp<=0||ext.duel.ending) return;
-  if(rival.ward&&rival.mana>=4){ dmg*=.35; rival.mana-=7; fx.runes(rival.obj.position.clone().setY(1.6),0xff7ad9,12,2.6,3.4,.46,.7); }
+  if(rival.ward&&rival.mana>=4){ dmg*=.35; rival.mana-=7; fx.runes(rival.obj.position.clone().setY(1.6),0xffd76a,12,2.6,3.4,.46,.7); }
   if(rival.dashT>0) dmg*=.25;
   rival.hp-=dmg; rival.hurtCd=.35;
   const rivalRig=rival.obj.userData.rig;
@@ -14996,7 +14976,7 @@ function rivalCast(kind){
   predicted.x+=rand(-diff.error,diff.error)*18; predicted.z+=rand(-diff.error,diff.error)*18;
   const dir=predicted.clone().sub(rival.obj.position).setY(0).normalize();
   spellSound(kind==='bolt'?'ember':kind,rival.obj.position,.8);
-  fx.runes(rival.obj.position.clone().setY(2.4),SPELL_DEFS[kind]?.color||0xff7ad9,14,3,3,.48,.75);
+  fx.runes(rival.obj.position.clone().setY(2.4),SPELL_DEFS[kind]?.color||0xffd76a,14,3,3,.48,.75);
   if(kind==='bolt'||kind==='fire'||kind==='spear'){
     const obj=(kind==='fire'&&cloneMagicPiece('FireballCore',1.1))||
       (kind==='spear'&&buildSpearMesh(.45))||
@@ -15039,7 +15019,7 @@ function updateRival(dt,t){
       if(rival.dashCharges>0&&Math.random()<.58){
         rival.dashCharges--; rival.dashT=.28;
         rival.dashDir.set(-dir.z,0,dir.x).multiplyScalar(rival.strafeDir);
-        fx.motes(rival.obj.position.clone().setY(1),0xff7ad9,18,3,3,.44,.65);
+        fx.motes(rival.obj.position.clone().setY(1),0xffd76a,18,3,3,.44,.65);
       }else{ rival.ward=true; rival.wardT=.75; }
     }else rival.ward=false;
     if(Math.random()<diff.aggression){
@@ -15264,7 +15244,7 @@ const TUTORIAL_STEPS=[
   {id:'cancel',text:{touch:'Slide away from a skill or tap CANCEL.',keyboard:'Right click to cancel a cast.',gamepad:'Press B to cancel a cast.'}},
   {id:'grimoire',text:{touch:'Open the gear, then GRIMOIRE, between waves.',keyboard:'Open settings, then GRIMOIRE, between waves.',gamepad:'Press Start, then open GRIMOIRE between waves.'}},
 ];
-let tutorialTimer=null;
+let tutorialTimer=null,tutorialShown=-1,tutorialDeadline=0;
 function tutorialComplete(id){
   clearTimeout(tutorialTimer);
   if(profile.tutorial.done) return;
@@ -15275,15 +15255,17 @@ function tutorialComplete(id){
     saveProfile(true); updateTutorial();
   }
 }
-function updateTutorial(){
+function updateTutorial(force=false){
   const el=$id('tutorial-hint');
-  clearTimeout(tutorialTimer);
-  if(!state.playing||profile.tutorial.done){ el.textContent=''; el.classList.add('hidden'); return; }
+  if(!state.playing||profile.tutorial.done){ clearTimeout(tutorialTimer);tutorialShown=-1;el.textContent=''; el.classList.add('hidden'); return; }
   const index=profile.tutorial.step, step=TUTORIAL_STEPS[index];
-  if(!step){ profile.tutorial.done=true; el.textContent=''; el.classList.add('hidden'); return; }
+  if(!step){ clearTimeout(tutorialTimer);tutorialShown=-1;profile.tutorial.done=true; el.textContent=''; el.classList.add('hidden'); return; }
   el.textContent=step.text[ext.input.device]||step.text.keyboard;
   el.classList.remove('hidden');
-  tutorialTimer=setTimeout(()=>{ if(state.playing&&profile.tutorial.step===index) tutorialComplete(step.id); },8000);
+  if(force||tutorialShown!==index){ tutorialShown=index;tutorialDeadline=performance.now()+8000; }
+  clearTimeout(tutorialTimer);
+  tutorialTimer=setTimeout(()=>{ if(state.playing&&profile.tutorial.step===index) tutorialComplete(step.id); },
+    Math.max(0,tutorialDeadline-performance.now()));
 }
 function setInputDevice(device){
   if(ext.input.device===device) return;
@@ -15495,6 +15477,11 @@ updateCast=function(dt){
     fx.inward(tip,grammar.color,1,1.2+castState.charge*1.15,1.05,.28+castState.charge*.22,.42,
       kind==='ember'?FX_KIND.flame:kind==='gravechill'?FX_KIND.spark:FX_KIND.mote);
     fx.glow(tip,grammar.color,.66+castState.charge*.76,.15,.2+castState.charge*.18);
+    if(castState.charge>.18&&Math.random()<.5){const ga=performance.now()*.006;
+      spawnRibbon(tip.clone().add(new THREE.Vector3(Math.cos(ga)*1.5,-.7,Math.sin(ga)*1.5)),tip,grammar.color,.24,.16,.05,true,{arc:.42,taper:1,opacity:.6});}
+    if(kind==='violet'){const va=performance.now()*.009,vr=1.15-castState.charge*.75;
+      fx.motes(tip.clone().add(new THREE.Vector3(Math.cos(va)*vr,Math.sin(va*1.3)*.35,Math.sin(va)*vr)),0xff4a3c,1,.2,.4,.62,.3);
+      fx.motes(tip.clone().add(new THREE.Vector3(Math.cos(va+3.14)*vr,Math.cos(va*1.3)*.35,Math.sin(va+3.14)*vr)),0x3c8aff,1,.2,.4,.62,.3);}
     const rig=player.obj.userData.rig;
     if(rig) rig.pose.charge=castState.charge;
     castState.sigilT=(castState.sigilT||0)-castState.fxT;
@@ -16316,7 +16303,7 @@ function bindExtensionUi(){
   $id('settings-daily').addEventListener('click',startDaily);
   $id('settings-report').addEventListener('click',playtestReport);
   $id('settings-tutorial').addEventListener('click',()=>{
-    profile.tutorial={step:0,done:false}; saveProfile(true); updateTutorial(); closeSettings();
+    profile.tutorial={step:0,done:false}; saveProfile(true); closeSettings(); updateTutorial(true);
   });
   $id('profile-export').addEventListener('click',()=>{
     downloadText('arcanum-profile.json',JSON.stringify(profile,null,2));
@@ -16887,7 +16874,7 @@ function animate(){
     const k=clamp(item.t/item.duration,0,1);
     const eased=1-Math.pow(1-k,3);
     item.obj.scale.setScalar(.35+eased*item.maxRadius);
-    item.obj.material.opacity=.88*(1-k);
+    item.obj.material.opacity=.62*(1-k);
     if(k>=1){
       item.active=false; item.obj.visible=false;
       shockwaves.splice(shockwaves.indexOf(item),1);

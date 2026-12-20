@@ -1,4 +1,4 @@
-const VERSION = '2.7.8';
+const VERSION = '2.7.9';
 const CACHE = `arcanum-${VERSION}`;
 const APP_SHELL = [
   './',
