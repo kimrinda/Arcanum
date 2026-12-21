@@ -973,9 +973,9 @@
   <div class="skill" id="sk-circle" title="Magic Circle"><span class="key">3</span><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="11"/><path d="M24 5v8M24 35v8M5 24h8M35 24h8M11 11l6 6M31 31l6 6M37 11l-6 6M17 31l-6 6"/></svg><span class="name">CIRCLE</span><span class="cost">35 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
   <div class="skill" id="sk-meteor" title="Meteor Fall"><span class="key">4</span><svg viewBox="0 0 48 48"><path d="M27 25 8 6M33 23 20 4M38 27l-7-20"/><path d="M22 27l7-5 9 4 3 10-6 8H23l-7-7z"/><path d="M25 32l5 3 6-2"/></svg><span class="name">METEOR</span><span class="cost">60 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
   <div class="skill" id="sk-nova" title="Soul Nova"><span class="key">5</span><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="15"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M40 8l-6 6M14 34l-6 6"/></svg><span class="name">NOVA</span><span class="cost">45 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
-  <div class="skill" id="sk-slot6" title="Gravechill"><span class="key">6</span><svg viewBox="0 0 48 48"><path d="M24 4v40M8 12l32 24M40 12L8 36"/></svg><span class="name">CHILL</span><span class="cost">18 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
-  <div class="skill" id="sk-slot7" title="Kingsgale"><span class="key">7</span><svg viewBox="0 0 48 48"><path d="M6 16h24M4 26h32M8 36h18"/></svg><span class="name">GALE</span><span class="cost">16 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
-  <div class="skill" id="sk-slot8" title="Rootbound"><span class="key">8</span><svg viewBox="0 0 48 48"><path d="M24 42V24M24 24C14 24 9 17 8 7M24 20c8 0 13-5 14-14"/></svg><span class="name">ROOTS</span><span class="cost">20 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot6" title="Gravechill"><span class="key">6</span><svg viewBox="0 0 48 48"><path d="M24 4v40M8 12l32 24M40 12L8 36"/></svg><span class="name">CHILL</span><span class="cost">14 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot7" title="Kingsgale"><span class="key">7</span><svg viewBox="0 0 48 48"><path d="M6 16h24M4 26h32M8 36h18"/></svg><span class="name">GALE</span><span class="cost">12 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
+  <div class="skill" id="sk-slot8" title="Rootbound"><span class="key">8</span><svg viewBox="0 0 48 48"><path d="M24 42V24M24 24C14 24 9 17 8 7M24 20c8 0 13-5 14-14"/></svg><span class="name">ROOTS</span><span class="cost">14 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
   <div class="skill" id="sk-slot9" title="Ember Psalm"><span class="key">9</span><svg viewBox="0 0 48 48"><path d="M8 38c10-2 22-14 30-30M14 40l-4-8M24 34l-5-9M34 25l-6-8"/></svg><span class="name">EMBER</span><span class="cost">6 MP</span><i class="charge-ring"></i><i class="cd"></i></div>
 </div>
 <div class="hud hidden" id="banner"><div><h1 id="banner-title">WAVE 1</h1><p id="banner-sub"></p></div></div>
@@ -1025,7 +1025,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.9.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.9.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1068,7 +1068,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.9.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.9.1</p>
   </div>
 </div>
 
@@ -1226,7 +1226,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.9.0';
+const ARCANUM_VERSION='2.9.1';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1234,7 +1234,7 @@ const savedAutoGrade=(()=>{ try{
   const raw=localStorage.getItem(AUTO_GRADE_KEY);
   if(raw===null) return null;
   const v=Number(raw);
-  return Number.isFinite(v)?clamp(Math.round(v),0,IS_TOUCH?3:4):null;
+  return Number.isFinite(v)?clamp(Math.round(v),IS_TOUCH?2:1,4):null;
 }catch(e){ return null; } })();
 const qualityOverride=(()=>{ const q=urlParams.get('q'); return {high:0,medium:1,low:2,lowest:3,emergency:4}[q]; })();
 const qualityTweaks=(()=>{ const out={}; (urlParams.get('qv')||'').split(',').forEach(part=>{ const [k,v]=part.split(':'); if(k&&Number.isFinite(Number(v))) out[k]=Number(v); }); return out; })();
@@ -1247,11 +1247,11 @@ const quality = {level: qualityOverride??savedAutoGrade??AUTO_START,
   frameTimes:[], medianMs:16.7, p95Ms:16.7, probeShares:{},
   deviceClass:DEVICE_CLASS,autoFloor:AUTO_FLOOR,chunkT:0,detailT:0};
 const QUALITY_STEPS = [
-  {name:'high', pixelRatio:1.5, renderScale:1, samples:2, bloom:true, bloomStrength:.34, bloomScale:.5, shadow:1536, shadowEvery:2, shadowSpan:34, particles:1500, grass:1, grassBlades:15000, grassTile:48, flowers:1600, fireCap:320, debris:512, details:true, flameCards:220, billows:28, leafDabs:1600, leaves:520, litter:160, ribbons:36, enemyCap:14, treeDist:112, detailDist:64, anisotropy:8, audioVoices:30},
-  {name:'medium', pixelRatio:1.35, renderScale:.96, samples:2, bloom:true, bloomStrength:.26, bloomScale:.4, shadow:1024, shadowEvery:3, shadowSpan:32, particles:1050, grass:.72, grassBlades:10000, grassTile:48, flowers:1000, fireCap:240, debris:384, details:true, flameCards:140, billows:18, leafDabs:1000, leaves:380, litter:120, ribbons:28, enemyCap:12, treeDist:98, detailDist:54, anisotropy:4, audioVoices:24},
-  {name:'low', pixelRatio:1.2, renderScale:.9, samples:0, bloom:false, bloomStrength:0, bloomScale:.34, shadow:640, shadowEvery:4, shadowSpan:30, particles:650, grass:.5, grassBlades:6000, grassTile:48, flowers:550, fireCap:150, debris:224, details:true, flameCards:72, billows:9, leafDabs:520, leaves:220, litter:72, ribbons:18, enemyCap:10, treeDist:84, detailDist:44, anisotropy:4, audioVoices:18},
-  {name:'lowest', pixelRatio:1.1, renderScale:.86, samples:0, bloom:false, bloomStrength:0, bloomScale:.3, shadow:448, shadowEvery:6, shadowSpan:27, particles:400, grass:.34, grassBlades:4200, grassTile:48, flowers:320, fireCap:100, debris:144, details:false, flameCards:42, billows:5, leafDabs:300, leaves:135, litter:44, ribbons:12, enemyCap:8, treeDist:72, detailDist:36, anisotropy:2, audioVoices:14},
-  {name:'lowest-small', pixelRatio:1, renderScale:.82, samples:0, bloom:false, bloomStrength:0, bloomScale:.26, shadow:320, shadowEvery:8, shadowSpan:24, particles:260, grass:.22, grassBlades:3000, grassTile:48, flowers:180, fireCap:64, debris:80, details:false, flameCards:24, billows:3, leafDabs:160, leaves:80, litter:24, ribbons:9, enemyCap:7, treeDist:60, detailDist:30, anisotropy:2, audioVoices:10},
+  {name:'high', pixelRatio:1.25, renderScale:1, samples:0, bloom:true, bloomStrength:.22, bloomScale:.5, shadow:1280, shadowEvery:2, shadowSpan:34, particles:1100, grass:1, grassBlades:12000, grassTile:48, flowers:1200, fireCap:260, debris:420, details:true, flameCards:180, billows:22, leafDabs:1300, leaves:420, litter:130, ribbons:30, enemyCap:14, treeDist:104, detailDist:58, anisotropy:8, audioVoices:28},
+  {name:'medium', pixelRatio:1.15, renderScale:1, samples:0, bloom:false, bloomStrength:0, bloomScale:.4, shadow:1024, shadowEvery:3, shadowSpan:32, particles:800, grass:.66, grassBlades:8000, grassTile:48, flowers:750, fireCap:200, debris:320, details:true, flameCards:120, billows:15, leafDabs:850, leaves:300, litter:100, ribbons:24, enemyCap:12, treeDist:92, detailDist:50, anisotropy:4, audioVoices:22},
+  {name:'low', pixelRatio:1.05, renderScale:.95, samples:0, bloom:false, bloomStrength:0, bloomScale:.34, shadow:640, shadowEvery:4, shadowSpan:30, particles:500, grass:.46, grassBlades:5000, grassTile:48, flowers:450, fireCap:130, debris:192, details:true, flameCards:64, billows:8, leafDabs:450, leaves:190, litter:64, ribbons:16, enemyCap:10, treeDist:80, detailDist:42, anisotropy:4, audioVoices:18},
+  {name:'lowest', pixelRatio:1.1, renderScale:.86, samples:0, bloom:false, bloomStrength:0, bloomScale:.3, shadow:448, shadowEvery:6, shadowSpan:27, particles:340, grass:.32, grassBlades:3800, grassTile:48, flowers:320, fireCap:100, debris:144, details:false, flameCards:42, billows:5, leafDabs:300, leaves:135, litter:44, ribbons:12, enemyCap:8, treeDist:72, detailDist:36, anisotropy:2, audioVoices:14},
+  {name:'lowest-small', pixelRatio:1, renderScale:.82, samples:0, bloom:false, bloomStrength:0, bloomScale:.26, shadow:320, shadowEvery:8, shadowSpan:24, particles:220, grass:.2, grassBlades:2600, grassTile:48, flowers:180, fireCap:64, debris:80, details:false, flameCards:24, billows:3, leafDabs:160, leaves:80, litter:24, ribbons:9, enemyCap:7, treeDist:60, detailDist:30, anisotropy:2, audioVoices:10},
 ];
 function saveAutoGrade(){
   try{ localStorage.setItem(AUTO_GRADE_KEY,String(clamp(quality.autoLevel,0,IS_TOUCH?3:4))); }catch(e){}
@@ -1289,8 +1289,8 @@ renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset=false;
 let lastRenderInfo={calls:0,triangles:0,programs:0,geometries:0,textures:0};
-renderer.toneMapping = THREE.ACESFilmicToneMapping;   // filmic tone mapping
-renderer.toneMappingExposure = 0.98;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.94;
 document.getElementById('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -1303,7 +1303,7 @@ const camera = new THREE.PerspectiveCamera(52, innerWidth/innerHeight, .1, 460);
 
 const hemi = new THREE.HemisphereLight(0x7fb8ee, 0x365c33, 0.46);
 scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xffe2b0, 3.45);  // warm late morning sun
+const moon = new THREE.DirectionalLight(0xffe2b0, 3.15);
 moon.position.set(-34, 48, -20); moon.castShadow = true;
 moon.shadow.mapSize.set(QUALITY_STEPS[quality.level].shadow,QUALITY_STEPS[quality.level].shadow);
 moon.shadow.camera.left=-QUALITY_STEPS[quality.level].shadowSpan; moon.shadow.camera.right=QUALITY_STEPS[quality.level].shadowSpan;
@@ -1331,9 +1331,12 @@ function applyQuality(level){
   if(qualityTweaks.samples!==undefined) q.samples=qualityTweaks.samples;
   const ratio = computeRenderRatio(q);
   renderer.setPixelRatio(ratio);
+  renderer.setSize(innerWidth,innerHeight);
+  if(quality.level===0){
   composer.setPixelRatio(ratio);
   composer.setSize(innerWidth,innerHeight);
-  if(typeof bloom!=='undefined'&&bloom) bloom.setSize(
+  }
+  if(quality.level===0&&typeof bloom!=='undefined'&&bloom) bloom.setSize(
     Math.max(128,innerWidth*(q.bloomScale||.5)),
     Math.max(96,innerHeight*(q.bloomScale||.5)));
   [composer.renderTarget1,composer.renderTarget2].forEach(target=>{
@@ -1394,11 +1397,11 @@ const gradePass=new ShaderPass({
       }
       vec3 col=texture2D(tDiffuse,uv).rgb;
       float lum=dot(col,vec3(.2126,.7152,.0722));
-      float sat=mix(1.13,1.03,smoothstep(.55,.90,lum));
+      float sat=mix(1.04,1.0,smoothstep(.55,.90,lum));
       col=mix(vec3(lum),col,sat);
-      col=(col-.5)*1.07+.488;
+      col=(col-.5)*1.03+.492;
       col+=vec3(-.008,.002,.018)*pow(1.0-lum,2.0);
-      col*=mix(vec3(1.0),vec3(1.025,1.005,.975),smoothstep(.45,.95,lum));
+      col*=mix(vec3(1.0),vec3(1.012,1.002,.988),smoothstep(.45,.95,lum));
       col=mix(col,vec3(lum)*vec3(1.02,1.0,.98),clamp(desat,0.0,1.0)*.55);
       if(domain.z>0.001){
         vec2 d=(uv-domain.xy)*vec2(aspect,1.0); float r=length(d);
@@ -1416,14 +1419,18 @@ const gradePass=new ShaderPass({
 composer.addPass(new OutputPass());
 composer.addPass(gradePass);
 bloom.setSize(Math.ceil(innerWidth*(QUALITY_STEPS[quality.level].bloomScale||.5)),Math.ceil(innerHeight*(QUALITY_STEPS[quality.level].bloomScale||.5)));
+function renderFrame(){
+  if(quality.level===0) composer.render();
+  else renderer.render(scene,camera);
+}
 
 addEventListener('resize', ()=>{
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   const ratio=computeRenderRatio();
-  renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
+  renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth,innerHeight);
-  composer.setSize(innerWidth,innerHeight);
-  if(typeof bloom!=='undefined'&&bloom) bloom.setSize(Math.max(128,innerWidth*(QUALITY_STEPS[quality.level].bloomScale||.5)),Math.max(96,innerHeight*(QUALITY_STEPS[quality.level].bloomScale||.5)));
+  if(quality.level===0){ composer.setPixelRatio(ratio); composer.setSize(innerWidth,innerHeight); }
+  if(quality.level===0&&typeof bloom!=='undefined'&&bloom) bloom.setSize(Math.max(128,innerWidth*(QUALITY_STEPS[quality.level].bloomScale||.5)),Math.max(96,innerHeight*(QUALITY_STEPS[quality.level].bloomScale||.5)));
   gradePass.uniforms.resolution.value.set(innerWidth,innerHeight);
   globalThis.ArcanumExtension?.onResize?.();
 });
@@ -1475,7 +1482,7 @@ const stoneTex = makeTexture(512,(ctx,s)=>{
 const slabTex=(base,seam,hi,rep)=>makeTexture(512,(c,z)=>{c.fillStyle=base;c.fillRect(0,0,z,z);speckle(c,z,[hi,seam,'#6d624e','#e7dcc0'],4200,1,7);c.strokeStyle=seam;c.lineWidth=5;for(let y=0;y<=z;y+=86){c.beginPath();c.moveTo(0,y);c.lineTo(z,y);c.stroke();}for(let r=0;r<6;r++)for(let x=(r%2)*86;x<=z;x+=172){c.beginPath();c.moveTo(x,r*86);c.lineTo(x,r*86+86);c.stroke();}c.strokeStyle='rgba(255,250,230,.28)';c.lineWidth=1;for(let y=3;y<z;y+=86){c.beginPath();c.moveTo(0,y);c.lineTo(z,y);c.stroke();}},rep);
 const courtyardTex=slabTex('#8a795e','#5d5040','#a89472',18);
 const plazaTex=slabTex('#b3a184','#7d6f58','#cdbb98',6);
-const pathTex=makeTexture(512,(c,z)=>{c.fillStyle='#84643f';c.fillRect(0,0,z,z);for(let y=0;y<z;y+=64){c.fillStyle=y%128?'#8f6c44':'#7d5c39';c.fillRect(0,y,z,60);c.fillStyle='#5a422a';c.fillRect(0,y+60,z,4);for(let i=0;i<34;i++){c.strokeStyle=i%3?'rgba(55,35,20,.45)':'rgba(214,164,105,.35)';c.lineWidth=1+Math.random()*2;const yy=y+6+Math.random()*50;c.beginPath();c.moveTo(0,yy);c.bezierCurveTo(z*.3,yy+Math.random()*5-2,z*.7,yy+Math.random()*5-2,z,yy);c.stroke();}c.fillStyle='#2f2116';[28,z-28].forEach(x=>{c.beginPath();c.arc(x,y+30,4,0,7);c.fill();});}},1);
+const pathTex=makeTexture(512,(c,z)=>{c.fillStyle='#7d6242';c.fillRect(0,0,z,z);for(let y=0;y<z;y+=64){c.fillStyle=y%128?'#86704c':'#74603f';c.fillRect(0,y,z,60);c.fillStyle='#5a422a';c.fillRect(0,y+60,z,4);for(let i=0;i<34;i++){c.strokeStyle=i%3?'rgba(55,35,20,.45)':'rgba(196,164,118,.3)';c.lineWidth=1+Math.random()*2;const yy=y+6+Math.random()*50;c.beginPath();c.moveTo(0,yy);c.bezierCurveTo(z*.3,yy+Math.random()*5-2,z*.7,yy+Math.random()*5-2,z,yy);c.stroke();}c.fillStyle='#2f2116';[28,z-28].forEach(x=>{c.beginPath();c.arc(x,y+30,4,0,7);c.fill();});}},1);
 pathTex.repeat.set(2,17);
 const soilTex=makeTexture(256,(c,z)=>{c.fillStyle='#4c3826';c.fillRect(0,0,z,z);speckle(c,z,['#2f2117','#6b4d31','#7d6542','#3d5a2e'],3600,1,6);},5);
 const barkTex = makeTexture(256,(ctx,s)=>{
@@ -1525,7 +1532,7 @@ const leatherTex=paintedTexture('assets/textures/leather.png','#6b4426',1);
 const staffWoodTex=paintedTexture('assets/textures/wood_staff.png','#6f4a2c',1);
 const goblinSkinTex=paintedTexture('assets/textures/goblin_skin.png','#5da24a',1);
 const castleStoneTex=paintedTexture('assets/textures/stone_castle.png','#a79e8b',2);
-const roofTileTex=paintedTexture('assets/textures/roof_tile.png','#b8563a',3);
+const roofTileTex=paintedTexture('assets/textures/roof_tile.png','#a85a40',3);
 const plasterTex=paintedTexture('assets/textures/plaster.png','#d8c7a3',2);
 const slimeSkinTex=paintedTexture('assets/textures/slime_skin.png','#39d98a',1);
 const darkRobeTex=paintedTexture('assets/textures/dark_robe.png','#3a2a5e',2);
@@ -1607,8 +1614,8 @@ function roundedSlab(parent,w,h,d,material,x=0,y=0,z=0){
 }
 
 const skyUniforms={
-  top:{value:new THREE.Color(0x2e86d8)},
-  mid:{value:new THREE.Color(0x7ec3ee)},
+  top:{value:new THREE.Color(0x3578bd)},
+  mid:{value:new THREE.Color(0x7fb6dc)},
   horizon:{value:new THREE.Color(0xfdf3d8)},
   sunDir:{value:new THREE.Vector3(-.52,.74,-.31).normalize()},
   sunColor:{value:new THREE.Color(0xfff1d6)},
@@ -1620,8 +1627,8 @@ const skyBase={
   horizon:new THREE.Color(0xd9edf5), fog:new THREE.Color(0xbcd9e9),
 };
 const DAY_KEYS=[
-  {top:0x1d6fd2,mid:0x55a9e6,horizon:0xd9edf5,fog:0xbcd9e9,sun:0xffe2b0,
-   hemiSky:0x7fb8ee,hemiGround:0x365c33,sunI:3.45,hemiI:.46,rimI:.18,exposure:.98,
+  {top:0x2a74c4,mid:0x6db1de,horizon:0xdfe9e4,fog:0xc3d9e2,sun:0xffe2b0,
+   hemiSky:0x7fb0d8,hemiGround:0x3a5c38,sunI:3.15,hemiI:.42,rimI:.16,exposure:.94,
    star:0,cloud:.62,sunOffset:[-34,48,-20],fogNear:95,fogFar:310},
   {top:0x1f63b8,mid:0x4f9ede,horizon:0xf2dfba,fog:0xbfd2d8,sun:0xffd29a,
    hemiSky:0x86b6e8,hemiGround:0x335631,sunI:3.05,hemiI:.40,rimI:.16,exposure:.95,
@@ -1867,7 +1874,7 @@ function resolveCollisions(pos,radius=.75,opts={}){
 const stoneMat=mat(0xcbb894,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.9,roughness:.9,flatShading:false});
 const darkStoneMat=mat(0x8d7f68,{map:castleStoneTex,bumpMap:castleStoneTex,bumpScale:.8,roughness:.92,flatShading:false});
 const woodMat=mat(0xffffff,{map:staffWoodTex,bumpMap:staffWoodTex,bumpScale:.6,roughness:.92,flatShading:false});
-const roofMats=[0xffffff,0xe8a0a0,0x9fc4e8,0xf0c088].map(c=>mat(c,{map:roofTileTex,bumpMap:roofTileTex,bumpScale:.55,roughness:.78,flatShading:false}));
+const roofMats=[0xffffff,0xd9b0a4,0xa9bfd2,0xdec09e].map(c=>mat(c,{map:roofTileTex,bumpMap:roofTileTex,bumpScale:.55,roughness:.78,flatShading:false}));
 function box(parent,w,h,d,material,x,y,z,ry=0){
   const m=mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z);
   m.rotation.y=ry; parent.add(m); return m;
@@ -2232,10 +2239,10 @@ function crystal(x,z,s=1,color=0x7ae7ff){
   terrainGeo.rotateX(-Math.PI/2);
   const tPos=terrainGeo.getAttribute('position');
   const tColors=new Float32Array(tPos.count*3);
-  const cGrass=new THREE.Color(0x397f36),cForest=new THREE.Color(0x2d6b34),
-    cMeadow=new THREE.Color(0x579c42),cDirt=new THREE.Color(0x6e4c2c),
-    cSand=new THREE.Color(0xbd9c62),cRock=new THREE.Color(0x6f7d82),
-    cRoad=new THREE.Color(0xb99562),cWet=new THREE.Color(0x5f4b32),
+  const cGrass=new THREE.Color(0x3f7a3a),cForest=new THREE.Color(0x32683a),
+    cMeadow=new THREE.Color(0x548c46),cDirt=new THREE.Color(0x6e5136),
+    cSand=new THREE.Color(0xb59668),cRock=new THREE.Color(0x727e80),
+    cRoad=new THREE.Color(0xb08d5e),cWet=new THREE.Color(0x5f4b32),
     tmpColor=new THREE.Color();
   for(let i=0;i<tPos.count;i++){
     const x=tPos.getX(i),z=tPos.getZ(i);
@@ -2677,12 +2684,12 @@ world.userData.fountainCrowns.push(crown);
           float sparkle=smoothstep(.86,.99,sin(flow*2.7+vUv.x*44.0+time*2.2));
           float edge=smoothstep(0.0,.16,vUv.x)*smoothstep(1.0,.84,vUv.x);
           float foam=(1.0-edge)*(.55+.45*sin(flow*3.1+hash(floor(vWorld.xz*2.0))*6.28));
-          vec3 deep=vec3(.008,.110,.240);
-          vec3 shallow=vec3(.020,.280,.420);
-          vec3 skyRef=vec3(.180,.420,.620);
+          vec3 deep=vec3(.012,.105,.205);
+          vec3 shallow=vec3(.030,.240,.360);
+          vec3 skyRef=vec3(.160,.360,.520);
           vec3 col=mix(deep,shallow,wave*.55+edge*.18);
           col=mix(col,skyRef,.16+.10*sin(flow*.6+vUv.x*9.0));
-          col+=vec3(.85,.95,1.0)*sparkle*.35;
+          col+=vec3(.85,.95,1.0)*sparkle*.22;
           col=mix(col,vec3(.97,.99,1.0),clamp(foam,0.0,1.0)*.55);
           float rd=distance(vWorld.xz,ripple.xy);
           float ring=exp(-pow(rd-ripple.w,2.0)*1.8)*ripple.z;
@@ -3056,12 +3063,12 @@ world.userData.fountainCrowns.push(crown);
     dummy.scale.setScalar(grassScale); dummy.updateMatrix();
     grass.userData.base.push({x,z,scale:grassScale,phase:rand(0,6.28)});
     grass.setMatrixAt(placed,dummy.matrix);
-    grass.setColorAt(placed,col.setHSL(rand(.29,.38),.62,rand(.25,.43)));
+    grass.setColorAt(placed,col.setHSL(rand(.29,.38),.48,rand(.24,.38)));
     placed++;
   }
   grass.userData.fullCount=placed; grass.count=Math.floor(placed*QUALITY_STEPS[quality.level].grass); grass.receiveShadow=true; grass.instanceMatrix.setUsage(THREE.DynamicDrawUsage); world.add(grass);
   const flowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.11,0),
-    new THREE.MeshStandardMaterial({roughness:.5,emissive:0xffffff,emissiveIntensity:.3}),120);
+    new THREE.MeshStandardMaterial({roughness:.5,emissive:0xffffff,emissiveIntensity:.15}),120);
   flowerMesh=flowers;
   placed=0; guard=0;
   while(placed<120&&guard++<5000){
@@ -3071,7 +3078,7 @@ world.userData.fountainCrowns.push(crown);
     dummy.position.set(x,terrainHeight(x,z)+rand(.28,.55),z);
     dummy.rotation.set(0,rand(0,3),0); dummy.scale.setScalar(rand(.8,1.45));
     dummy.updateMatrix(); flowers.setMatrixAt(placed,dummy.matrix);
-    flowers.setColorAt(placed,col.set([0xffd76a,0xffd76a,0xb45cff,0xffffff][placed%4]));
+    flowers.setColorAt(placed,col.set([0xe8c476,0xe8c476,0x9a6fc0,0xf2ead8][placed%4]));
     placed++;
   }
   flowers.userData.fullCount=placed; flowers.count=Math.floor(placed*Math.min(1,QUALITY_STEPS[quality.level].grass+.18)); world.add(flowers);
@@ -3489,7 +3496,7 @@ function applyVegetationQuality(q){
     mesh.castShadow=!!mesh.userData.tree&&quality.level<=1;
   });
   castleInstanceMeshes.forEach(mesh=>{
-    mesh.castShadow=quality.level<=2;
+    mesh.castShadow=quality.level<=1;
   });
 }
 function naturePlacementMatrix(placement){
@@ -10235,8 +10242,8 @@ function createLivingWorld260(deps) {
     material.fragmentShader = before
       .replace('uniform float time; uniform vec4 ripple;',
         'uniform float time; uniform vec4 ripple; uniform vec3 sunDir260;')
-      .replace('col+=vec3(.85,.95,1.0)*sparkle*.35;',
-        'col+=vec3(.85,.95,1.0)*sparkle*.35;' +
+      .replace('col+=vec3(.85,.95,1.0)*sparkle*.22;',
+        'col+=vec3(.85,.95,1.0)*sparkle*.22;' +
         'vec3 viewDir260=normalize(cameraPosition-vWorld);' +
         'vec3 halfDir260=normalize(viewDir260+normalize(sunDir260));' +
         'float glint260=pow(max(halfDir260.y,0.0),90.0)*' +
@@ -11445,7 +11452,7 @@ const settings=(()=>{
   catch(e){ return {...SETTING_DEFAULTS}; }
 })();
 function applyQualityMode(){
-  const map={high:0,medium:1,low:2};
+  const map=IS_TOUCH?{high:2,medium:3,low:4}:{high:0,medium:1,low:2};
   if(settings.qualityMode==='auto') applyQuality(quality.autoLevel??quality.level);
   else applyQuality(map[settings.qualityMode]);
 }
@@ -12019,7 +12026,7 @@ function aoeDamage(center,radius,dmg,knockback=0,source=null){
       if(knockback>0&&d>.01)
         knockEnemy(e,away.normalize(),
           knockback*clamp(1-d/(radius+e.r),.18,1));
-      damageEnemy(e, d<radius*.45?dmg:dmg*.65, true, source);
+      damageEnemy(e, d<radius*.55?dmg:dmg*.8, true, source);
     }
   });
 }
@@ -12029,9 +12036,9 @@ const skillAssets={
   fireballGeo:new THREE.SphereGeometry(.95,20,16),
   fireballCoreGeo:new THREE.SphereGeometry(.55,16,12),
   fireballMat:new THREE.MeshPhysicalMaterial({color:0xff6a1a,emissive:0xff4400,
-    emissiveIntensity:2.2,roughness:.35,clearcoat:.6,transparent:true,opacity:.96}),
+    emissiveIntensity:1.2,roughness:.7,clearcoat:.05,transparent:true,opacity:.60}),
   fireballCoreMat:glow(0xffd76a,3),
-  fireballShellMat:additiveMat(0xff7a2a,.26),
+  fireballShellMat:additiveMat(0xff7a2a,.16),
   spearShaftGeo:new THREE.CylinderGeometry(.07,.07,3.4,8),
   spearEnergyGeo:new THREE.CylinderGeometry(.035,.035,3.7,8),
   spearTipGeo:new THREE.ConeGeometry(.3,1.5,8),
@@ -12358,18 +12365,20 @@ function castFireball(charge=0){
   const kitCore=cloneMagicPiece('FireballCore',1.15);
   const m=kitCore||mesh(skillAssets.fireballGeo,skillAssets.fireballMat,0,0,0);
   m.position.copy(start);
-  m.scale.setScalar(kitCore?scale*1.35:scale);
+  if(kitCore) m.scale.set(scale*1.15,scale*1.15,scale*1.6);
+  else m.scale.setScalar(scale);
+  m.lookAt(start.clone().add(dir));
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
   if(!kitCore){
     const core=mesh(skillAssets.fireballCoreGeo,skillAssets.fireballCoreMat,0,0,0);
     core.castShadow=false; core.receiveShadow=false; m.add(core);
+    const shell=mesh(skillAssets.fireballGeo,skillAssets.fireballShellMat,0,0,0);
+    shell.scale.setScalar(1.5); shell.castShadow=false; shell.receiveShadow=false; m.add(shell);
   }
-  const shell=mesh(skillAssets.fireballGeo,skillAssets.fireballShellMat,0,0,0);
-  shell.scale.setScalar(kitCore?.92:1.42); shell.castShadow=false; shell.receiveShadow=false; m.add(shell);
   fx.glow(start,0xff7a2a,2.2+charge*2.2,.32,.62);
   fx.flame(start,18+charge*18,3.2,3.4,.72+charge*.35,.55,0xff7a2a);
   fx.inward(start,0xffd76a,10,2.2,1,.4,.34,FX_KIND.mote);
-  projectiles.push({obj:m,type:'fireball',dmg:82+charge*72,aoe:5.6+charge*2.8,life:2.7,
+  projectiles.push({obj:m,type:'fireball',dmg:95+charge*75,aoe:5.6+charge*2.8,life:2.7,
     color:0xff8a3c,charge,trailT:0,target:aimed.target,targetPoint:aimed.point,
     prevPos:start.clone(),radius:.72+charge*.42,vel:dir.clone().multiplyScalar(speed)});
   director.impact({fov:1.2+charge*1.6,shake:.22+charge*.24,dir});
@@ -12450,7 +12459,7 @@ function castLightningSpear(charge=0){
   g.lookAt(start.clone().add(aimed.dir));
   scene.add(g);
   const travelDistance=start.distanceTo(plantPoint.clone().setY(Math.max(.8,aimed.point.y)));
-  projectiles.push({obj:g,type:'spear',dmg:64+charge*58,life:travelDistance/speed+.08,color:0x7ae7ff,
+  projectiles.push({obj:g,type:'spear',dmg:72+charge*62,life:travelDistance/speed+.08,color:0x7ae7ff,
     charge,plantPoint,trailT:0,target:targetEnemy,targetPoint:aimed.point,prevPos:start.clone(),radius:.42,
     vel:aimed.dir.clone().multiplyScalar(speed),hitSet:new Set()});
   spawnLightning(getStaffTip(),start.clone().addScaledVector(aimed.dir,7),0xbdf3ff,.24,.42);
@@ -12466,7 +12475,7 @@ function plantSpear(p){
   p.obj.rotateX(-Math.PI/2);
   const burningCombo=kingdomWorld.average(pos,2.6,'heat')>55;
   plantedSpears.push({obj:p.obj,pos,t:0,delay:(.82+(p.charge||0)*.55)*(burningCombo?.55:1),charge:p.charge||0,
-    dmg:118+(p.charge||0)*105,ringT:0,struck:false,afterT:0,combo:burningCombo});
+    dmg:130+(p.charge||0)*110,ringT:0,struck:false,afterT:0,combo:burningCombo});
   if(burningCombo){
     fx.flame(pos.clone().setY(pos.y+.8),30,6,8,1,.8,0xff8a3c);
     fx.smoke(pos.clone().setY(1.2),20,3.5,5,1.4,2,0xd8e8ff);
@@ -12518,7 +12527,7 @@ function strikePlantedSpear(item){
     .forEach((e,i)=>{
       if(e.obj.position.distanceTo(pos)<13){
         spawnLightning(pos.clone().setY(2.2),e.obj.position.clone().setY(1.5),0x9be9ff,.42,.5,1);
-        damageEnemy(e,34+item.charge*28-i*4,true,'spear');
+        damageEnemy(e,40+item.charge*30-i*4,true,'spear');
       }
     });
 }
@@ -12638,7 +12647,7 @@ fragmentShader:'precision highp float; uniform float uAlpha; uniform vec3 uColor
   scene.add(g);
   magicCircles.push({obj:g,rings,runes,runeMeshes,beams,pillar,sealShards,pillars,dome,mats,
     center,R,t:0,phase:'charge',spiral:0,drawMark:0,
-    dmg:(95+charge*58)*(soulCombo?1.35:1),soulCombo});
+    dmg:(110+charge*62)*(soulCombo?1.35:1),soulCombo});
   director.anticipate({sky:.18,tint:0x062a30,pose:'circleCast',dur:1.15});
   fx.runes(center.clone().setY(.5),0x7ae7ff,18,4,3,.55,1.1);
   fx.inward(center.clone().setY(1.4),0xe8c476,12,6.4,2.2,.38,.9,FX_KIND.rune);
@@ -12964,7 +12973,7 @@ function castSoulNova(mode='domain',charge=1){
     director.impact({hitStop:.045,slow:.2,slowScale:.45,fov:2.6,shake:.72,
       desat:.22,flash:.16,duck:.34,ear:.2});
     sfx.nova(center);
-    aoeDamage(center,6.8,124,5.2,'nova');
+    aoeDamage(center,6.8,140,5.2,'nova');
     return true;
   }
   const group=new THREE.Group(); group.position.copy(center);
@@ -12996,7 +13005,7 @@ function castSoulNova(mode='domain',charge=1){
     desat:.26,flash:.2,duck:.4,ear:.26});
   if(sfx.novaLayer) sfx.novaLayer();
   sfx.nova(center);
-  aoeDamage(center,7.4+charge*1.2,92,3.6,'nova');
+  aoeDamage(center,7.4+charge*1.2,105,3.6,'nova');
 }
 function spawnSoulMote(pos){
   const m=cloneMagicPiece('SoulShard',.55)||mesh(skillAssets.soulMoteGeo,skillAssets.soulMoteMat,0,0,0);
@@ -13047,7 +13056,7 @@ function updateSoulDomains(dt){
         const d=away.length();
         if(d<domain.radius+e.r){
           if(d>.01) knockEnemy(e,away.normalize(),clamp(domain.radius-d,1,3.8)*.9);
-          damageEnemy(e,(d<4?58:40)*(domain.element==='fire'?1.22:1),true,'nova');
+          damageEnemy(e,(d<4?64:46)*(domain.element==='fire'?1.22:1),true,'nova');
           if(domain.element==='fire') kingdomWorld.applyHeat(e.obj.position,1.6,.45,'domain');
           spawnLightning(domain.center.clone().setY(2),e.obj.position.clone().setY(1.5),0x67e8f9,.26,.36);
         }
@@ -13058,7 +13067,7 @@ function updateSoulDomains(dt){
       const d=e.obj.position.distanceTo(domain.center);
       if(d<domain.radius&&e.domainCd<=0){
         e.domainCd=.72;
-damageEnemy(e,13,false,'nova');
+damageEnemy(e,18,false,'nova');
         fx.sparks(e.obj.position.clone().setY(1.3),0x67e8f9,6,3.5,3.5,.3,.48);
       }
     });
@@ -13106,7 +13115,7 @@ function warmupEffects(){
   try{
     renderer.compile(scene,camera);
     fx.update(.001);
-    composer.render();
+    renderFrame();
   globalThis.ArcanumExtension?.afterRender?.(0);
   }catch(e){ /* Warmup is best effort and must never block the menu. */ }
   scene.remove(group);
@@ -13333,21 +13342,21 @@ const SPELL_DEFS={
   circle:{name:'Magic Circle',short:'CIRCLE',cost:35,cd:8,color:0x2fd8c8,accent:'#2fd8c8',role:'Control',verb:'Hold to steer, release to lock',desc:'A seal that slows, pulls, and blasts enemies inside.',icon:'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38zM24 13a11 11 0 1 0 0 22 11 11 0 0 0 0-22z'},
   meteor:{name:'Meteor Fall',short:'METEOR',cost:60,cd:12,color:0xffb03a,accent:'#ffb03a',role:'Burst',verb:'Tap small, hold to gather and steer',desc:'A falling rock that cracks and burns the kingdom.',icon:'M27 25 8 6M33 23 20 4M38 27l-7-20M22 27l7-5 9 4 3 10-6 8H23l-7-7z'},
   nova:{name:'Soul Nova',short:'NOVA',cost:45,cd:9,color:0x6d28d9,accent:'#7c3aed',role:'Domain',verb:'Tap burst, hold domain',desc:'A soul burst or a moving domain that returns mana.',icon:'M24 17a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 2v8M24 38v8M2 24h8M38 24h8'},
-  gravechill:{name:'Gravechill',short:'CHILL',cost:18,cd:5,color:0xa8e8ff,accent:'#a8e8ff',role:'Control',verb:'Hold to pour frost',desc:'Pour a freezing cone. Burning ground turns to steam and wet stone.',unlock:'Reach wave 3',icon:'M24 4v40M8 12l32 24M40 12L8 36M24 4l-6 7M24 4l6 7M24 44l-6-7M24 44l6-7'},
-  kingsgale:{name:'Kingsgale',short:'GALE',cost:16,cd:5,color:0xb8ffd8,accent:'#7dffb0',role:'Push',verb:'Tap gust, hold wide gust',desc:'Push enemies and carry fire downwind. Wall impacts stagger.',unlock:'Reach wave 3',icon:'M6 16h24a7 7 0 1 0-7-7M4 26h32a7 7 0 1 1-7 7M8 36h18'},
-  rootbound:{name:'Rootbound',short:'ROOTS',cost:20,cd:7,color:0x7dff8a,accent:'#7dff8a',role:'Sustain',verb:'Hold to pour regrowth',desc:'Restore scorched ground, grow roots, and bind small enemies.',unlock:'Earn a combo badge or reach wave 6',icon:'M24 42V24M24 24C14 24 9 17 8 7c11 1 17 6 18 15M24 20c8 0 13-5 14-14-10 1-15 5-16 12M14 42c3-6 7-8 10-8s7 2 10 8'},
+  gravechill:{name:'Gravechill',short:'CHILL',cost:14,cd:4,color:0xa8e8ff,accent:'#a8e8ff',role:'Control',verb:'Hold to pour frost',desc:'Pour a freezing cone. Burning ground turns to steam and wet stone.',unlock:'Reach wave 3',icon:'M24 4v40M8 12l32 24M40 12L8 36M24 4l-6 7M24 4l6 7M24 44l-6-7M24 44l6-7'},
+  kingsgale:{name:'Kingsgale',short:'GALE',cost:12,cd:4,color:0xb8ffd8,accent:'#7dffb0',role:'Push',verb:'Tap gust, hold wide gust',desc:'Push enemies and carry fire downwind. Wall impacts stagger.',unlock:'Reach wave 3',icon:'M6 16h24a7 7 0 1 0-7-7M4 26h32a7 7 0 1 1-7 7M8 36h18'},
+  rootbound:{name:'Rootbound',short:'ROOTS',cost:14,cd:6,color:0x7dff8a,accent:'#7dff8a',role:'Sustain',verb:'Hold to pour regrowth',desc:'Restore scorched ground, grow roots, and bind small enemies.',unlock:'Earn a combo badge or reach wave 6',icon:'M24 42V24M24 24C14 24 9 17 8 7c11 1 17 6 18 15M24 20c8 0 13-5 14-14-10 1-15 5-16 12M14 42c3-6 7-8 10-8s7 2 10 8'},
   ember:{name:'Ember Psalm',short:'EMBER',cost:6,cd:1.2,color:0xffb03a,accent:'#ffb03a',role:'Homing',verb:'Tap darts, hold to reload',desc:'Eight homing ember darts with a visible clip and reload.',unlock:'Clear wave 5 or break a golem',icon:'M8 38c10-2 22-14 30-30M14 40l-4-8M24 34l-5-9M34 25l-6-8M38 8l3 7-8-2z'},
-  hexwall:{name:'Hexwall',short:'HEXWALL',cost:28,cd:10,color:0x79e7ff,accent:'#79e7ff',role:'Defense',verb:'Hold and draw a wall',desc:'Draw a segmented barrier. Each cell has its own health.',unlock:'Reach wave 7',icon:'M24 4l16 9v22L24 44 8 35V13zM24 4v40M8 13l16 9 16-9M8 35l16-9 16 9'},
-  cyclone:{name:'Cyclone Shepherd',short:'CYCLONE',cost:34,cd:11,color:0xb8fff2,accent:'#5ff2d0',role:'Steer',verb:'Hold to steer, release to leave it',desc:'Lead a vortex that takes the element of the ground below.',unlock:'Reach wave 10',icon:'M10 10h28M14 19h24M18 28h18M22 37h10M24 37v7'},
-  teeth:{name:'Kingdom Teeth',short:'TEETH',cost:36,cd:12,color:0xd8c7a3,accent:'#e8c476',role:'Terrain',verb:'Hold and draw ground marks',desc:'Stone pillars rise in sequence and remain as cover.',unlock:'Reach wave 12',icon:'M7 42l5-24 6 24M19 42l6-34 6 34M32 42l5-22 5 22'},
-  chains:{name:'Tomb Chains',short:'CHAINS',cost:38,cd:16,color:0xd8c7a3,accent:'#e8c476',role:'Anti boss',verb:'Hold to mark, release to bind',desc:'Bind an elite or boss. Heavy hits break chains for stagger.',unlock:'Break a stone golem',icon:'M14 14a7 7 0 1 0 10 10M34 34a7 7 0 1 0-10-10M20 20l8 8M12 36l8-8M36 12l-8 8'},
-  starfall:{name:'Starfall Script',short:'STARFALL',cost:40,cd:13,color:0xffd76a,accent:'#ffd76a',role:'Drawn homing',verb:'Hold and draw rune circles',desc:'Drawn circles fire homing soul darts in sequence.',unlock:'Reach wave 15',icon:'M12 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM36 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12z'},
-  oathline:{name:'Oathline',short:'OATHLINE',cost:34,cd:12,color:0xffffff,accent:'#fff0bd',role:'Drawn cut',verb:'Hold and draw a cutting line',desc:'Time slows while you draw. Release cuts along the line.',unlock:'Reach wave 15',icon:'M6 40L42 8M14 42l4-10M28 34l4-10M38 24l4-8'},
-  gravefall:{name:'Gravefall',short:'GRAVEFALL',cost:46,cd:15,color:0x9d5cff,accent:'#9d5cff',role:'Mobility',verb:'Hold to aim, release to dive',desc:'Leap into the sky and land as a soul crater.',unlock:'Reach wave 20',icon:'M24 5v22M14 18l10 12 10-12M8 42h32M14 36l-4 6M34 36l4 6'},
-  hollow:{name:'Hollow Star',short:'HOLLOW',cost:42,cd:16,color:0x6d3df5,accent:'#8a5cff',role:'Gravity',verb:'Hold open, release to collapse',desc:'A gravity well gathers enemies, debris, and fire.',unlock:'Reach wave 12',icon:'M24 8a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM4 24h10M34 24h10'},
-  ancestor:{name:'Ancestor Echo',short:'ANCESTOR',cost:55,cd:20,color:0xbdf3ff,accent:'#bdf3ff',role:'Ultimate',verb:'Hold to raise, release to slam',desc:'A giant skeleton echo slams its staff into the kingdom.',unlock:'Win a rival duel or reach wave 18',icon:'M24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 42c2-10 6-15 12-15s10 5 12 15M8 30l-4 10M40 30l4 10'},
-  violet:{name:'Violet Conjunction',short:'VIOLET',cost:44,cd:11,color:0x9d5cff,accent:'#9d5cff',role:'Long range pierce',verb:'Hold to combine red and blue, release the violet star',desc:'Red and blue orbs orbit the staff, merge into a violet core, and pierce far down the lane.',unlock:'Reach wave 8',icon:'M14 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM34 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 18l3 6-3 6-3-6z'},
-  still:{name:'Still Hour',short:'STILL',cost:48,cd:22,color:0xe8e4ff,accent:'#e8e4ff',role:'Time',verb:'Tap to stop time, then prime spells',desc:'Freeze the kingdom briefly and prime up to two spells.',unlock:'Win three duels or earn five badges',icon:'M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36zM24 14v11l8 5'},
+  hexwall:{name:'Hexwall',short:'HEXWALL',cost:22,cd:8,color:0x79e7ff,accent:'#79e7ff',role:'Defense',verb:'Hold and draw a wall',desc:'Draw a segmented barrier. Each cell has its own health.',unlock:'Reach wave 7',icon:'M24 4l16 9v22L24 44 8 35V13zM24 4v40M8 13l16 9 16-9M8 35l16-9 16 9'},
+  cyclone:{name:'Cyclone Shepherd',short:'CYCLONE',cost:28,cd:9,color:0xb8fff2,accent:'#5ff2d0',role:'Steer',verb:'Hold to steer, release to leave it',desc:'Lead a vortex that takes the element of the ground below.',unlock:'Reach wave 10',icon:'M10 10h28M14 19h24M18 28h18M22 37h10M24 37v7'},
+  teeth:{name:'Kingdom Teeth',short:'TEETH',cost:30,cd:10,color:0xd8c7a3,accent:'#e8c476',role:'Terrain',verb:'Hold and draw ground marks',desc:'Stone pillars rise in sequence and remain as cover.',unlock:'Reach wave 12',icon:'M7 42l5-24 6 24M19 42l6-34 6 34M32 42l5-22 5 22'},
+  chains:{name:'Tomb Chains',short:'CHAINS',cost:30,cd:12,color:0xd8c7a3,accent:'#e8c476',role:'Anti boss',verb:'Hold to mark, release to bind',desc:'Bind an elite or boss. Heavy hits break chains for stagger.',unlock:'Break a stone golem',icon:'M14 14a7 7 0 1 0 10 10M34 34a7 7 0 1 0-10-10M20 20l8 8M12 36l8-8M36 12l-8 8'},
+  starfall:{name:'Starfall Script',short:'STARFALL',cost:34,cd:11,color:0xffd76a,accent:'#ffd76a',role:'Drawn homing',verb:'Hold and draw rune circles',desc:'Drawn circles fire homing soul darts in sequence.',unlock:'Reach wave 15',icon:'M12 12a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM36 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12z'},
+  oathline:{name:'Oathline',short:'OATHLINE',cost:30,cd:12,color:0xffffff,accent:'#fff0bd',role:'Drawn cut',verb:'Hold and draw a cutting line',desc:'Time slows while you draw. Release cuts along the line.',unlock:'Reach wave 15',icon:'M6 40L42 8M14 42l4-10M28 34l4-10M38 24l4-8'},
+  gravefall:{name:'Gravefall',short:'GRAVEFALL',cost:38,cd:12,color:0x9d5cff,accent:'#9d5cff',role:'Mobility',verb:'Hold to aim, release to dive',desc:'Leap into the sky and land as a soul crater.',unlock:'Reach wave 20',icon:'M24 5v22M14 18l10 12 10-12M8 42h32M14 36l-4 6M34 36l4 6'},
+  hollow:{name:'Hollow Star',short:'HOLLOW',cost:36,cd:13,color:0x6d3df5,accent:'#8a5cff',role:'Gravity',verb:'Hold open, release to collapse',desc:'A gravity well gathers enemies, debris, and fire.',unlock:'Reach wave 12',icon:'M24 8a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM4 24h10M34 24h10'},
+  ancestor:{name:'Ancestor Echo',short:'ANCESTOR',cost:48,cd:16,color:0xbdf3ff,accent:'#bdf3ff',role:'Ultimate',verb:'Hold to raise, release to slam',desc:'A giant skeleton echo slams its staff into the kingdom.',unlock:'Win a rival duel or reach wave 18',icon:'M24 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 42c2-10 6-15 12-15s10 5 12 15M8 30l-4 10M40 30l4 10'},
+  violet:{name:'Violet Conjunction',short:'VIOLET',cost:38,cd:11,color:0x9d5cff,accent:'#9d5cff',role:'Long range pierce',verb:'Hold to combine red and blue, release the violet star',desc:'Red and blue orbs orbit the staff, merge into a violet core, and pierce far down the lane.',unlock:'Reach wave 8',icon:'M14 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM34 14a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM24 18l3 6-3 6-3-6z'},
+  still:{name:'Still Hour',short:'STILL',cost:36,cd:18,color:0xe8e4ff,accent:'#e8e4ff',role:'Time',verb:'Tap to stop time, then prime spells',desc:'Freeze the kingdom briefly and prime up to two spells.',unlock:'Win three duels or earn five badges',icon:'M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36zM24 14v11l8 5'},
 };
 const STARTER_SPELLS=['fire','spear','circle','meteor','nova'];
 const DEFAULT_SPELLS=['fire','spear','circle','meteor','nova','gravechill','kingsgale','rootbound','ember'];
@@ -14291,10 +14300,10 @@ function updateHoming(dt){
       dead=colliders.some(c=>Math.hypot(p.obj.position.x-c.x,p.obj.position.z-c.z)<c.r*.62&&p.obj.position.y<7)||
         ext.barriers.some(b=>b.hp>0&&segmentDistance(p.obj.position,b.a.clone().setY(1.4),b.b.clone().setY(1.4))<.55);
     }
-    if(!dead&&p.pierce>1){for(const e of enemies){if(e.state!=='dead'&&!p.hitSet.has(e)&&sweptEnemyHit(p.prevPos,p.obj.position,e,.55)){
+    if(!dead&&p.pierce>1){for(const e of enemies){if(e.state!=='dead'&&!p.hitSet.has(e)&&sweptEnemyHit(p.prevPos,p.obj.position,e,.7)){
       p.hitSet.add(e);damageEnemy(e,p.dmg,true,p.source);p.pierce--;
       fx.sparks(p.obj.position,p.color,12,5,4,.36,.55);if(p.pierce<=0){dead=true;break;}}}}
-    else if(!dead&&p.target&&p.target!==ext.rival&&sweptEnemyHit(p.prevPos,p.obj.position,p.target,.38)){
+    else if(!dead&&p.target&&p.target!==ext.rival&&sweptEnemyHit(p.prevPos,p.obj.position,p.target,.55)){
       if(p.target===ext.rival) damageRival(p.dmg,p.source);
       else damageEnemy(p.target,p.dmg,false,p.source);
       dead=true;
@@ -14367,6 +14376,8 @@ function updateBarriers(dt){
       if(d<e.r+.45){
         const away=e.obj.position.clone().sub(barrier.obj.position).setY(0).normalize();
         e.obj.position.addScaledVector(away,(e.r+.45-d)*.8);
+        e.hexCd=Math.max(0,(e.hexCd||0)-dt);
+        if(e.hexCd<=0){ e.hexCd=.8; damageEnemy(e,26,false,'hexwall'); }
         if(Math.random()<dt*2) barrier.hp-=e.dmg*.35;
       }
     });
@@ -14385,7 +14396,10 @@ function executeUnlockSpell(kind,charge,target,held){
   setSkeletonPose('cast',.65,charge);
   director.anticipate({sky:.18,tint:0x140d30,pullback:kind==='ancestor'?3:kind==='gravefall'?2:0.7,pose:'cast',dur:.65,charge});
   if(kind==='gravechill'||kind==='kingsgale'||kind==='rootbound'){
-    if(!castState.pourTicks){ castState.extTick=0; updatePourSpell(kind,.12); }
+    let guard=0;
+    while((castState.pourTicks||0)<4&&guard++<4&&player.mana>0){
+      castState.extTick=0; updatePourSpell(kind,.12);
+    }
     banner(def.name.toUpperCase(),kind==='gravechill'?'The ground freezes.':kind==='kingsgale'?'The kingdom wind answers.':'Roots reclaim the stone.');
     return true;
   }
@@ -14394,7 +14408,7 @@ function executeUnlockSpell(kind,charge,target,held){
       ext.clip.ember=8; ext.clip.reload=0; banner('EMBER PSALM','Clip restored.');
     }else if(ext.clip.ember>0){
       ext.clip.ember--; ext.clip.lastShot=performance.now();
-      spawnHoming(getStaffTip(),ext.lastSoftLock||selectAimEnemy(36),{dmg:34+charge*18,source:'ember',color:def.color});
+      spawnHoming(getStaffTip(),ext.lastSoftLock||selectAimEnemy(36),{dmg:44+charge*22,source:'ember',color:def.color});
     }else banner('EMBER PSALM','Hold to reload.');
     applyLoadout(); return true;
   }
@@ -14430,12 +14444,13 @@ function executeUnlockSpell(kind,charge,target,held){
     let pts=simplifiedDrawPoints(24).map(drawPointToWorld);
     if(pts.length<2) pts=[origin.clone().addScaledVector(dir,3).addScaledVector(camRight,-7),
       origin.clone().addScaledVector(dir,14).addScaledVector(camRight,7)];
+    const oathHit=new Set();
     for(let i=0;i<pts.length-1;i++){
       spawnRibbon(pts[i].clone().setY(1.5),pts[i+1].clone().setY(1.5),def.color,.55,.08,.14,true);
       if(i%2===0) spawnMagicProp('StarShard',pts[i].clone().setY(1.6),1.25,.85,3.2,0,.25);
       enemies.forEach(e=>{
-        if(segmentDistance(e.obj.position.clone().setY(1.2),pts[i].clone().setY(1.2),pts[i+1].clone().setY(1.2))<1.7)
-          damageEnemy(e,72+charge*55,true,'oathline');
+        if(!oathHit.has(e)&&segmentDistance(e.obj.position.clone().setY(1.2),pts[i].clone().setY(1.2),pts[i+1].clone().setY(1.2))<1.9){
+          oathHit.add(e); damageEnemy(e,110+charge*70,true,'oathline'); }
       });
       kingdomWorld.damageStructure(pts[i],3.2,.55+charge*.5,'cut');
       reactiveProps.forEach(prop=>{
@@ -14487,6 +14502,7 @@ function executeUnlockSpell(kind,charge,target,held){
     const targetEnemy=ext.lastSoftLock||selectAimEnemy(36)||strongestEnemy();
     if(!targetEnemy){ banner('TOMB CHAINS','No elite target is marked.'); return false; }
     targetEnemy.boundT=targetEnemy.kind==='golem'?1.7:2.6;
+    damageEnemy(targetEnemy,65,true,'chains');
     targetEnemy.chainHp=targetEnemy.hp; targetEnemy.chainBreaks=0;
     ext.entities.push({type:'chains',target:targetEnemy,t:0,life:targetEnemy.boundT});
     for(let i=0;i<8;i++){
@@ -14525,7 +14541,7 @@ function executeUnlockSpell(kind,charge,target,held){
     const tip=getStaffTip();
     fx.motes(tip,0xff4a3c,10,3,3,.46,.6);fx.motes(tip,0x3c8aff,10,3,3,.46,.6);
     ribbonRing(tip.clone(),1.1,0x9d5cff,.5,.08,.5,9);
-    spawnHoming(tip,ext.lastSoftLock||selectAimEnemy(60),{dmg:88+charge*72,source:'violet',
+    spawnHoming(tip,ext.lastSoftLock||selectAimEnemy(60),{dmg:105+charge*80,source:'violet',
       color:0x9d5cff,piece:'SoulShard',pieceScale:2.4+charge,speed:42+charge*10,life:2.4,turn:.85,pierce:3+Math.round(charge*2)});
     director.impact({hitStop:.035,shake:.5,fov:2,flash:.1,duck:.25});
     return true;
@@ -14558,7 +14574,7 @@ function collapseHollow(center,charge,mass){
   fx.motes(center.clone().setY(2),SPELL_DEFS.hollow.color,52,8,8,.52,1.05);
   impactWorld(center,7.5,power*.85,'soul');
   kingdomWorld.applyCrack(center,3.8,power*.65,.28);
-  damageAreaExtended(center,6.5+power,72*power,4.5,'hollow');
+  damageAreaExtended(center,6.5+power,95*power,4.5,'hollow');
   scatterDebris(center,22,9,15); billows.spawn(center,.75);
   director.impact({hitStop:.05,shake:.9,fov:2.4,flash:.22,duck:.4});
   spellSound('hollow',center,power);
@@ -14585,7 +14601,7 @@ function updatePourSpell(kind,dt){
     if(leafSystem) leafSystem.reactCone(origin,dir,range,angle,1,'gravechill');
     enemiesInCone(origin,dir,range,angle).forEach(e=>{
       e.slowT=Math.max(e.slowT||0,1.5); e.extSlowFactor=.48;
-      damageEnemy(e,burning?13:8,false,'gravechill');
+      damageEnemy(e,burning?20:14,false,'gravechill');
     });
     fx.motes(center.clone().setY(1),0xa5f3fc,9,5,3,.22,.72);fx.runes(center.clone().setY(.45),0xe0f7ff,5,4,2.4,.34,.62);
     if(Math.random()<.2) spawnSigil(center,2.4,0xa5f3fc,.65,.3,6);
@@ -14597,7 +14613,7 @@ function updatePourSpell(kind,dt){
     const heat=kingdomWorld.average(center,5,'heat');
     enemiesInCone(origin,dir,range,angle).forEach(e=>{
       pushEnemy(e,dir,2.7);
-      damageEnemy(e,7,false,'kingsgale');
+      damageEnemy(e,12,false,'kingsgale');
       const nearWall=Math.abs(e.obj.position.x)>WORLD.halfW-4||Math.abs(e.obj.position.z)>WORLD.halfD-4;
       if(nearWall) e.stagger=(e.stagger||0)+55;
     });
@@ -14620,7 +14636,7 @@ function updatePourSpell(kind,dt){
     const soul=kingdomWorld.average(center,5,'soul');
     enemiesInCone(origin,dir,range,angle).forEach(e=>{
       e.extSlowFactor=.38; e.slowT=Math.max(e.slowT||0,1.2);
-      damageEnemy(e,6,false,'rootbound');
+      damageEnemy(e,11,false,'rootbound');
       fx.motes(e.obj.position.clone().setY(.7),def.color,5,2,3,.42,.8);
     });
     if(soul>45) player.mana=clamp(player.mana+1.6,0,player.maxMana);
@@ -14661,7 +14677,7 @@ function updateSpellEntities(dt){
       });
       if(entity.tick<=0){
         entity.tick=.45;
-        damageAreaExtended(entity.pos,4.2,entity.element==='fire'?24:15,1.2,'cyclone');
+        damageAreaExtended(entity.pos,4.8,entity.element==='fire'?34:22,1.2,'cyclone');
         impactWorld(entity.pos,5.2,.62,entity.element==='steam'?'wind':entity.element);
         reactiveProps.forEach(prop=>{
           if(!prop.broken&&prop.kind!=='stall'&&prop.obj.position.distanceTo(entity.pos)<6){
@@ -14687,13 +14703,13 @@ function updateSpellEntities(dt){
       entity.obj.rotation.z=rand(-.16,.16); scene.add(entity.obj);
       addBarrier(entity.pos.clone().add(new THREE.Vector3(-1,0,0)),
         entity.pos.clone().add(new THREE.Vector3(1,0,0)),220,0xe8c476,entity.life,'tooth');
-      damageAreaExtended(entity.pos,3.1,58,3.2,'teeth');
+      damageAreaExtended(entity.pos,3.6,78,3.2,'teeth');
       impactWorld(entity.pos,4.2,.95,'earth');
       scatterDebris(entity.pos,16,7,14); spellSound('teeth',entity.pos,1);
     }else if(entity.type==='starfall'&&entity.t>=0&&!entity.fired){
       entity.fired=true;
       spawnHoming(entity.pos,entity.target||nearestEnemy(entity.pos),
-        {dmg:42+entity.charge*28,source:'starfall',color:SPELL_DEFS.starfall.color,speed:27,turn:2.1,size:.38});
+        {dmg:56+entity.charge*34,source:'starfall',color:SPELL_DEFS.starfall.color,speed:27,turn:2.1,size:.38});
     }else if(entity.type==='chains'){
       const e=entity.target;
       if(!e||e.state==='dead'){ entity.t=entity.life; }
@@ -14707,6 +14723,7 @@ function updateSpellEntities(dt){
         const breaks=Math.min(5,Math.floor(lost/55));
         if(breaks>(e.chainBreaks||0)){
           e.chainBreaks=breaks; e.stagger=(e.stagger||0)+45;
+          if(e.state!=='dead') damageEnemy(e,30,true,'chains');
           fx.sparks(e.obj.position.clone().setY(1.6),SPELL_DEFS.chains.color,24,6,6,.38,.65);
           banner('CHAIN BROKEN',breaks+' of 5 seals broken.');
         }
@@ -14726,7 +14743,7 @@ function updateSpellEntities(dt){
         spawnSigil(entity.to,6,SPELL_DEFS.gravefall.color,1.8,.95,8);
         impactWorld(entity.to,8.5,1.25,'earth');
         kingdomWorld.applySoul(entity.to,4.2,.9);
-        damageAreaExtended(entity.to,6.2,76+entity.charge*55,4.2,'gravefall');
+        damageAreaExtended(entity.to,6.8,105+entity.charge*70,4.2,'gravefall');
         scatterDebris(entity.to,28,9,16); billows.spawn(entity.to,.8);
         for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+.5;
           spawnMagicProp('Tombstone',entity.to.clone()
@@ -14742,7 +14759,7 @@ function updateSpellEntities(dt){
       entity.obj.rotation.x=k>.42&&k<.72?Math.sin((k-.42)/.3*Math.PI)*.34:0;
       if(k>=.68&&!entity.slammed){
         entity.slammed=true;
-        damageAreaExtended(entity.pos,8.5,105+entity.charge*70,5.2,'ancestor');
+        damageAreaExtended(entity.pos,8.5,140+entity.charge*85,5.2,'ancestor');
         impactWorld(entity.pos,10,1.45,'earth');
         scheduleCollapsePlan(entity.pos,11); wakePhysics(entity.pos,12);
         scatterDebris(entity.pos,42,11,18); billows.spawn(entity.pos,1.15);
@@ -15570,7 +15587,7 @@ warmupEffects=function(){
     ['ribbon',()=>{ spawnRibbon(player.obj.position.clone().setY(2),player.obj.position.clone().add(new THREE.Vector3(0,5,-5)),0xffffff,.15,.3,.1,false); }],
     ['flame',()=>flameCards.update(1)],
     ['leaf',()=>{ leafDabs.geometry.setDrawRange(0,QUALITY_STEPS[quality.level].leafDabs); }],
-    ['post',()=>composer.render()],
+    ['post',()=>renderFrame()],
     ['compile',()=>renderer.compile(scene,camera)],
   ];
   ext.frame.warmupQueue=shares;
@@ -15598,7 +15615,7 @@ function updateQualityController(rawDt){
   ext.frame.times.push(rawDt*1000);
   if(ext.frame.times.length>150) ext.frame.times.shift();
   ext.frame.acc+=rawDt;
-  if(ext.frame.acc<1) return;
+  if(ext.frame.acc<.6) return;
   ext.frame.acc=0;
   const sorted=[...ext.frame.times].sort((a,b)=>a-b);
   quality.medianMs=sorted[Math.floor(sorted.length*.5)]||16.7;
@@ -15606,8 +15623,8 @@ function updateQualityController(rawDt){
   if(settings.fps) $id('fps').textContent=`FPS ${Math.round(1000/Math.max(1,quality.medianMs))} · P95 ${quality.p95Ms.toFixed(1)}MS · ${QUALITY_STEPS[quality.level].name.toUpperCase()} · ${quality.backing[0]}x${quality.backing[1]}`;
   if(settings.qualityMode!=='auto'||qualityOverride!==undefined) return;
   if(now<(ext.frame.qualityCooldownUntil||0)) return;
-  const severe=quality.p95Ms>34||quality.medianMs>27;
-  const bad=quality.p95Ms>20.5||quality.medianMs>18.5;
+  const severe=quality.p95Ms>30||quality.medianMs>24;
+  const bad=quality.p95Ms>19||quality.medianMs>17.5;
   ext.frame.badWindows=bad?(ext.frame.badWindows||0)+(severe?2:1):0;
   ext.frame.goodWindows=quality.p95Ms<15.2&&quality.medianMs<14.8?
     (ext.frame.goodWindows||0)+1:0;
@@ -15615,19 +15632,19 @@ function updateQualityController(rawDt){
   if(ext.frame.badWindows>=1&&quality.autoLevel<4){
     quality.autoLevel=Math.min(4,quality.autoLevel+(severe&&!IS_TOUCH?2:1));
     quality.dynamicScale=1; applyQuality(quality.autoLevel);
-    ext.frame.qualityCooldownUntil=now+5200; ext.frame.badWindows=0;
+    ext.frame.qualityCooldownUntil=now+3500; ext.frame.badWindows=0;
     saveAutoGrade();
     announce('Quality adjusted to '+QUALITY_STEPS[quality.level].name);
   }else if(ext.frame.badWindows>=2&&quality.dynamicScale>minScale){
     quality.dynamicScale=Math.max(minScale,quality.dynamicScale-(severe?.05:.03));
     applyQuality(quality.level);
-    ext.frame.qualityCooldownUntil=now+5200; ext.frame.badWindows=0;
-  }else if(ext.frame.goodWindows>=5&&state.waveTransition&&quality.dynamicScale<1){
+    ext.frame.qualityCooldownUntil=now+3500; ext.frame.badWindows=0;
+  }else if(ext.frame.goodWindows>=6&&state.waveTransition&&quality.dynamicScale<1){
     quality.dynamicScale=Math.min(1,quality.dynamicScale+.025); applyQuality(quality.level);
     ext.frame.qualityCooldownUntil=now+9000; ext.frame.goodWindows=0;
-  }else if(ext.frame.goodWindows>=8&&state.waveTransition&&quality.autoLevel>AUTO_FLOOR){
+  }else if(ext.frame.goodWindows>=10&&state.waveTransition&&quality.autoLevel>AUTO_FLOOR){
     quality.autoLevel--; quality.dynamicScale=1; applyQuality(quality.autoLevel);
-    ext.frame.qualityCooldownUntil=now+12000; ext.frame.goodWindows=0;
+    ext.frame.qualityCooldownUntil=now+15000; ext.frame.goodWindows=0;
     saveAutoGrade();
   }
 }
@@ -16138,7 +16155,7 @@ function augmentLab(){
         grassShader.update(1/60,clock.elapsedTime+i/60);
         fx.update(1/60);
         renderer.info.reset();
-        composer.render();
+        renderFrame();
         times.push(performance.now()-started);
         calls=Math.max(calls,renderer.info.render.calls);
         triangles=Math.max(triangles,renderer.info.render.triangles);
@@ -16678,7 +16695,7 @@ function animate(){
       }
       p.trailT=(p.trailT||0)-dt;
       if(p.type==='fireball'){
-        p.obj.rotation.x+=dt*5; p.obj.rotation.z+=dt*3.4;
+        p.obj.lookAt(p.obj.position.clone().add(p.vel)); p.obj.rotateZ(dt*2.4);
         if(p.trailT<=0){
           p.trailT=.022;
           const back=p.vel.clone().multiplyScalar(-.22);
@@ -16924,7 +16941,7 @@ function animate(){
   }
 
   renderer.info.reset();
-  composer.render();
+  renderFrame();
   lastRenderInfo={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
     programs:renderer.info.programs?.length||0,
     geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};
