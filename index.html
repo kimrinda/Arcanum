@@ -963,7 +963,7 @@
   <div class="setting-row"><label>REMAP JUMP</label><button class="setting-toggle remap-key" data-action="jump">SPACE</button></div>
   <div class="setting-actions"><button id="settings-grimoire">GRIMOIRE</button><button id="settings-codex">CODEX</button><button id="settings-duel">RIVAL DUEL</button><button id="settings-daily">DAILY</button><button id="settings-report">PLAYTEST REPORT</button><button id="settings-tutorial">TUTORIAL</button></div>
   <div class="setting-actions"><button id="settings-stats">STATS</button><button id="settings-reset">RESET</button></div>
-  <p class="fineprint" id="version-stamp">VERSION 2.10.0</p>
+  <p class="fineprint" id="version-stamp">VERSION 2.10.1</p>
   <button id="settings-close">CLOSE</button>
 </section>
 <section id="stats-panel" class="hidden" aria-label="Stats">
@@ -1006,7 +1006,7 @@
     </div>
     <button id="start"><span class="wax-seal" aria-hidden="true">A</span><span>ENTER THE KINGDOM</span></button>
     <div class="menu-actions"><button id="duel-open">RIVAL DUEL</button><button id="grimoire-open">GRIMOIRE</button><button id="codex-open">CODEX</button><button id="daily-open">DAILY CHALLENGE</button><button id="stats-open">STATS</button></div>
-    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.10.0</p>
+    <p class="fineprint">SOUND STARTS WITH THE GAME · VERSION 2.10.1</p>
   </div>
 </div>
 
@@ -1164,7 +1164,7 @@ const rand = (a,b)=>a+seededRandom()*(b-a);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
-const ARCANUM_VERSION='2.10.0';
+const ARCANUM_VERSION='2.10.1';
 const urlParams=new URLSearchParams(location.search);
 const DEVICE_CLASS=IS_TOUCH?'touch':'desktop';
 const AUTO_GRADE_KEY='arcanum-auto-grade-'+DEVICE_CLASS;
@@ -1559,15 +1559,15 @@ const skyUniforms={
   cloudAlpha:{value:.85},
 };
 const skyBase={
-  top:new THREE.Color(0x1d6fd2), mid:new THREE.Color(0x55a9e6),
+  top:new THREE.Color(0x3d83c4), mid:new THREE.Color(0x79b4dc),
   horizon:new THREE.Color(0xd9edf5), fog:new THREE.Color(0xbcd9e9),
 };
 const DAY_KEYS=[
-  {top:0x2a74c4,mid:0x6db1de,horizon:0xdfe9e4,fog:0xc3d9e2,sun:0xffe2b0,
-   hemiSky:0x7fb0d8,hemiGround:0x3a5c38,sunI:3.15,hemiI:.42,rimI:.16,exposure:.94,
+  {top:0x3d83c4,mid:0x79b4dc,horizon:0xdfe9e4,fog:0xc3d9e2,sun:0xffe2b0,
+   hemiSky:0x7fb0d8,hemiGround:0x4a6242,sunI:3.15,hemiI:.42,rimI:.16,exposure:.94,
    star:0,cloud:.62,sunOffset:[-34,48,-20],fogNear:95,fogFar:310},
-  {top:0x1f63b8,mid:0x4f9ede,horizon:0xf2dfba,fog:0xbfd2d8,sun:0xffd29a,
-   hemiSky:0x86b6e8,hemiGround:0x335631,sunI:3.05,hemiI:.40,rimI:.16,exposure:.95,
+  {top:0x3578bd,mid:0x68a9d6,horizon:0xf2dfba,fog:0xbfd2d8,sun:0xffd29a,
+   hemiSky:0x86b6e8,hemiGround:0x465e3e,sunI:3.05,hemiI:.40,rimI:.16,exposure:.95,
    star:0,cloud:.58,sunOffset:[-44,34,-18],fogNear:90,fogFar:295},
   {top:0x2c4f92,mid:0xc96f52,horizon:0xff9e57,fog:0xd9a37e,sun:0xff9a4d,
    hemiSky:0x6f8fc4,hemiGround:0x2f4a2c,sunI:2.55,hemiI:.30,rimI:.12,exposure:.92,
@@ -1828,7 +1828,7 @@ function windowGlow(parent,x,y,z,ry=0,w=.62,h=.95){
   const m=box(parent,w,h,.09,glow(0xffd76a,1.9),x,y,z,ry);
   m.castShadow=false; return m;
 }
-function kingdomBanner(parent,x,y,z,ry=0,color=0x7a2e4d){
+function kingdomBanner(parent,x,y,z,ry=0,color=0x7d4038){
   const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry;
   const cloth=roundedSlab(g,1.25,2.7,.07,mat(color,{map:darkRobeTex,bumpMap:darkRobeTex,bumpScale:.25,roughness:.88,flatShading:false}),0,-1.35,0);
   cloth.castShadow=false;
@@ -1942,7 +1942,7 @@ function house(x,z,ry=0,w=8,d=7,h=5.5,wall=0xd8c7a3,roof=0){
     detailBox(g,.92,.14,.14,timber,x,h*.58+.58,d/2+.13);
   });
   const chimneyMesh=box(g,.75,2.1,.75,darkStoneMat,w*.3,h+2.25,-d*.18);
-  kingdomBanner(g,w*.34,h-.25,d/2+.18,0,[0x2e7d6b,0x7a2e4d,0x274e7d][roof%3]);
+  kingdomBanner(g,w*.34,h-.25,d/2+.18,0,[0x5d7a5e,0x7d4038,0x4d6575][roof%3]);
   world.add(g); const houseCollider=addBoxCollider(x,z,w/2+.18,d/2+.18,ry,{height:h+3,owner:'house'});
   registerCastlePlacement(w>=10?'GuildHall':(roof%2?'HouseB':'HouseA'),g,
     {instanced:true,scale:[w/(w>=10?10:8),h/(w>=10?6.5:5.5),d/(w>=10?8:7)]});
@@ -1976,7 +1976,7 @@ function pine(x,z,s=1){
   const g=new THREE.Group(); g.position.set(x,terrainHeight(x,z),z); g.rotation.y=rand(0,6.28);
   const trunk=cyl(g,.18*s,.42*s,4.6*s,woodMat,0,2.3*s,0,9); trunk.rotation.z=rand(-.05,.05);
   const canopy=[];
-  const greens=[0x2e7d46,0x37955a,0x43a866,0x35914f];
+  const greens=[0x3f7046,0x4c7f50,0x5a8a58,0x466f4a];
   const pads=[
     [-1.25,2.65,.35,1.95,.46,1.45],[1.15,3.05,-.45,1.8,.44,1.35],
     [-.95,3.9,-.65,1.7,.42,1.25],[.95,4.35,.5,1.65,.4,1.18],
@@ -2058,7 +2058,7 @@ function flowerCart(x,z,ry=0){
   });
   for(let i=0;i<9;i++){
     const px=-.95+(i%3)*.9,pz=-.38+Math.floor(i/3)*.38;
-    cyl(g,.2,.26,.42,mat(0x8a4a24,{map:leatherTex,roughness:.9}),px,1.16,pz,10);
+    cyl(g,.2,.26,.42,mat(0x8a6238,{map:leatherTex,roughness:.9}),px,1.16,pz,10);
     ellipsoid(g,.3,.24,.3,mat([0xffd76a,0xffd76a,0xb45cff,0xff8a5c][i%4],{roughness:.55,flatShading:false}),px,1.52,pz,12);
   }
   world.add(g); const collider=addCollider(x,z,1.45,{height:2}); registerCastlePlacement('Cart',g,{instanced:true});
@@ -2468,8 +2468,8 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
       cone(barsGroup,.17,.55,iron,i*.82,-.18,0,7).rotation.x=Math.PI;
     }
     [.55,2.35,4.15,5.95,7.75].forEach(y=>box(barsGroup,7.15,.22,.2,iron,0,y,0));
-    kingdomBanner(g,-5.4,10.8,.35,0,0x7a2e4d);
-    kingdomBanner(g,5.4,10.8,.35,0,0x274e7d);
+    kingdomBanner(g,-5.4,10.8,.35,0,0x7d4038);
+    kingdomBanner(g,5.4,10.8,.35,0,0x4d6575);
     world.add(g); registerCastlePlacement('GateArch',g);
     const dx=Math.cos(ry)*3.9,dz=-Math.sin(ry)*3.9;
     const collider=addSegmentCollider(x-dx,z-dz,x+dx,z+dz,.42,
@@ -2498,8 +2498,8 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
   box(keep,5.4,7.2,.45,woodMat,0,3.6,5.72);
   box(keep,8,1,4.2,darkStoneMat,0,.5,7.2);
   for(let i=-3;i<=3;i++) if(i!==0) windowGlow(keep,i*3.4,9.7,5.58,0,.85,1.65);
-  kingdomBanner(keep,-8.5,12.8,5.85,0,0x274e7d);
-  kingdomBanner(keep,8.5,12.8,5.85,0,0x7a2e4d);
+  kingdomBanner(keep,-8.5,12.8,5.85,0,0x4d6575);
+  kingdomBanner(keep,8.5,12.8,5.85,0,0x7d4038);
   [-12,-8,-4,4,8,12].forEach(x=>{
     detailBox(keep,1.05,10.5,1.0,darkStoneMat,x,5.25,5.85);
     detailBox(keep,1.35,.7,1.25,stoneMat,x,10.85,5.9);
@@ -2521,8 +2521,8 @@ gl_FragColor=vec4(vec3(.58,.52,.39),a); }`}),
   house(-38,-11,Math.PI/2,8,7,5.4,0xd8c8a4,0);
   house(38,11,-Math.PI/2,8,7,5.4,0xc9d2c2,1);
   towerAt(-24,-18,17,3.0,2); towerAt(24,18,16,2.8,0);
-  marketStall(-24,14,.18,0x7a2e4d); marketStall(24,-14,.12,0x8a4a24);
-  marketStall(27,28,-.08,0x7a2e4d);
+  marketStall(-24,14,.18,0x7d4038); marketStall(24,-14,.12,0x8a6238);
+  marketStall(27,28,-.08,0x7d4038);
 
   const fountain=new THREE.Group(); fountain.position.set(0,0,0); world.add(fountain);
   const fountainRim=cyl(fountain,4.4,4.8,1.05,darkStoneMat,0,.52,0,28);
@@ -2610,7 +2610,7 @@ world.userData.fountainCrowns.push(crown);
   {
     const signTex=makeTexture(1024,(ctx,z)=>{
       const labels=['BAKERY','SMITH','HERBS','INN','RUNES','MARKET','NORTH GATE','RIVER','MEADOW','KEEP','POTIONS','STABLE'];
-      const hues=['#7a2e4d','#274e7d','#2e7d6b','#8a4a24'];
+      const hues=['#7d4038','#4d6575','#5d7a5e','#8a6238'];
       for(let i=0;i<16;i++){
         const x=(i%4)*256,y=Math.floor(i/4)*256;
         ctx.fillStyle='#2b2118';ctx.fillRect(x,y,256,256);
@@ -2712,7 +2712,7 @@ world.userData.fountainCrowns.push(crown);
     facades.forEach(([x,z,ry,tile],i)=>{
       const fx=Math.sin(ry),fz=Math.cos(ry),dx=Math.cos(ry),dz=-Math.sin(ry);
       const items=[];
-      const awningColor=[0x7a2e4d,0x274e7d,0x2e7d6b,0x8a4a24][i%4];
+      const awningColor=[0x7d4038,0x4d6575,0x5d7a5e,0x8a6238][i%4];
       items.push(item(new THREE.BoxGeometry(3.4,.16,1.15),
         x+fx*.55,3.25,z+fz*.55,awningColor,[.94,0,0,.12],ry,-.28));
       for(const off of [-1.35,1.35]){
@@ -2892,7 +2892,7 @@ world.userData.fountainCrowns.push(crown);
     house(7.5,61,-Math.PI/2,8,7,5.3,0xe8d9b8,2);
     house(28.5,61,Math.PI/2,8,7,5.6,0xdfe4da,3);
     villageWell(12.8,54.5,.25);
-    marketStall(24.2,55,-Math.PI/2,0x7a2e4d);
+    marketStall(24.2,55,-Math.PI/2,0x7d4038);
     gardenBed(1.5,55,0,7,4.5);
     gardenBed(34.5,55,0,7,4.5);
     fenceRun(11.4,44.5,11.4,52.5);
@@ -2907,7 +2907,7 @@ world.userData.fountainCrowns.push(crown);
     house(52,-15,0,8,7,5.5,0xf3d9c8,2);
     house(54,-30,.18,9,7,5.6,0xd8c7a3,1);
     villageWell(48.8,8.5,-.3);
-    marketStall(48.5,-9,0,0x274e7d);
+    marketStall(48.5,-9,0,0x4d6575);
     gardenBed(60,20,0,6.5,4);
     fenceRun(50.5,8.8,59.5,8.8);
     fenceRun(47.5,-10.8,56.5,-10.8);
@@ -2938,7 +2938,7 @@ world.userData.fountainCrowns.push(crown);
     lanternPost(5,-45); signpost(-5,-43,-.5);
 
     house(84,22,-Math.PI/2,8,7,5.3,0xdfe4da,0);
-    marketStall(84,13,-Math.PI/2,0x274e7d);
+    marketStall(84,13,-Math.PI/2,0x4d6575);
     gardenBed(78,25,0,6.5,4);
     fenceRun(79.5,17.5,79.5,26.5);
     lanternPost(80,8);
@@ -3146,7 +3146,7 @@ world.userData.fountainCrowns.push(crown);
     dummy.scale.setScalar(grassScale); dummy.updateMatrix();
     grass.userData.base.push({x,z,scale:grassScale,phase:rand(0,6.28)});
     grass.setMatrixAt(placed,dummy.matrix);
-    grass.setColorAt(placed,col.setHSL(rand(.29,.38),.48,rand(.24,.38)));
+    grass.setColorAt(placed,col.setHSL(rand(.26,.34),.34,rand(.30,.42)));
     placed++;
   }
   grass.userData.fullCount=placed; grass.count=Math.floor(placed*QUALITY_STEPS[quality.level].grass); grass.receiveShadow=true; grass.instanceMatrix.setUsage(THREE.DynamicDrawUsage); world.add(grass);
@@ -3228,7 +3228,7 @@ function mergeGeos(items){
 function finishForMaterial(material){
   const n=(material?.name||'').toLowerCase();
   let rough=material?.roughness??.88,metal=material?.metalness??.02;
-  let emissive=material?.emissiveIntensity>.25?Math.min(4,material.emissiveIntensity):0;
+  let emissive=/windowglow/.test(n)?.5:/lanternglass/.test(n)?.75:/flame/.test(n)?1.15:/crystal|gem/.test(n)?.8:0;
   let surface=/cloth|banner|awning|canopy|sack/.test(n)?1:/windowdark|glass|crystal|gem|lantern/.test(n)?.75:/water|wet|lily/.test(n)?.5:/moss|leaf|reed|fern|willow|pine/.test(n)?.25:0;
   if(/brass|iron|steel|metal/.test(n)){metal=Math.max(metal,.72);rough=Math.min(rough,.48);}
   if(/windowdark|glass|crystal|gem|lantern/.test(n))rough=Math.min(rough,.32);
@@ -3287,13 +3287,51 @@ function makeAtlas(materials,cloth=false){
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,size,size);
   const rects=new Map();
+  const naturalPalette=name=>{
+    const n=(name||'').toLowerCase();
+    if(/stonedark|ruinstonedark/.test(n))return[[112,104,92],.58];
+    if(/stonetrim/.test(n))return[[176,164,142],.58];
+    if(/stone|rock/.test(n))return[[154,143,124],.58];
+    if(/plasterblue/.test(n))return[[205,198,178],.82];
+    if(/plasterrose/.test(n))return[[211,190,164],.72];
+    if(/plaster/.test(n))return[[222,205,176],.62];
+    if(/wooddark|barkdark|charred/.test(n))return[[92,65,42],.62];
+    if(/wood|bark|logend/.test(n))return[[125,90,58],.58];
+    if(/roofpurple|roofblue|roofteal/.test(n))return[[92,108,122],.9];
+    if(/roofred|rooftile/.test(n))return[[154,92,68],.82];
+    if(/clothpurple/.test(n))return[[128,72,68],.9];
+    if(/clothblue/.test(n))return[[82,105,122],.88];
+    if(/clothred/.test(n))return[[140,66,58],.82];
+    if(/clothgold/.test(n))return[[176,138,74],.78];
+    if(/clothcream|sack/.test(n))return[[218,198,168],.58];
+    if(/windowglow/.test(n))return[[232,164,82],.42];
+    if(/lanternglass/.test(n))return[[238,176,96],.42];
+    if(/moss|leaf|pine|reed|willow|lily/.test(n))return[[86,124,70],.68];
+    if(/mushroomcapteal/.test(n))return[[104,132,122],.72];
+    if(/mushroomcap/.test(n))return[[154,96,82],.72];
+    if(/rope|reeddry/.test(n))return[[190,168,128],.58];
+    return null;
+  };
   unique.forEach((mat,i)=>{
     const col=i%cols,row=Math.floor(i/cols),x=col*tile,y=row*tile;
     const img=mat.map?.image;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,tile,tile);ctx.clip();
     if(img&&img.width){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)
         ctx.drawImage(img,x+6+ox*(tile-12),y+6+oy*(tile-12),tile-12,tile-12);}
-    else { ctx.fillStyle=mat.emissive&&mat.emissiveIntensity>.25?
-      '#'+mat.emissive.getHexString():'#ffffff'; ctx.fillRect(x,y,tile,tile); }
+    else { ctx.fillStyle='#ffffff'; ctx.fillRect(x,y,tile,tile); }
+    const palette=naturalPalette(mat.name);
+    if(palette){
+      const [target,strength]=palette,frame=ctx.getImageData(x,y,tile,tile),data=frame.data;
+      for(let px=0;px<data.length;px+=4){
+        const r=data[px],g=data[px+1],b=data[px+2],lum=.2126*r+.7152*g+.0722*b;
+        const detail=.62+.72*(lum/255),mixK=strength*.78;
+        data[px]=((r*.42+lum*.58)*(1-mixK)+target[0]*detail*mixK);
+        data[px+1]=((g*.42+lum*.58)*(1-mixK)+target[1]*detail*mixK);
+        data[px+2]=((b*.42+lum*.58)*(1-mixK)+target[2]*detail*mixK);
+      }
+      ctx.putImageData(frame,x,y);
+    }
+    ctx.restore();
     rects.set(mat.uuid,[col/cols+.004,(cols-1-row)/cols+.004,1/cols-.008,1/cols-.008]);
   });
   const tex=new THREE.CanvasTexture(canvas);
@@ -3302,7 +3340,7 @@ function makeAtlas(materials,cloth=false){
   const base=patchFinishMaterial(new THREE.MeshStandardMaterial({name:cloth?'AtlasCloth':'Atlas',map:tex,
     vertexColors:true,roughness:.86,metalness:.04,envMapIntensity:.28}),cloth);
   const glow=patchFinishMaterial(new THREE.MeshStandardMaterial({name:cloth?'AtlasClothGlow':'AtlasGlow',map:tex,
-    emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.92,vertexColors:true,
+    emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.55,vertexColors:true,
     roughness:.72,metalness:.02,envMapIntensity:.42}),cloth);
   const baseD=base.clone();baseD.name+='Double';baseD.side=THREE.DoubleSide;
   delete baseD.userData.finishPatched;patchFinishMaterial(baseD,cloth);
@@ -3313,9 +3351,12 @@ function makeAtlas(materials,cloth=false){
 function atlasItem(atlas,geo,matrix,material){
   const tint=material?.color?[material.color.r,material.color.g,material.color.b]:[1,1,1];
   const n=(material?.name||'').toLowerCase();
-  if(/roofpurple|roofblue|plasterblue|clothblue/.test(n)){tint[0]*=1.18;tint[1]*=.96;tint[2]*=.72;}
-  if(/plaster|stone/.test(n)){tint[0]*=.94;tint[1]*=.92;tint[2]*=.88;}
-  if(/leaf|moss|pine|willow/.test(n)){tint[0]*=.92;tint[1]*=1.04;tint[2]*=.9;}
+  if(n==='brass'){tint[0]=.62;tint[1]=.47;tint[2]=.25;}
+  else if(n==='iron'){tint[0]=.23;tint[1]=.24;tint[2]=.26;}
+  else if(n==='windowdark'){tint[0]=.16;tint[1]=.25;tint[2]=.28;}
+  else if(n==='fruitred'||n==='berryred'){tint[0]=.62;tint[1]=.24;tint[2]=.2;}
+  else if(n==='fruitgreen'){tint[0]=.48;tint[1]=.62;tint[2]=.3;}
+  else if(n==='fruitgold'){tint[0]=.78;tint[1]=.55;tint[2]=.24;}
   return {geo,matrix,uvRect:atlas?.rects.get(material?.uuid),tint,
     finish:finishForMaterial(material)};
 }
@@ -4045,10 +4086,10 @@ function buildNatureFallback(){
   pinePads.forEach((geo,i)=>make(groups.pine,geo,
     mat([0x1c5c3e,0x23704a,0x2b8555][i%3],{roughness:.96}),treeDist,true));
   leafPads.forEach((geo,i)=>make(groups.leaf,geo,
-    mat([0x2e7d46,0x37955a,0x43a866,0x256b3c][i%4],{roughness:.96}),treeDist,true));
-  make(groups.bush,bushGeo,mat(0x2e7d46,{roughness:.95}),smallDist);
+    mat([0x3f7046,0x4c7f50,0x5a8a58,0x375f42][i%4],{roughness:.96}),treeDist,true));
+  make(groups.bush,bushGeo,mat(0x466f4a,{roughness:.95}),smallDist);
   make(groups.rock,rockGeo,stoneMat,smallDist);
-  make(groups.reed,reedGeo,mat(0x4f9a52,{roughness:.95,flatShading:false}),smallDist);
+  make(groups.reed,reedGeo,mat(0x5d8552,{roughness:.95,flatShading:false}),smallDist);
   make(groups.lily,lilyGeo,mat(0x2e8a5a,{roughness:.8,flatShading:false}),smallDist);
   natureKitStatus={loaded:false,fallback:true,pieces:[],instancedMeshes:17,
     placements:naturePlacements.length};
@@ -8931,8 +8972,8 @@ const shardPalettes={
   metal:[0xb8c2d4,0x7d8798,0xd8b46a,0x4a5264],
   crystal:[0x7ae7ff,0xffd76a,0xb45cff,0xffd76a],
   ice:[0xbfeaff,0x8fd4ff,0xe6f7ff,0x6fb8e8],
-  cloth:[0x7a2e4d,0x274e7d,0x2e7d6b,0x8a4a24],
-  leaf:[0x37955a,0x57a83e,0x2e7d46,0x8a6a2e],
+  cloth:[0x7d4038,0x4d6575,0x5d7a5e,0x8a6238],
+  leaf:[0x4c7f50,0x668a52,0x3f7046,0x8a6a2e],
   earth:[0x5e4630,0x77563a,0x3f3128,0x8a6a48],
   wheel:[0x8a5a34,0x6e4528,0xa87648],
 };
@@ -14132,7 +14173,7 @@ const leafDabs=(()=>{
     const dabY=(tree.baseY||0)+rand(2.8,5.6)*tree.s;
     dabTree[i]=trees.length?i%trees.length:-1; dabBaseY[i]=dabY;
     pos.set([tree.x+Math.cos(a)*r,dabY,tree.z+Math.sin(a)*r],i*3);
-    c.setHSL(.3+rand(-.05,.08),.58,rand(.24,.38));
+    c.setHSL(.29+rand(-.04,.06),.38,rand(.30,.42));
     col.set([c.r,c.g,c.b],i*3);
   }
   const geo=new THREE.BufferGeometry();
@@ -14153,7 +14194,7 @@ const leafDabs=(()=>{
 })();
 const distantWoods=(()=>{
   const count=96, dummy=new THREE.Object3D();
-  const padMats=[0x2a7d44,0x37955a,0x43a866].map(color=>
+  const padMats=[0x3d6b46,0x4c7f50,0x5a8a58].map(color=>
     new THREE.MeshStandardMaterial({color,roughness:.96,flatShading:true,envMapIntensity:.18}));
   const pads=[
     [-1.55,3.35,.3,2.25,.55,1.65],[1.4,3.9,-.45,2.05,.52,1.5],
@@ -14182,7 +14223,7 @@ const distantWoods=(()=>{
     dummy.scale.setScalar(s); dummy.rotation.set(rand(-.04,.04),rand(0,3),rand(-.05,.05));
     dummy.updateMatrix();
     pads.forEach((pad,pi)=>{ pad.setMatrixAt(i,dummy.matrix);
-      pad.setColorAt(i,new THREE.Color().setHSL(.31+((i*37+pi*11)%10)*.006,.5,.32+((i*53+pi*7)%10)*.018)); });
+      pad.setColorAt(i,new THREE.Color().setHSL(.30+((i*37+pi*11)%10)*.005,.36,.34+((i*53+pi*7)%10)*.016)); });
     trunk.setMatrixAt(i,dummy.matrix);
     branches.setMatrixAt(i,dummy.matrix);
   }
