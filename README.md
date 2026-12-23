@@ -4,6 +4,8 @@ You are a skeleton mage in a bright walled kingdom surrounded by villages, dirt 
 
 **Play in your browser:** https://kimrinda.github.io/Arcanum/
 
+Version 2.10.0 focuses the first minute on the spawn plaza, fountain, house lane, gates, meadow edge, and river approach. Original procedural signs, awnings, benches, planters, facade trim, and rooted trees dress the route, while per vertex finish data gives stone, plaster, cloth, leaves, brass, glass, and wet surfaces one material language. Chunked instancing, adaptive render scale, and selective fountain and river reflections keep the richer district inside the existing staged size cap. The index budget rises from 890,000 to 910,000 bytes for this felt quality slice, with no padding assets.
+
 ## How to play
 
 - **WASD** to move, **mouse** to look in every direction and aim, **click** or **E** for Grave Shard, your default damage skill. Tap for a fast bone shard, hold to charge a heavier piercing one, and **Space** to jump.

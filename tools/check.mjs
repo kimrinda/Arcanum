@@ -47,7 +47,7 @@ for(const item of ['index.html','.nojekyll','manifest.webmanifest','sw.js','CRED
  if(info.isDirectory())for(const f of await walk(full)){const s=(await stat(f)).size;stagedBytes+=s;staged.push([rel(f),s]);}
  else{stagedBytes+=info.size;staged.push([item,info.size]);}}
 const indexBytes=(await stat(path.join(root,'index.html'))).size;
-if(indexBytes>890000)failures.push(`index budget exceeded ${indexBytes}`);
+if(indexBytes>910000)failures.push(`index budget exceeded ${indexBytes}`);
 if(stagedBytes>14100000)failures.push(`staged budget exceeded ${stagedBytes}`);
 for(const [name] of staged)if(/cover|reference|__pycache__|\.(fbx|blend|pyc)$/i.test(name))failures.push('staged forbidden '+name);
 const manifest=JSON.parse(await readFile(path.join(root,'assets/manifest.json'),'utf8'));
